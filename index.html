@@ -83,10 +83,12 @@
 :root[data-th=trip]{--i3:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M12 2c-4 0-8 .5-8 4v9.5A3.5 3.5 0 0 0 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19a3.5 3.5 0 0 0 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM11 10H6V6h5zm2 0V6h5v4zm3.5 7a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z'/></svg>")}
 :root[data-th=trip]{--i4:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 11l1.5-4.5h11L19 11z'/></svg>")}
 [data-th=custom] .bind{background:var(--btn);color:var(--btnt)}[data-th=custom] .luck{border-top-color:color-mix(in srgb,var(--btn) 40%,var(--line))}
-:root[data-th]:not([data-th=""]) .card{background:color-mix(in srgb,var(--paper) 94%,var(--btn))}
+:root[data-th]:not([data-th=""]) :is(.card,.sheet){background:color-mix(in srgb,var(--paper) 94%,var(--btn))}
 
 :root:is([data-xmas],[data-th=forest],[data-th=sea],[data-th=trip],[data-th=baby],[data-th=sunset],[data-th=custom]) .card{box-shadow:0 4px 0 -1px color-mix(in srgb,var(--btn) 30%,transparent)}
 :root:is([data-th=forest],[data-th=sunset],[data-th=xmas],[data-th=trip],[data-th=baby]):not([data-th=""]) .card{color-scheme:light;color:var(--ink);background:#fff;border:2px solid var(--btn);padding:28px;box-shadow:inset 0 0 0 11px color-mix(in srgb,var(--btn) 20%,#fff),0 4px 0 -1px color-mix(in srgb,var(--btn) 30%,transparent)}
+:root:is([data-th=forest],[data-th=sunset],[data-th=xmas],[data-th=trip],[data-th=baby]):not([data-th=""]) .sheet{color-scheme:light;color:var(--ink);background:#fff;border:2px solid var(--btn)}
+:root[data-th=sea]:not([data-th=""]) .sheet{color-scheme:light;color:var(--ink);background:#fff;border:1.5px solid light-dark(#bfdadd,#2c5c63)}
 [data-th=forest] nav{background:repeating-linear-gradient(180deg,#0000 0 5px,#0000002e 5px 7px,#0000 7px 13px,#ffffff17 13px 14px,#0000 14px 21px),repeating-linear-gradient(90deg,#0000 0 60px,#00000018 60px 64px,#0000 64px 130px),linear-gradient(#80592f,#5e3f22 60%,#46301a);border-top:3px solid #3a2614;box-shadow:inset 0 2px 0 #ffffff24,inset 0 -3px 0 #0000003a}
 :is([data-th=xmas],[data-th=baby]) nav a{grid-auto-flow:column;gap:4px}
 :is([data-th=xmas],[data-th=baby]) nav a::before{content:"";display:block;width:1.5em;height:1.5em;background:var(--ni) center/contain no-repeat}
