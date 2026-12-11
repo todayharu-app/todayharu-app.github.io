@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "오늘 하루",
+  "short_name": "오늘 하루",
+  "description": "하루 한 장씩 넘기는 일력에 기분과 한 줄 기록을 남기는 앱. 가입 없이 쓰고, 기록은 내 휴대폰에만 저장됩니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2f4bff",
+  "theme_color": "#2f4bff",
+  "categories": ["lifestyle", "productivity"],
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "screenshots": [
+    {"src": "shot-1.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "하루 한 장, 오늘의 일력"},
+    {"src": "shot-2.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "하루 한 줄이면 충분해요"},
+    {"src": "shot-3.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "기분이 달력이 됩니다"}
+  ]
+}
