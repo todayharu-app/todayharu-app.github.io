@@ -195,8 +195,10 @@ nav a[aria-current]{background:var(--btn);color:var(--btnt)}
 .ddi{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:none;padding:10px 0;border-top:1.5px solid var(--line);border-radius:0;width:100%;color:inherit;min-height:0;box-shadow:none}.ddi:first-of-type{border-top:0}.ddi b{font:400 24px/1.1 "Black Han Sans","Pretendard Variable",sans-serif;color:var(--hd)}.ddi b.hot{color:#d9202e}.ddi span{font-weight:600}.ddi small{display:block;color:var(--sub);font-size:14px;font-weight:400}
 .tmt{font:400 56px/1.1 "Black Han Sans","Pretendard Variable",sans-serif;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0 0}.tmt.ring{color:#d9202e;animation:tblink 1s steps(2) infinite}@keyframes tblink{50%{opacity:.35}}
 .wkb{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:76px;align-items:end}.wkb div{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}.wkb i{display:block;width:70%;min-height:2px;max-height:56px;background:var(--btn);border-radius:4px 4px 0 0}.wkb small{font-size:12px;color:var(--sub)}.sses{font-size:15px}
+.alr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}.alr+.alr{border-top:1.5px solid var(--line)}.alr .ddi{border-top:0}#alm button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}
 </style>
 <div class="card col" id="menu"></div>
+<div class="card col" id="alm"></div>
 <div class="card col" id="tm"></div>
 <form class="card col" id="comp"><h2>오늘 한 줄</h2>
 <textarea id="text" rows="3" maxlength="2000" aria-label="기록 내용" placeholder="오늘 어떤 하루였나요?"></textarea>
@@ -213,6 +215,7 @@ nav a[aria-current]{background:var(--btn);color:var(--btnt)}
 <div class="card"><div class="row sp"><h2>오늘 일정</h2><button id="addplan">일정·할 일 추가</button></div><div id="plans"></div><div class="row sp gst"><p class="sub" id="gmsg" role="status">캘린더를 확인하는 중입니다.</p><button id="gre" hidden>새로고침</button></div></div>
 <form class="card col" id="spf"><div class="row sp"><h2>오늘 쓴 돈</h2><b id="sptot"></b></div><div class="row"><input id="spa" inputmode="numeric" maxlength="12" placeholder="금액" aria-label="금액" style="flex:1 1 110px"><input id="spm" maxlength="40" placeholder="어디에? (예: 점심)" aria-label="쓴 곳" style="flex:2 1 160px"><button class="go">적기</button></div><div id="splist"></div></form>
 <div class="card"><h2>오늘 남긴 기록</h2><div id="trecs"></div></div>
+<button type="button" id="cedit" data-cde style="justify-self:center">카드 순서·보이기 바꾸기</button>
 </div></section>
 
 <section id="v-days" class="two" hidden>
@@ -248,13 +251,14 @@ nav a[aria-current]{background:var(--btn);color:var(--btnt)}
 #spbig{grid-template-columns:repeat(2,minmax(0,1fr))}#spbig b{font-size:26px}
 .kr{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 56px;gap:6px;align-items:center;border-top:1.5px solid var(--line);padding:4px 0}.kr:first-child{border-top:0}.kr button{padding:0;min-width:0}.kr .sub{text-align:center}
 .sw{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-3px;margin-right:6px;box-shadow:0 0 0 1.5px var(--line)}#bgc{width:52px;min-height:38px;height:38px;padding:2px;cursor:pointer}
+.kr button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}
 .hob{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;border-top:1.5px solid var(--line);padding:8px 0}
 </style>
 <div class="col"><div class="card col"><div class="row sp mv"><button data-mv="-1" aria-label="이전 달">‹</button><h2 id="rym"></h2><button data-mv="1" aria-label="다음 달">›</button></div>
 <div class="big" id="big"></div><div class="col" id="bars" style="gap:6px"></div>
 <button class="go" id="mkrep">이달의 이야기 받기</button><p class="sub">누르면 이달의 기록 글이 Claude에게 전달되어 요약됩니다. 사진은 보내지 않습니다.</p><div class="ai" id="rep" hidden></div></div>
 <div class="card col"><h2 id="spt"></h2><div class="big" id="spbig"></div><div id="spl"></div></div>
-<div class="card col"><h2>설정</h2><label>생일 (양력, 운세 계산용)<input type="date" id="birth" min="1920-01-01"></label><label>집 (‘집’ 버튼을 누르면 들어갈 주소나 이름)<input id="home" maxlength="60" placeholder="예: 우리 집"></label><label>우리 동네 (우산 알림용)<input id="town" maxlength="40" placeholder="예: 송파구, 수원"></label><div class="row sp"><p class="sub" id="locnow" style="flex:1 1 180px"></p><button type="button" id="gps">현재 위치 쓰기</button></div><div class="col" style="gap:6px"><span style="font-weight:600">테마</span><div class="chips" id="bgs" role="group" aria-label="테마"></div><label class="row" style="gap:10px">바탕색 직접 고르기<input type="color" id="bgc" aria-label="바탕색 직접 고르기"></label></div><div class="col" style="gap:6px"><span style="font-weight:600">오늘 화면에 보일 것</span><div class="chips" id="cards" role="group" aria-label="오늘 화면에 보일 카드"></div><p class="sub">‘오늘 한 줄’과 ‘오늘 남긴 기록’은 항상 보입니다.</p></div><div class="col" id="kidbox" style="gap:6px"><div class="row sp"><span style="font-weight:600">아이</span><button type="button" id="addkid">아이 추가</button></div><div id="klds"></div><p class="sub">일력에 생후 날수를 보여 주고, 공유할 때 이름을 ‘첫째’, ‘둘째’로 바꿔 내보냅니다. 한 명이면 ‘아이’로 바꿉니다.</p></div><div class="col" style="gap:6px"><div class="row sp"><span style="font-weight:600">분류</span><button type="button" id="kme" aria-pressed="false">분류 편집</button></div><p class="sub" id="klist"></p><div id="ukinds" hidden></div><p class="sub" id="khelp" hidden>일상과 취미는 고정이라 뺄 수 없습니다. 오늘 화면의 ‘+ 새 분류’로 더할 수 있고, 뺀 분류의 기록은 그대로 남습니다.</p></div>
+<div class="card col"><h2>설정</h2><label>생일 (양력, 운세 계산용)<input type="date" id="birth" min="1920-01-01"></label><label>집 (‘집’ 버튼을 누르면 들어갈 주소나 이름)<input id="home" maxlength="60" placeholder="예: 우리 집"></label><label>우리 동네 (우산 알림용)<input id="town" maxlength="40" placeholder="예: 송파구, 수원"></label><div class="row sp"><p class="sub" id="locnow" style="flex:1 1 180px"></p><button type="button" id="gps">현재 위치 쓰기</button></div><div class="col" style="gap:6px"><span style="font-weight:600">테마</span><div class="chips" id="bgs" role="group" aria-label="테마"></div><label class="row" style="gap:10px">바탕색 직접 고르기<input type="color" id="bgc" aria-label="바탕색 직접 고르기"></label></div><div class="col" style="gap:6px"><div class="row sp"><span style="font-weight:600">오늘 화면에 보일 것</span><button type="button" data-cdt aria-pressed="false" aria-controls="cards">카드 편집</button></div><p class="sub" id="csum"></p><div id="cards" role="group" aria-label="오늘 화면 카드 순서와 보이기" hidden></div><p class="sub" id="chelp" hidden>화살표로 순서를 바꿉니다. ‘오늘 한 줄’과 ‘오늘 남긴 기록’은 항상 보이고, 남긴 기록은 맨 아래에 놓입니다.</p></div><div class="col" id="kidbox" style="gap:6px"><div class="row sp"><span style="font-weight:600">아이</span><button type="button" id="addkid">아이 추가</button></div><div id="klds"></div><p class="sub">일력에 생후 날수를 보여 주고, 공유할 때 이름을 ‘첫째’, ‘둘째’로 바꿔 내보냅니다. 한 명이면 ‘아이’로 바꿉니다.</p></div><div class="col" style="gap:6px"><div class="row sp"><span style="font-weight:600">분류</span><button type="button" id="kme" aria-pressed="false">분류 편집</button></div><p class="sub" id="klist"></p><div id="ukinds" hidden></div><p class="sub" id="khelp" hidden>일상과 취미는 고정이라 뺄 수 없습니다. 오늘 화면의 ‘+ 새 분류’로 더할 수 있고, 뺀 분류의 기록은 그대로 남습니다.</p></div>
 <div class="row"><button id="csv">엑셀용으로 내려받기</button><button id="json">전체 백업</button><button id="imp">백업 불러오기</button><input type="file" id="impf" accept=".json,application/json" hidden></div><p class="sub">백업 파일에는 글과 작은 사진이 들어갑니다.</p><p class="sub" id="where"></p><p class="sub"><a href="./privacy.html" style="color:inherit">개인정보처리방침</a> · 문의 todayharu.app@gmail.com</p></div></div>
 <div class="col"><div class="card col"><div class="row sp"><h2>커리어</h2><button id="addjob">경력 추가</button></div><div id="jobs"></div>
 <div class="box"><h3>성과 기록 <span id="cn"></span></h3><div id="crecs"></div><button class="go" id="mkcv" style="width:100%;margin-top:8px">경력기술서 문장으로 바꾸기</button><div id="cv" hidden><p class="ai" id="cvt" style="background:var(--paper);margin-top:10px"></p><button id="cpy" style="background:var(--paper);margin-top:8px">복사하기</button></div></div></div>
@@ -268,6 +272,7 @@ dialog form{display:grid;gap:14px}dialog label{display:grid;gap:5px;font-weight:
 #toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:86px;background:#14161f;color:#fff;border:1.5px solid #fff5;border-radius:12px;padding:8px 10px 8px 18px;display:flex;gap:10px;align-items:center;min-height:52px;width:max-content;max-width:92vw}#toast button{background:#ffc400;color:#14161f;min-height:40px}
 </style>
 <dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<dialog id="cdlg" aria-labelledby="cdlgt"><div class="col"><div class="row sp"><h2 id="cdlgt">오늘 화면 카드</h2><button type="button" data-cdx>닫기</button></div><div id="cards2" role="group" aria-label="오늘 화면 카드 순서와 보이기"></div><p class="sub">화살표로 순서를 바꾸고, 오른쪽 버튼으로 보이거나 숨깁니다. ‘오늘 남긴 기록’은 항상 맨 아래에 보입니다.</p></div></dialog>
 <dialog id="zoom"><img alt="기록 사진"><button id="zc" style="width:100%">닫기</button></dialog>
 <style>
 #sh{width:min(94vw,560px)}#sh .si{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1.5px solid var(--line)}#sh .si input{width:22px;height:22px;min-height:22px;margin:0;accent-color:var(--btn)}#sh .si label{display:block;font-weight:400;padding:6px 0}#sh .si b{margin-right:8px;white-space:nowrap}#sh h3{margin-top:14px}
@@ -368,7 +373,7 @@ function rComp(){$("moods").innerHTML=MOOD.map((m,i)=>`<button type="button" dat
  {const h=home()||"집",v=$("place").value.trim(),L=[h,...places().filter(p=>p!==h&&p!=="집")].slice(0,7);$("plc").innerHTML=L.map(p=>`<button type="button" data-pl="${esc(p)}" aria-pressed="${v===p}"${p===h&&h!=="집"?` aria-label="집, ${esc(h)}"`:""}>${esc(p===h?"집":p)}</button>`).join("")+(sample?'<button type="button" data-plai>글 보고 추천</button>':"")}
  {const KL=kidsL().filter(k=>k.n);if(child&&!KL.some(k=>k.n===child))child="";$("chl").hidden=kind!=="아이"||KL.length<2;if(!$("chl").hidden)press("chl",KL.map(k=>k.n),child,"ch")}
  $("hobs").hidden=kind!=="취미";if(kind==="취미"){press("hobs",S.hobbies.map(h=>h.name),hob,"hob");$("hobs").innerHTML+='<button type="button" data-newhob>+ 새 취미</button>'}}
-function rToday(){rMenu();rUmb();rDD();rTm();cApply();uLoad();const d=pd(today),w=d.getDay(),c=w===0||isOff(today)?"sun":w===6?"sat":"",m=today.slice(0,7);
+function rToday(){rMenu();rUmb();rDD();rAlm();rTm();cApply();uLoad();const d=pd(today),w=d.getDay(),c=w===0||isOff(today)?"sun":w===6?"sat":"",m=today.slice(0,7);
  $("ym").textContent=d.getFullYear()+"년 "+(d.getMonth()+1)+"월";$("num").textContent=d.getDate();$("num").className=c;$("wd").textContent=WD[w]+"요일";$("wd").className=c;$("gj").textContent=[gname(gz(today))+"일",...hol(today).map(e=>e.title)].join(", ");gMsg();
  const n=new Set(S.records.filter(r=>r.date.startsWith(m)).map(r=>r.date)).size;$("cnt").textContent=n?`이번 달 ${n}일 기록`:"이번 달 첫 기록을 남겨 보세요";
  {const L=kinds().includes("아이")?kidsL().filter(k=>k.b):[];$("age").hidden=!L.length;$("age").textContent=L.map(k=>{const n=Math.round((pd(today)-pd(k.b))/864e5);return (k.n||"아이")+(n>=0?" 생후 "+(n+1)+"일":" 만나기 "+(-n)+"일 전")}).join(", ")}
@@ -678,10 +683,10 @@ const ddF=x=>form(x?"디데이 고치기":"디데이 추가",[{k:"name",l:"이�
 const SUBJ=()=>(Array.isArray(pv("subjects"))?pv("subjects"):[]).filter(x=>typeof x==="string"&&x.trim()).slice(0,20);
 const SR=()=>{const v=pv("srun");return v&&typeof v==="object"&&typeof v.acc==="number"?v:null},sEl=r=>r?r.acc+(r.on?Math.max(0,Date.now()-r.start):0):0;
 const hms=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+":"+p2(m):p2(m))+":"+p2(s%60)},dur=sec=>{const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);return h?h+"시간"+(m?" "+m+"분":""):m+"분"};
-let tMode="공부",tSub="",ck=null,ckRing=null,ac=null,wl=null;
-try{const c=JSON.parse(localStorage.getItem("haru-cook")||"null");if(c&&+c.dur)ck=c}catch(_){}
+let tMode="공부",tSub="",ck=null,ckRing=null,ac=null,wl=null,aWake=false,aR=null;
+const SOON=true;try{const c=JSON.parse(localStorage.getItem("haru-cook")||"null");if(c&&+c.dur&&!SOON)ck=c}catch(_){}
 const ckSave=()=>{try{ck?localStorage.setItem("haru-cook",JSON.stringify(ck)):localStorage.removeItem("haru-cook")}catch(_){}},ckLeft=()=>ck?ck.on?Math.max(0,ck.end-Date.now()):ck.left:0;
-const lock=async()=>{const need=(SR()&&SR().on)||(ck&&ck.on);try{if(need&&!wl&&navigator.wakeLock&&document.visibilityState==="visible"){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}else if(!need&&wl){wl.release();wl=null}}catch(_){}};
+const lock=async()=>{const need=(SR()&&SR().on)||(ck&&ck.on)||aWake||!!aR;try{if(need&&!wl&&navigator.wakeLock&&document.visibilityState==="visible"){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}else if(!need&&wl){wl.release();wl=null}}catch(_){}};
 const beep=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;[0,.35,.7].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.4,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.25);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.3)})}catch(_){}};
 const ring=()=>{if(ckRing)return;let n=0;beep();try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(_){}ckRing=setInterval(()=>{if(++n>=25){ckStop();return}beep()},1200);toast("타이머가 끝났습니다.","끄기",ckStop)};
 const ckStop=()=>{clearInterval(ckRing);ckRing=null;ck=null;ckSave();rTm();lock()};
@@ -692,7 +697,7 @@ function rTm(){const el=$("tm");if(!el)return;const r=SR(),Ss=SUBJ(),sub=r?r.sub
   <p class="tmt" id="tmt">${hms(sEl(r))}</p><p class="sub" style="text-align:center">${r?(r.on?"공부 중":"쉬는 중")+(r.subj?" · "+esc(r.subj):""):sub?esc(sub)+" 공부를 시작해 볼까요?":"과목을 고르거나 바로 시작해도 돼요"}</p>
   <div class="row">${r?`<button type="button" class="go" data-tsp style="flex:1">${r.on?"쉬기":"다시 시작"}</button><button type="button" data-tse style="flex:1">끝내고 저장</button>`:`<button type="button" class="go" data-tss style="flex:1">시작</button>`}</div>
   <div class="box col" style="gap:6px"><div class="row sp"><b>오늘 순공 ${dur(tot)}</b><span class="sub">최근 7일 ${dur(WS.reduce((a,b)=>a+b,0))}</span></div><div class="wkb" role="img" aria-label="최근 7일 공부 시간">${wk.map((d,i)=>`<div><i style="height:${Math.round(WS[i]/mx*100)}%"></i><small>${WD[pd(d).getDay()]}</small></div>`).join("")}</div>${bs.size?`<p class="sub">${[...bs].sort((a,b)=>b[1]-a[1]).map(([k,v])=>esc(k)+" "+dur(v)).join(" · ")}</p>`:""}${tod.slice().sort((a,b)=>b.at-a.at).map(x=>`<div class="row sp sses"><span>${esc(x.subj||"과목 없음")} ${dur(+x.sec||0)}<small class="sub"> ${esc(stamp(x.at,today))} 끝</small></span><button type="button" class="ed" data-sdel="${esc(x.id)}">지우기</button></div>`).join("")}</div>`}
- else{const left=ckLeft();h+=ck?`<p class="tmt${ckRing?" ring":""}" id="tmt">${hms(left)}</p><p class="sub" style="text-align:center">${ckRing?"시간이 다 됐어요":ck.on?dur(ck.dur/1000)+" 타이머":"멈춤"}</p><div class="row">${ckRing?`<button type="button" class="go" data-ckx style="flex:1">끄기</button>`:`<button type="button" class="go" data-ckp style="flex:1">${ck.on?"멈춤":"계속"}</button><button type="button" data-ckx style="flex:1">취소</button>`}</div>`
+ else if(SOON)h+='<p class="empty">요리 타이머는 정식 앱 출시 후 제공될 예정이에요. 화면이 꺼져도 울리도록 앱에서 준비하고 있어요.</p>';else{const left=ckLeft();h+=ck?`<p class="tmt${ckRing?" ring":""}" id="tmt">${hms(left)}</p><p class="sub" style="text-align:center">${ckRing?"시간이 다 됐어요":ck.on?dur(ck.dur/1000)+" 타이머":"멈춤"}</p><div class="row">${ckRing?`<button type="button" class="go" data-ckx style="flex:1">끄기</button>`:`<button type="button" class="go" data-ckp style="flex:1">${ck.on?"멈춤":"계속"}</button><button type="button" data-ckx style="flex:1">취소</button>`}</div>`
   :`<div class="chips" role="group" aria-label="시간 고르기">${[1,3,5,7,10,15,20,30].map(m=>`<button type="button" data-ckm="${m}">${m}분</button>`).join("")}</div><div class="row"><input id="ckin" inputmode="numeric" maxlength="3" placeholder="직접 (분)" aria-label="직접 입력할 분" style="flex:1 1 100px"><button type="button" class="go" data-ckgo>시작</button></div>`;
   h+='<p class="sub">타이머가 도는 동안은 화면이 꺼지지 않게 해 둡니다. 다른 앱을 쓰거나 화면을 끄면 소리가 안 날 수 있어요.</p>'}
  el.innerHTML=h;lock()}
@@ -710,17 +715,49 @@ async function tmClick(b){const d=b.dataset,r=SR();
  else if(d.ckm)ckStart(d.ckm);else if("ckgo"in d)ckStart(($("ckin")||{}).value);
  else if("ckp"in d&&ck){if(ck.on){ck.left=ckLeft();ck.on=false}else{ck.end=Date.now()+ck.left;ck.on=true}ckSave();rTm()}else if("ckx"in d)ckStop()}
 
+/* 알람·모닝콜: 이 화면이 열려 있을 때 울린다 */
+const AL=()=>(Array.isArray(pv("alarms"))?pv("alarms"):[]).filter(x=>x&&typeof x.id==="string"&&/^\d\d:\d\d$/.test(x.t||""));
+const aDay=x=>{const w=new Date().getDay();return x.rep==="w"?w>0&&w<6:x.rep==="e"?w===0||w===6:true},REP={d:"매일",w:"평일",e:"주말"};
+const aUnlock=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(_){}};
+const aFired=new Set();let aZ=null,aInt=null;
+const aFire=x=>{if(aR)return;aR={id:x.id,t:x.t,name:x.name};let n=0;beep();try{navigator.vibrate&&navigator.vibrate([600,300,600,300,600])}catch(_){}aInt=setInterval(()=>{if(++n>=50){aOff();return}beep();if(n%3===0)try{navigator.vibrate&&navigator.vibrate([600,300,600])}catch(_){}},1200);toast((x.name||"알람")+" 시간입니다.","끄기",aOff);rAlm();lock()};
+const aOff=()=>{clearInterval(aInt);aInt=null;aR=null;rAlm();lock()};
+const aSnooze=()=>{const r=aR;aOff();if(r){aZ={...r,at:Date.now()+3e5};rAlm()}};
+setInterval(()=>{if(aR||SOON)return;const n=new Date(),hm=p2(n.getHours())+":"+p2(n.getMinutes()),d=ymd(n);if(aZ&&Date.now()>=aZ.at){const z=aZ;aZ=null;aFire(z);return}AL().forEach(x=>{const k=x.id+"|"+d+"|"+hm;if(x.on&&x.t===hm&&aDay(x)&&!aFired.has(k)){aFired.add(k);aFire(x)}})},1000);
+function rAlm(){const el=$("alm");if(!el)return;if(SOON){el.innerHTML='<h2>알람</h2><p class="empty">알람·모닝콜은 정식 앱 출시 후 제공될 예정이에요. 화면이 꺼져도 울리도록 앱에서 준비하고 있어요.</p>';return}const L=AL().sort((a,b)=>a.t.localeCompare(b.t));
+ let h=`<div class="row sp"><h2>알람</h2><button type="button" data-ala>추가</button></div>`;
+ if(aR)h+=`<p class="tmt ring">${esc(aR.t)}</p><p class="sub" style="text-align:center">${esc(aR.name||"알람")}</p><div class="row"><button type="button" class="go" data-alx style="flex:1">끄기</button><button type="button" data-alz style="flex:1">5분 뒤 다시</button></div>`;
+ h+=L.map(x=>`<div class="alr"><button type="button" class="ddi" data-ale="${esc(x.id)}"><b>${esc(x.t)}</b><span>${esc(x.name||"알람")}<small>${REP[x.rep]||"매일"}</small></span></button><button type="button" data-alo="${esc(x.id)}" aria-pressed="${!!x.on}" aria-label="${esc(x.t)} 알람 켜기">${x.on?"켬":"끔"}</button></div>`).join("")||'<p class="sub">모닝콜 시간을 정해 두면 이 화면이 열려 있을 때 소리와 진동으로 깨워 드려요.</p>';
+ if(aZ)h+=`<div class="row sp"><p class="sub">${p2(new Date(aZ.at).getHours())}:${p2(new Date(aZ.at).getMinutes())}에 다시 울립니다</p><button type="button" class="ed" data-alzx>취소</button></div>`;
+ if(L.some(x=>x.on))h+=`<div class="row sp"><p class="sub" style="flex:1 1 180px">충전기에 꽂고 이 화면을 켜 둔 채 주무세요. 다른 앱을 쓰거나 화면이 꺼지면 울리지 않아요.</p><button type="button" data-alw aria-pressed="${aWake}">${aWake?"화면 켜 둠":"화면 켜 두기"}</button></div>`;
+ el.innerHTML=h}
+const alF=x=>form(x?"알람 고치기":"알람 추가",[{k:"t",l:"시각",t:"time",req:1},{k:"name",l:"이름 (선택)",ph:"예: 모닝콜, 약 먹기"},{k:"rep",l:"반복",t:"select",o:[["d","매일"],["w","평일 (월~금)"],["e","주말 (토·일)"]]}],x||{t:"07:00",rep:"d"},o=>{if(!/^\d\d:\d\d$/.test(o.t||"")){toast("시각을 골라 주세요.");return false}aUnlock();const it={id:x?x.id:nid(),t:o.t,name:String(o.name||"").slice(0,30),rep:["d","w","e"].includes(o.rep)?o.rep:"d",on:true};return put("prefs","alarms",{v:[...AL().filter(y=>y.id!==it.id),it].slice(0,20)})},x&&(()=>{const L=AL();put("prefs","alarms",{v:L.filter(y=>y.id!==x.id)}).then(ok=>ok&&toast("지웠습니다.","되돌리기",()=>put("prefs","alarms",{v:L})))}));
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if("ala"in d)alF();else if(d.ale)alF(AL().find(x=>x.id===d.ale));else if(d.alo){aUnlock();put("prefs","alarms",{v:AL().map(x=>x.id===d.alo?{...x,on:!x.on}:x)})}
+ else if("alx"in d)aOff();else if("alz"in d)aSnooze();else if("alzx"in d){aZ=null;rAlm()}else if("alw"in d){aUnlock();aWake=!aWake;rAlm();lock()}});
+
 /* 오늘 화면에 보일 카드 켜고 끄기 */
-const CARDS=[["luck","운세"],["umb","우산"],["dd","디데이"],["menu","메뉴 추천"],["tm","공부·타이머"],["plans","오늘 일정"],["spend","오늘 쓴 돈"],["past","지난 오늘"]];
-const cHid=()=>Array.isArray(pv("cards"))?pv("cards"):[];
+const CARDS=[["luck","운세"],["umb","우산"],["dd","디데이"],["menu","메뉴 추천"],["alm","알람"],["tm","공부·타이머"],["plans","오늘 일정"],["spend","오늘 쓴 돈"],["past","지난 오늘"]];
+const DEFH=["alm","tm"],TH=()=>document.documentElement.getAttribute("data-th")||"";
+const REC={study:{s:["tm"],o:["luck","tm","umb","dd","plans","comp","menu","spend","alm","past"]},trip:{s:[],o:["luck","umb","plans","spend","comp","dd","menu","past","alm","tm"]},baby:{s:["alm"],o:["luck","plans","alm","comp","dd","umb","menu","spend","tm","past"]},sunset:{s:[],o:["luck","comp","plans","past","spend","umb","dd","menu","alm","tm"]},xmas:{s:[],o:["luck","dd","plans","comp","umb","menu","spend","past","alm","tm"]},forest:{s:[],o:["luck","umb","plans","comp","dd","menu","spend","past","alm","tm"]},sea:{s:[],o:["luck","umb","plans","comp","dd","menu","spend","past","alm","tm"]}};
+const tk=k=>REC[TH()]?k+"_"+TH():k,cShow=()=>{const v=pv(tk("cshow"));return Array.isArray(v)?v:REC[TH()]?REC[TH()].s:[]};
+const cHid=()=>{const H=Array.isArray(pv("cards"))?pv("cards"):[],V=cShow();return[...H.filter(k=>!DEFH.includes(k)),...DEFH.filter(k=>!V.includes(k))]};
 const cEl=k=>k==="plans"?$("plans")&&$("plans").closest(".card"):k==="spend"?$("spf"):$(k);
-const cApply=()=>{const H=cHid();CARDS.forEach(([k])=>{const e=cEl(k);if(e)e.hidden=H.includes(k)})};
+const CORD=["luck","umb","dd","plans","comp","menu","spend","alm","tm","past"],CN={alm:"알람",luck:"운세",umb:"우산",dd:"디데이",plans:"오늘 일정",comp:"오늘 한 줄",menu:"메뉴 추천",spend:"오늘 쓴 돈",tm:"공부·타이머",past:"지난 오늘"};
+const cOrd=()=>{const v=pv(tk("corder")),s=[...new Set(Array.isArray(v)?v.filter(k=>CORD.includes(k)):REC[TH()]?REC[TH()].o:[])];const r=[...s];CORD.forEach((k,i)=>{if(r.includes(k))return;const nx=CORD.slice(i+1).find(x=>r.includes(x));nx?r.splice(r.indexOf(nx),0,k):r.push(k)});return r};
+const cBox=k=>k==="luck"?$("luck")&&$("luck").closest(".sheet"):k==="comp"?$("comp"):cEl(k);
+const cList=()=>{const H=cHid(),O=cOrd();return O.map((k,i)=>`<div class="kr"><span>${CN[k]}</span><button type="button" data-cmv="${k}" data-dir="-1" aria-label="${CN[k]} 위로" ${i?"":"disabled"}>↑</button><button type="button" data-cmv="${k}" data-dir="1" aria-label="${CN[k]} 아래로" ${i<O.length-1?"":"disabled"}>↓</button>${k==="comp"?'<span class="sub">항상</span>':`<button type="button" data-cd="${k}" aria-pressed="${!H.includes(k)}" aria-label="${CN[k]} 보이기">${H.includes(k)?"숨김":"보임"}</button>`}</div>`).join("")};
+const cApply=()=>{const H=cHid(),O=cOrd();CARDS.forEach(([k])=>{const e=cEl(k);if(e)e.hidden=H.includes(k)});O.forEach((k,i)=>{const e=cBox(k);if(e)e.style.order=i*2});if($("due"))$("due").style.order=O.indexOf("past")*2-1;const tr=$("trecs")&&$("trecs").closest(".card");if(tr)tr.style.order=98;if($("cedit"))$("cedit").style.order=99;if($("cards2"))$("cards2").innerHTML=cList();if($("csum"))$("csum").textContent=O.filter(k=>k==="comp"||!H.includes(k)).map(k=>CN[k]).join(", ")};
 function rMe2(){const L=LOC();if($("town")&&document.activeElement!==$("town"))$("town").value=L&&L.mode==="town"?L.name:"";if($("locnow"))$("locnow").textContent=L?(L.mode==="gps"?"휴대폰 위치로 날씨를 봅니다.":"‘"+(L.label||L.name)+"’ 기준으로 날씨를 봅니다."):"동네를 적거나 현재 위치를 쓰면 오늘 화면에 우산 알림이 보입니다.";
- if($("cards")){const H=cHid();$("cards").innerHTML=CARDS.map(([k,n])=>`<button type="button" data-cd="${k}" aria-pressed="${!H.includes(k)}">${n}</button>`).join("")}}
+ if($("cards"))$("cards").innerHTML=cList()}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if("utown"in d){location.hash="#me";setTimeout(()=>{const t=$("town");if(t){t.scrollIntoView({block:"center"});t.focus()}},300)}else if("ugps"in d||b.id==="gps")gGPS();
  else if("dda"in d)ddF();else if(d.dde)ddF(DD().find(x=>x.id===d.dde));else if("ddm"in d){ddAll=!ddAll;rDD()}
  else if(d.tmm||d.tsub||"tsubed"in d||"tss"in d||"tsp"in d||"tse"in d||d.sdel||d.ckm||"ckgo"in d||"ckp"in d||"ckx"in d)tmClick(b);
+ else if(d.cmv){const O=cOrd(),i=O.indexOf(d.cmv),j=i+(+d.dir);if(i>=0&&j>=0&&j<O.length){[O[i],O[j]]=[O[j],O[i]];put("prefs",tk("corder"),{v:O})}}
+ else if("cdt"in d){const t=document.querySelector("[data-cdt]"),o=t.getAttribute("aria-pressed")!=="true";t.setAttribute("aria-pressed",o);$("cards").hidden=!o;$("chelp").hidden=!o;$("csum").hidden=o}
+  else if("cde"in d){cApply();$("cdlg").showModal()}else if("cdx"in d)$("cdlg").close();
+ else if(d.cd&&DEFH.includes(d.cd)){const V=cShow();put("prefs",tk("cshow"),{v:V.includes(d.cd)?V.filter(k=>k!==d.cd):[...V,d.cd]})}
  else if(d.cd){const H=cHid();put("prefs","cards",{v:H.includes(d.cd)?H.filter(k=>k!==d.cd):[...H,d.cd]})}});
 document.addEventListener("change",e=>{if(e.target.id==="town")setTown(e.target.value)});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="ckin"){e.preventDefault();ckStart(e.target.value)}});
