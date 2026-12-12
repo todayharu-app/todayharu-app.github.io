@@ -1,5 +1,5 @@
 // 오늘 하루 - 오프라인에서도 열리도록 화면 파일을 보관합니다. 기록 자체는 휴대폰 저장소(IndexedDB)에 있습니다.
-const C = 'haru-v3';
+const C = 'haru-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './privacy.html', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
