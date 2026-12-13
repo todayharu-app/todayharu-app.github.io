@@ -920,7 +920,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if("gla"in d)glF();else if(d.gle)glF(GL(gY()).find(x=>x.id===d.gle));else if(d.gly!=null){gNext=d.gly==="1";rGoal()}else if("glr"in d)put("prefs","grev_"+today.slice(0,7),{v:true})});
 
 /* 의견 보내기: 구글 시트로 전달 (받는 메일 주소는 앱에 들어 있지 않다) */
-const FB_URL="";
+const FB_URL="https://script.google.com/macros/s/AKfycbwk_bMXjJ5AI9IlwsyHr94pWqFTyWkffvJEE5E-ZFUCDjzorgu0RJXwF0QtswiD3bYk0A/exec";
 async function fbSend(){const ty=($("fbty")||{}).value||"아이디어",tx=String(($("fbtx")||{}).value||"").trim(),rp=String(($("fbrp")||{}).value||"").trim();if(!tx){toast("내용을 적어 주세요.");return}
  if(!FB_URL){toast("의견 보내기는 곧 열려요. 조금만 기다려 주세요.");return}const bt=$("fbgo");bt.disabled=true;
  try{await fetch(FB_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:ty,text:tx.slice(0,3000),reply:rp.slice(0,100),ver:"web "+today,ua:navigator.userAgent.slice(0,160),hp:($("fbhp")||{}).value||""})});$("fbtx").value="";$("fbrp").value="";toast("보냈습니다. 소중한 의견 고마워요.")}catch(_){toast("보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.")}finally{bt.disabled=false}}
