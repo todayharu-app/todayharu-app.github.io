@@ -1082,7 +1082,7 @@ function rZgf(){const el=$("zgf");if(!el)return;const P=zgP(),r=P.r,C=zgC(),L=zR
  h+=`<div class="row sp" style="margin-top:4px"><h3 class="zh" style="margin:0">스코어</h3><button type="button" class="go" data-zgs>스코어 적기</button></div>`;
  if(L.length){const avg=F.length?Math.round(F.slice(0,5).reduce((a,x)=>a+zrSum(x).s,0)/Math.min(5,F.length)):null,best=F.length?Math.min(...F.map(x=>zrSum(x).s)):null,tr=F.slice(0,10).reverse().map(x=>zrSum(x).s);
   h+=`<div class="zst"><div><b>${avg??"–"}</b><span>최근 평균</span></div><div><b>${best??"–"}</b><span>베스트</span></div><div><b>${F.length}</b><span>18홀 라운드</span></div></div>`;
-  if(tr.length>1){const mx=Math.max(...tr),mn=Math.min(...tr),sp=Math.max(1,mx-mn),pts=tr.map((v,i)=>`${8+i*(284/(tr.length-1))},${8+(v-mn)/sp*44}`).join(" ");h+=`<svg class="ztr" viewBox="0 0 300 60" role="img" aria-label="최근 스코어 흐름, 아래로 갈수록 좋아요"><polyline points="${pts}" fill="none" stroke="var(--btn)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${tr.map((v,i)=>`<circle cx="${8+i*(284/(tr.length-1))}" cy="${8+(v-mn)/sp*44}" r="4" fill="var(--btn)"/>`).join("")}</svg><p class="sub" style="text-align:right">최근 ${tr.length}번 · 아래로 갈수록 좋아요</p>`}
+  if(tr.length>1){const mx=Math.max(...tr),mn=Math.min(...tr),sp=Math.max(1,mx-mn),pts=tr.map((v,i)=>`${8+i*(284/(tr.length-1))},${8+(v-mn)/sp*44}`).join(" ");h+=`<svg class="ztr" viewBox="0 0 300 60" role="img" aria-label="최근 스코어 흐름, 위로 갈수록 좋아요"><polyline points="${pts}" fill="none" stroke="var(--btn)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${tr.map((v,i)=>`<circle cx="${8+i*(284/(tr.length-1))}" cy="${8+(v-mn)/sp*44}" r="4" fill="var(--btn)"/>`).join("")}</svg><p class="sub" style="text-align:right">최근 ${tr.length}번 · 위로 갈수록 좋아요</p>`}
   h+=L.slice(0,3).map(x=>{const m=zrSum(x);return `<button type="button" class="zgb zrow" data-zge="${esc(x.id)}"><b>${esc(nice(x.date).replace(/요일$/,""))} · ${esc(x.course||"골프장")}</b><span>${m.s}타 (${zDiff(m.d)})${m.n<18?` · ${m.n}홀`:""}${m.pt?` · 퍼트 ${m.pt}`:""}</span></button>`}).join("")}
  else h+=`<p class="sub">홀마다 타수와 퍼트를 적으면 합계와 평균, 흐름을 보여 드려요.</p>`;
  h+=`<div class="row sp" style="margin-top:4px"><h3 class="zh" style="margin:0">내 골프장</h3><button type="button" data-zgc>추가</button></div>`;
@@ -1186,16 +1186,16 @@ document.addEventListener("input",e=>{if(e.target.id!=="znvol")return;zn.vol=+e.
 function zAll(){if($("zbd")&&$("zbd").open)rZbd();rZbb();rZtn();rZgf();if(!zsx)rZsx();if(!$("zns")||!$("zns").contains(document.activeElement))rZns();zgLoad()}
 
 /* ===== 알람·모닝콜: 오픈 베타에서는 휴대폰 기본 앱으로 넘겨 맞춘다 ===== */
-var zal=null,ZIOS=false;/* 아이폰 단축어 연결: 실제 아이폰에서 확인한 뒤 true로 */
+var zal=null,ZIOS=false,ZAND=false;/* 아이폰 단축어 연결: 실제 아이폰에서 확인한 뒤 true로 */
 function zalV(){if(!zal){const v=pv("zalm");zal=v&&typeof v==="object"?{t:/^\d\d:\d\d$/.test(v.t)?v.t:"07:00",name:String(v.name||"").slice(0,30),rep:["d","w","e","1"].includes(v.rep)?v.rep:"d"}:{t:"07:00",name:"",rep:"d"}}return zal}
 function zOS(){const u=navigator.userAgent||"";return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?"ios":/Android/.test(u)?"and":""}
 function zAlmH(el){if(el&&el.contains(document.activeElement)&&el.querySelector("#zalt"))return el.innerHTML;const v=zalV(),os=zOS();
- const ios=ZIOS?`<button type="button" class="go" data-zali>아이폰 시계 알람 맞추기</button><button type="button" class="ed" data-zalg>처음 한 번: 단축어 만드는 법</button>`:`<p class="box">아이폰 시계 알람 연결은 정식 오픈 때 제공할 예정이에요. 지금은 아래 캘린더 알림을 써 주세요.</p>`,
-  and=`<button type="button" class="go" data-zala>안드로이드 시계 알람 맞추기 <small>(시험 중)</small></button><p class="sub">안 열리면 <button type="button" class="ed" data-zalo style="padding:0 2px;min-height:0">시계 앱만 열기</button>를 눌러 직접 맞춰 주세요.</p>`;
+ const ios=ZIOS?`<button type="button" class="go" data-zali>아이폰 시계 알람 맞추기</button><button type="button" class="ed" data-zalg>처음 한 번: 단축어 만드는 법</button>`:`<p class="box">아이폰 시계 알람 연결은 정식 앱 출시 때 제공할 예정이에요. 지금은 아래 캘린더 알림을 써 주세요.</p>`,
+  and=!ZAND?`<p class="box">휴대폰 시계 알람 연결은 정식 앱 출시 때 제공할 예정이에요. 지금은 아래 캘린더 알림을 써 주세요.</p>`:`<button type="button" class="go" data-zala>안드로이드 시계 알람 맞추기 <small>(시험 중)</small></button><p class="sub">안 열리면 <button type="button" class="ed" data-zalo style="padding:0 2px;min-height:0">시계 앱만 열기</button>를 눌러 직접 맞춰 주세요.</p>`;
  return `<div class="row sp"><h2>알람·모닝콜</h2></div><p class="sub">오픈 베타에서는 휴대폰 기본 앱으로 알람을 맞춰요.</p>
  <div class="row" style="gap:8px;flex-wrap:wrap"><label style="flex:1 1 120px">시각<input type="time" id="zalt" value="${esc(v.t)}"></label><label style="flex:2 1 150px">이름<input id="zaln" maxlength="30" value="${esc(v.name)}" placeholder="예: 모닝콜"></label></div>
  <label>반복<select id="zalr">${[["d","매일"],["w","평일 (월~금)"],["e","주말 (토·일)"],["1","한 번만"]].map(([k,n])=>`<option value="${k}" ${v.rep===k?"selected":""}>${n}</option>`).join("")}</select></label>
- <div class="col" style="gap:6px">${os==="ios"?ios:os==="and"?and:ios+and}<button type="button" data-zalc>휴대폰 캘린더에 알림으로 넣기</button></div>
+ <div class="col" style="gap:6px">${os==="ios"?ios:os==="and"?and:ZIOS||ZAND?ios+and:and}<button type="button" data-zalc>휴대폰 캘린더에 알림으로 넣기</button></div>
  <p class="sub">캘린더 알림은 어떤 휴대폰에서도 되지만 알람 소리가 아닌 알림음으로 울려요. 화면이 꺼져도 확실히 깨우는 모닝콜은 시계 알람을 쓰세요.</p>`}
 function zIcs(v){const[h,m]=v.t.split(":").map(Number),d=new Date();d.setSeconds(0,0);d.setHours(h,m);if(d<=new Date())d.setDate(d.getDate()+1);const ok=x=>v.rep==="w"?x.getDay()>0&&x.getDay()<6:v.rep==="e"?x.getDay()===0||x.getDay()===6:true;while(!ok(d))d.setDate(d.getDate()+1);
  const f=x=>x.getFullYear()+p2(x.getMonth()+1)+p2(x.getDate())+"T"+p2(x.getHours())+p2(x.getMinutes())+"00",st=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""),rr={d:"RRULE:FREQ=DAILY",w:"RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR",e:"RRULE:FREQ=WEEKLY;BYDAY=SA,SU"}[v.rep],nm=(v.name||"모닝콜").replace(/[\;,\r\n]/g," ");
