@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vzzQaBTGKoFEGi6D1+rKZQbAQuF/soKZ6qryEUP9sM0=' 'sha256-WOpgOKWug96+ebFJMTiIV0VkWNEf/xaM9ASFQrsq/f8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rPANlV8VOK8aLvuF1YizT/50/fC5c0FT2IgJXKTvX+E=' 'sha256-WOpgOKWug96+ebFJMTiIV0VkWNEf/xaM9ASFQrsq/f8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>오늘 하루</title>
 <meta name="claude:search" content="매일 한 장씩 넘기는 일력 모양의 개인 기록 앱. 한 줄 일기와 사진, 기분, 일정과 할 일, 구글·카카오톡 캘린더, 오늘의 운세, 고민과 결정, 경력과 취미를 적고 월간 리포트로 돌아보고, 고른 일정과 기록만 이미지나 글로 공유한다. 파란 바탕 위 흰 종이 달력에 큰 날짜 숫자가 있는 화면. 다이어리, 일기장, 라이프로그, 무드 트래커.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -200,6 +200,36 @@ nav a[aria-current]{background:var(--btn);color:var(--btnt)}
 [data-th=soccer] .top h1::after{content:"";display:inline-block;width:.62em;height:.62em;margin-left:.35em;border-radius:50%;vertical-align:.02em;background:radial-gradient(circle at 50% 46%,#222 0 22%,transparent 24%),#fff;box-shadow:0 0 0 2px #0003}
 :root:is([data-th=baseball],[data-th=soccer],[data-th=tennis],[data-th=golf]) :is(.card,.sheet){color-scheme:light;color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1.5px var(--line),0 4px 0 -1px color-mix(in srgb,var(--btn) 30%,transparent)}
 :is([data-th=baseball],[data-th=soccer],[data-th=tennis],[data-th=golf]) .card h2::before{content:"";display:inline-block;margin-right:.3em;vertical-align:-.08em;width:.85em;height:.85em;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.zpp{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center}.zpph{width:84px;height:84px;border-radius:50%;padding:0;min-height:0;overflow:hidden;border:2px dashed var(--line);background:var(--soft);color:var(--sub);box-shadow:none;font-size:13px;line-height:1.3}.zpph img{width:100%;height:100%;object-fit:cover;display:block}
+.zpav{border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-content:center}.zpav0{background:var(--soft);color:var(--btn);font-weight:800;font-size:13px}
+.zpsw{display:flex;gap:6px;overflow-x:auto;padding:2px 0}.zpsw button{display:flex;align-items:center;gap:6px;padding:3px 12px 3px 3px;border-radius:999px;font-size:14px;flex:none}.zpsw button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}
+.zpsm{font-size:16px!important}.zpbgl{gap:8px;font-size:14px;color:var(--sub)}.zpbgl input{width:20px;height:20px;accent-color:var(--btn)}
+.zpdd{font-style:normal;font-size:12px;padding:1px 7px;border-radius:999px;background:var(--soft);color:var(--btn);vertical-align:1px;font-weight:700}.zpdd.zpnow{background:var(--btn);color:var(--btnt)}.zpdd.zpov{background:#d9202e;color:#fff}
+.zpbar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;align-items:end;height:66px}.zpbar div{display:flex;flex-direction:column;align-items:center;gap:2px}.zpbar i{width:100%;max-width:16px;border-radius:4px 4px 2px 2px;background:var(--btn);opacity:.35}.zpbar i.on{opacity:1}.zpbar small{font-size:11px;color:var(--sub)}
+.zpg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.zpg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.zpck{display:flex;flex-direction:column;align-items:center;gap:0;padding:8px 4px;border-radius:12px;background:var(--soft);color:var(--ink);box-shadow:none;font-weight:400;min-height:0}.zpck b{font-size:15px}.zpck small{font-size:12px;color:var(--sub)}.zpck[aria-pressed=true]{background:var(--btn);color:var(--btnt)}.zpck[aria-pressed=true] small{color:inherit;opacity:.85}
+.zpcnt{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--soft);border-radius:12px;padding:8px 4px}.zpcnt>span:first-child{font-size:14px;color:var(--sub)}.zpcnt b{font-size:26px;line-height:1.1}
+.zpwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:74px}.zpwk div{display:flex;flex-direction:column;align-items:center;gap:2px}.zpwk b{font-size:12px;min-height:16px}.zpwk i{width:70%;border-radius:4px;background:var(--btn);opacity:.7}.zpwk i.odd{background:#d9202e;opacity:1}.zpwk small{font-size:12px;color:var(--sub)}
+.zqg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.zqg div{background:var(--soft);border-radius:12px;padding:6px 4px;text-align:center;display:flex;flex-direction:column}.zqg span{font-size:12px;color:var(--sub)}.zqg b{font-size:18px}.zqg b small{font-size:11px;font-weight:400;margin-left:2px}.zqg em{font-style:normal;font-size:11px;color:var(--sub)}
+:root[data-th=dog]{--btn:light-dark(#8a4f1f,#f0b98a);--btnt:light-dark(#fff,#2a1606);--soft:light-dark(#fbf1e7,#33261b);--line:light-dark(#ead3bd,#5a4330);--hd:light-dark(#8a4f1f,#f0b98a);--paper:light-dark(#fffdf9,#211a14);--ink:light-dark(#24170c,#f6eee6);--sub:light-dark(#6e5a48,#c3b2a2);--ic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='4.6' cy='10' r='2.4'/><circle cx='9.2' cy='5.4' r='2.5'/><circle cx='14.8' cy='5.4' r='2.5'/><circle cx='19.4' cy='10' r='2.4'/><path d='M12 10.6c3.2 0 6.4 4.4 6.4 7.4 0 2.2-2 3.2-4.2 2.6-1.5-.4-2.9-.4-4.4 0C7.6 21.2 5.6 20.2 5.6 18c0-3 3.2-7.4 6.4-7.4z'/></svg>")}
+[data-th=dog] body::before,[data-th=cat] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'><g fill='%23ffffff' fill-opacity='.14'><g transform='translate(18 20) rotate(-18) scale(1.5)'><circle cx='4.6' cy='10' r='2.4'/><circle cx='9.2' cy='5.4' r='2.5'/><circle cx='14.8' cy='5.4' r='2.5'/><circle cx='19.4' cy='10' r='2.4'/><path d='M12 10.6c3.2 0 6.4 4.4 6.4 7.4 0 2.2-2 3.2-4.2 2.6-1.5-.4-2.9-.4-4.4 0C7.6 21.2 5.6 20.2 5.6 18c0-3 3.2-7.4 6.4-7.4z'/></g><g transform='translate(92 86) rotate(16) scale(1.5)'><circle cx='4.6' cy='10' r='2.4'/><circle cx='9.2' cy='5.4' r='2.5'/><circle cx='14.8' cy='5.4' r='2.5'/><circle cx='19.4' cy='10' r='2.4'/><path d='M12 10.6c3.2 0 6.4 4.4 6.4 7.4 0 2.2-2 3.2-4.2 2.6-1.5-.4-2.9-.4-4.4 0C7.6 21.2 5.6 20.2 5.6 18c0-3 3.2-7.4 6.4-7.4z'/></g></g></svg>");background-size:150px 150px}
+[data-th=dog] .bind{background:#8a4f1f;border-bottom:4px solid #f3d9bf}[data-th=dog] .bind i{box-shadow:0 0 0 3px #f3d9bf}
+:root[data-th=cat]{--btn:light-dark(#594a7a,#cdbff0);--btnt:light-dark(#fff,#1c1530);--soft:light-dark(#f3f0fa,#2a2636);--line:light-dark(#dcd5ec,#4a4360);--hd:light-dark(#594a7a,#cdbff0);--paper:light-dark(#fdfcff,#1d1a26);--ink:light-dark(#1d1830,#f1eef8);--sub:light-dark(#615a74,#b9b2c9);--ic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M3 2.5l5 4.6a9.6 9.6 0 0 1 8 0l5-4.6V12a9 9 0 0 1-18 0zM8.6 11.2a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zm6.8 0a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8z'/></svg>")}
+[data-th=cat] .bind{background:#594a7a;border-bottom:4px solid #e3dcf3}[data-th=cat] .bind i{box-shadow:0 0 0 3px #e3dcf3}
+:root[data-th=fish]{--btn:light-dark(#135d76,#8fd3ea);--btnt:light-dark(#fff,#062330);--soft:light-dark(#e9f6fa,#1c2e35);--line:light-dark(#c2e2ec,#365560);--hd:light-dark(#135d76,#8fd3ea);--paper:light-dark(#fbfeff,#162229);--ink:light-dark(#0c2430,#eaf6fa);--sub:light-dark(#4c6873,#a7c3cd);--ic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M1.5 12C4.5 6.6 10.6 4.8 15.6 8.6L21.5 4.5v15l-5.9-4.1C10.6 19.2 4.5 17.4 1.5 12zm5.3-1.4a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z'/></svg>")}
+[data-th=fish] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(circle,transparent 5px,#ffffff40 5.5px 7px,transparent 7.5px),radial-gradient(circle,transparent 2.5px,#ffffff38 3px 4px,transparent 4.5px),linear-gradient(#ffffff10,transparent 60%);background-size:90px 120px,60px 80px,100% 100%;background-position:10px 30px,40px 0,0 0}
+[data-th=fish] .bind{background:#135d76;border-bottom:4px solid #bfe8f4}[data-th=fish] .bind i{box-shadow:0 0 0 3px #bfe8f4}
+[data-th=dog] .top h1::after,[data-th=cat] .top h1::after,[data-th=fish] .top h1::after{content:"";display:inline-block;width:.64em;height:.64em;margin-left:.3em;vertical-align:.02em;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;border-radius:0;transform:none;clip-path:none}
+:is([data-th=dog],[data-th=cat],[data-th=fish]) .card h2::before{content:"";display:inline-block;margin-right:.3em;vertical-align:-.08em;width:.85em;height:.85em;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+:is([data-th=dog],[data-th=cat],[data-th=fish]) .card{box-shadow:0 4px 0 -1px color-mix(in srgb,var(--btn) 30%,transparent)}
+:root[data-th=plant]{--btn:light-dark(#46613a,#b5d3a4);--btnt:light-dark(#fff,#13200d);--soft:light-dark(#eff4ea,#243024);--line:light-dark(#cfdcc5,#425340);--hd:light-dark(#46613a,#b5d3a4);--paper:light-dark(#fcfdf9,#1b2219);--ink:light-dark(#1a2414,#eef3ea);--sub:light-dark(#5a6a50,#b0bfa6);--ic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M21 2.5C11 2.5 4 8 4 15c0 1.7.4 3.2 1.2 4.5L3 21.7l1.4 1.4 2.2-2.2c1.3.9 2.9 1.4 4.6 1.4C18.2 22.3 21.7 13.4 21 2.5z'/></svg>")}
+[data-th=plant] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'><g fill='%23ffffff' fill-opacity='.14'><path transform='translate(14 14) rotate(-20 12 12) scale(1.8)' d='M21 2.5C11 2.5 4 8 4 15c0 1.7.4 3.2 1.2 4.5L3 21.7l1.4 1.4 2.2-2.2c1.3.9 2.9 1.4 4.6 1.4C18.2 22.3 21.7 13.4 21 2.5z'/><path transform='translate(96 92) rotate(40 12 12) scale(1.4)' d='M21 2.5C11 2.5 4 8 4 15c0 1.7.4 3.2 1.2 4.5L3 21.7l1.4 1.4 2.2-2.2c1.3.9 2.9 1.4 4.6 1.4C18.2 22.3 21.7 13.4 21 2.5z'/></g></svg>");background-size:160px 160px}
+[data-th=plant] .bind{background:#46613a;border-bottom:4px solid #dfe9d3}[data-th=plant] .bind i{box-shadow:0 0 0 3px #dfe9d3}
+[data-th=plant] .top h1::after{content:"";display:inline-block;width:.64em;height:.64em;margin-left:.3em;vertical-align:.02em;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;border-radius:0;transform:none;clip-path:none}
+[data-th=plant] .card h2::before{content:"";display:inline-block;margin-right:.3em;vertical-align:-.08em;width:.85em;height:.85em;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+[data-th=plant] .card{box-shadow:0 4px 0 -1px color-mix(in srgb,var(--btn) 30%,transparent)}
+:root.zpbg body::before{content:"";position:fixed;inset:-10px;z-index:-1;pointer-events:none;background:var(--zpph) center/cover no-repeat;opacity:.3;filter:blur(2px) saturate(.9)}
+:root.zphd .top h1::after{content:"";display:inline-block;width:.9em;height:.9em;margin-left:.3em;vertical-align:-.1em;border-radius:50%;background:var(--zpph) center/cover no-repeat;-webkit-mask:none;mask:none;transform:none;clip-path:none;box-shadow:0 0 0 2px #fff,0 0 0 3px #0002}
 </style>
 <section id="v-today" class="two">
 <style>
@@ -272,6 +302,18 @@ nav a[aria-current]{background:var(--btn);color:var(--btnt)}
 <div class="card col" id="zgf"></div>
 <div class="card col" id="zsx"></div>
 <div class="card col" id="zns"></div>
+<div class="card col" id="zpt"></div>
+<div class="card col" id="zph"></div>
+<div class="card col" id="zpw"></div>
+<div class="card col" id="zpg"></div>
+<div class="card col" id="zpm"></div>
+<div class="card col" id="zpl"></div>
+<div class="card col" id="zqt"></div>
+<div class="card col" id="zqw"></div>
+<div class="card col" id="zqq"></div>
+<div class="card col" id="zrw"></div>
+<div class="card col" id="zrt"></div>
+<div class="card col" id="zrx"></div>
 <div class="card col" id="wk"></div>
 <div class="card col" id="menu"></div>
 <div class="card col" id="alm"></div>
@@ -373,6 +415,7 @@ dialog form{display:grid;gap:14px}dialog label{display:grid;gap:5px;font-weight:
 <dialog id="zfd" aria-labelledby="zfdt"><div class="col"><div class="row sp"><h2 id="zfdt">축구 응원팀 고르기</h2><button type="button" data-zfc>닫기</button></div><div class="col" id="zfdb" style="gap:10px"></div></div></dialog>
 <dialog id="zgd" aria-labelledby="zgdt"><div class="col"><h2 id="zgdt">스코어카드</h2><div class="col" id="zgdb" style="gap:10px"></div></div></dialog>
 <input type="file" id="zbfile" accept="image/jpeg,image/png,image/webp" hidden>
+<input type="file" id="zpfile" accept="image/jpeg,image/png,image/webp" hidden>
 <div id="toast" role="status" hidden></div>
 
 <script>{
@@ -404,7 +447,7 @@ const fortune=(b,t)=>{const m=gz(b),n=gz(t),df=((n%10>>1)-(m%10>>1)+5)%5,g=GN[df
  return{g,title:GOD[g][0],line:GOD[g][1][v],act:GOD[g][2][v],x}};
 
 const won=n=>(+n||0).toLocaleString("ko-KR")+"원";
-const S={spend:[],records:[],plans:[],worries:[],careers:[],hobbies:[],days:[],reports:[],prefs:[],trips:[],study:[],work:[],clock:[],zgames:[],zrounds:[]};
+const S={spend:[],records:[],plans:[],worries:[],careers:[],hobbies:[],days:[],reports:[],prefs:[],trips:[],study:[],work:[],clock:[],zgames:[],zrounds:[],zpets:[],zplog:[]};
 let LOCAL=false,col=null,today=ymd(new Date()),sel=today,mon=today.slice(0,7),mood=null,kind="일상",hob="",pic=null,fkind="전체",sample=null,downloads=null,busy=false,trip=null,kedit=false,kme=false,child="";
 const note=t=>{$("note").hidden=!t;$("note").textContent=t||""};
 let tt;const toast=(m,act,fn,end)=>{clearTimeout(tt);const b=$("toast");(document.querySelector("dialog[open]")||document.body).append(b);if(b.end)b.end();b.end=end||null;b.textContent="";const s=document.createElement("span");s.textContent=m;b.append(s);if(act){const k=document.createElement("button");k.textContent=act;k.onclick=()=>{b.end=null;b.hidden=true;fn()};b.append(k)}b.hidden=false;tt=setTimeout(()=>{b.hidden=true;if(b.end)b.end();b.end=null},act?7000:3200)};
@@ -445,8 +488,8 @@ let gq=Promise.resolve();const xLoad=(m,r)=>Promise.all([gLoad(m,r),kLoad(m,r)])
  const out=[];let at=Date.now();for(const c of G.cals.slice(0,15)){let tok="";for(let i=0;i<4;i++){const q={calendarId:c.id,startTime:m+"-01T00:00:00",endTime:nextM(m)+"-01T00:00:00",orderBy:"startTime",pageSize:250,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Seoul"};if(tok)q.pageToken=tok;const a=await gCall("list_events",q,refresh);at=Math.min(at,a.at);for(const e of a.p.events||[]){const x=toE(e,c);x&&out.push(x)}tok=a.p.nextPageToken;if(!tok)break}}
  G.by[m]=out;G.at[m]=at;G.err=""}catch(e){xErr(G,m,e)}draw()});
 const pv=k=>(S.prefs.find(p=>p.id===k)||{}).v,kidB=()=>typeof pv("kid")==="string"?pv("kid"):"",kidN=()=>typeof pv("kidname")==="string"?pv("kidname").trim():"",ORD=["첫째","둘째","셋째","넷째","다섯째","여섯째"],kidsL=()=>{const v=pv("kids"),L=Array.isArray(v)?v:kidB()||kidN()?[{id:"k0",n:kidN(),b:kidB()}]:[];return L.filter(k=>k&&typeof k==="object").map((k,i)=>({id:String(k.id||"k"+i),n:String(k.n||"").trim().slice(0,20),b:typeof k.b==="string"?k.b:""})).sort((a,b)=>(a.b||"9").localeCompare(b.b||"9"))},kidM=s=>{let t=String(s??"");const L=kidsL();L.map((k,i)=>[k.n,L.length>1?ORD[i]||"아이":"아이"]).filter(x=>x[0]).sort((a,b)=>b[0].length-a[0].length).forEach(([n,r])=>{t=t.split(n).join(r)});return t},kinds=()=>{const L=pv("klist");if(Array.isArray(L)){const r=[...new Set(L.filter(x=>typeof x==="string"&&x))];[...FIX].reverse().forEach(f=>{if(!r.includes(f))r.unshift(f)});return r}return[...KIND,...(Array.isArray(pv("kinds"))?pv("kinds").filter(x=>typeof x==="string"&&x&&!KIND.includes(x)):[])]};
-const BGS=[["기본",""],["숲","#1f7a4d"],["바다","#0f7c8a"],["노을","#d4561b"],["크리스마스","#9e1b2c"],["육아","#f4a7b9"],["여행","#1b8fd6"],["공부","#24407a"],["직장","#3d4b5c"],["야구","#1d3d6e"],["테니스","#b8cc2e"],["골프","#4f9d3a"],["축구","#18563a"]],bgV=()=>{const v=pv("bg");return typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():""};
-const bgSet=()=>{const v0=bgV();let zm=null;try{zm=v0==="#1d3d6e"?zMain():v0==="#18563a"?zfMain():null}catch(_){}const v=zm?zm.c:v0,R=document.documentElement,r=R.style;R.toggleAttribute("data-xmas",v==="#9e1b2c");["--bg","--on","--btn","--btnt","--hd","--soft","--line"].forEach(k=>r.removeProperty(k));const th=v?{"#1f7a4d":"forest","#0f7c8a":"sea","#d4561b":"sunset","#1b8fd6":"trip","#9e1b2c":"xmas","#f4a7b9":"baby","#24407a":"study","#3d4b5c":"work","#1d3d6e":"baseball","#b8cc2e":"tennis","#4f9d3a":"golf","#18563a":"soccer"}[v0]||"custom":"";R.setAttribute("data-th",th);if(!v)return;const n=parseInt(v.slice(1),16),L=[n>>16,n>>8&255,n&255].map(c=>{c/=255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4}),y=.2126*L[0]+.7152*L[1]+.0722*L[2];r.setProperty("--bg",`light-dark(${v},color-mix(in srgb,${v} 40%,#000))`);r.setProperty("--on",y>.3?"light-dark(#14161f,#fff)":"#fff");if(th==="custom"||th==="baseball"||th==="soccer"){r.setProperty("--btn",`light-dark(color-mix(in srgb,${v} ${y>.3?55:85}%,#000),color-mix(in srgb,${v} 60%,#fff))`);r.setProperty("--btnt","light-dark(#fff,#14161f)");r.setProperty("--hd","var(--btn)");r.setProperty("--soft",`light-dark(color-mix(in srgb,${v} 10%,#fff),color-mix(in srgb,${v} 18%,#1b1e2e))`);r.setProperty("--line",`light-dark(color-mix(in srgb,${v} 25%,#c9cede),color-mix(in srgb,${v} 30%,#434962))`)}};
+const BGS=[["기본",""],["숲","#1f7a4d"],["바다","#0f7c8a"],["노을","#d4561b"],["크리스마스","#9e1b2c"],["육아","#f4a7b9"],["여행","#1b8fd6"],["공부","#24407a"],["직장","#3d4b5c"],["야구","#1d3d6e"],["테니스","#b8cc2e"],["골프","#4f9d3a"],["축구","#18563a"],["강아지","#b8733a"],["고양이","#7a6a9a"],["물고기","#1f7d9a"],["식물","#6f8f5e"]],bgV=()=>{const v=pv("bg");return typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():""};
+const bgSet=()=>{const v0=bgV();let zm=null;try{zm=v0==="#1d3d6e"?zMain():v0==="#18563a"?zfMain():null}catch(_){}const v=zm?zm.c:v0,R=document.documentElement,r=R.style;R.toggleAttribute("data-xmas",v==="#9e1b2c");["--bg","--on","--btn","--btnt","--hd","--soft","--line"].forEach(k=>r.removeProperty(k));const th=v?{"#1f7a4d":"forest","#0f7c8a":"sea","#d4561b":"sunset","#1b8fd6":"trip","#9e1b2c":"xmas","#f4a7b9":"baby","#24407a":"study","#3d4b5c":"work","#1d3d6e":"baseball","#b8cc2e":"tennis","#4f9d3a":"golf","#18563a":"soccer","#b8733a":"dog","#7a6a9a":"cat","#1f7d9a":"fish","#6f8f5e":"plant"}[v0]||"custom":"";R.setAttribute("data-th",th);if(!v)return;const n=parseInt(v.slice(1),16),L=[n>>16,n>>8&255,n&255].map(c=>{c/=255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4}),y=.2126*L[0]+.7152*L[1]+.0722*L[2];r.setProperty("--bg",`light-dark(${v},color-mix(in srgb,${v} 40%,#000))`);r.setProperty("--on",y>.3?"light-dark(#14161f,#fff)":"#fff");if(th==="custom"||th==="baseball"||th==="soccer"){r.setProperty("--btn",`light-dark(color-mix(in srgb,${v} ${y>.3?55:85}%,#000),color-mix(in srgb,${v} 60%,#fff))`);r.setProperty("--btnt","light-dark(#fff,#14161f)");r.setProperty("--hd","var(--btn)");r.setProperty("--soft",`light-dark(color-mix(in srgb,${v} 10%,#fff),color-mix(in srgb,${v} 18%,#1b1e2e))`);r.setProperty("--line",`light-dark(color-mix(in srgb,${v} 25%,#c9cede),color-mix(in srgb,${v} 30%,#434962))`)}};
 const birth=()=>(S.prefs.find(p=>p.id==="birth")||{}).v||"",home=()=>(S.prefs.find(p=>p.id==="home")||{}).v||"";
 const places=()=>{const m=new Map();S.records.forEach(r=>{const p=(r.place||"").trim();if(p)m.set(p,(m.get(p)||0)+1)});return[...m].sort((a,b)=>b[1]-a[1]).map(x=>x[0])};
 const press=(el,arr,cur,k)=>$(el).innerHTML=arr.map(x=>`<button type="button" data-${k}="${esc(x)}" aria-pressed="${x===cur}">${esc(x)}</button>`).join("");
@@ -455,7 +498,7 @@ function rComp(){$("moods").innerHTML=MOOD.map((m,i)=>`<button type="button" dat
  {const h=home()||"집",v=$("place").value.trim(),L=[h,...places().filter(p=>p!==h&&p!=="집")].slice(0,7);$("plc").innerHTML=L.map(p=>`<button type="button" data-pl="${esc(p)}" aria-pressed="${v===p}"${p===h&&h!=="집"?` aria-label="집, ${esc(h)}"`:""}>${esc(p===h?"집":p)}</button>`).join("")+(sample?'<button type="button" data-plai>글 보고 추천</button>':"")}
  {const KL=kidsL().filter(k=>k.n);if(child&&!KL.some(k=>k.n===child))child="";$("chl").hidden=kind!=="아이"||KL.length<2;if(!$("chl").hidden)press("chl",KL.map(k=>k.n),child,"ch")}
  $("hobs").hidden=kind!=="취미";if(kind==="취미"){press("hobs",S.hobbies.map(h=>h.name),hob,"hob");$("hobs").innerHTML+='<button type="button" data-newhob>+ 새 취미</button>'}}
-function rToday(){rMenu();rUmb();rDD();rAlm();rTm();cApply();uLoad();rWk();rGoal();rQuote();zAll();if($("fxd")&&$("fxd").open)rFx();if($("nmt"))$("nmt").hidden=TH()!=="baby";const d=pd(today),w=d.getDay(),c=w===0||isOff(today)?"sun":w===6?"sat":"",m=today.slice(0,7);
+function rToday(){rMenu();rUmb();rDD();rAlm();rTm();cApply();uLoad();rWk();rGoal();rQuote();zAll();zpAll();if($("fxd")&&$("fxd").open)rFx();if($("nmt"))$("nmt").hidden=TH()!=="baby";const d=pd(today),w=d.getDay(),c=w===0||isOff(today)?"sun":w===6?"sat":"",m=today.slice(0,7);
  $("ym").textContent=d.getFullYear()+"년 "+(d.getMonth()+1)+"월";$("num").textContent=d.getDate();$("num").className=c;$("wd").textContent=WD[w]+"요일";$("wd").className=c;$("gj").textContent=[gname(gz(today))+"일",...hol(today).map(e=>e.title)].join(", ");gMsg();
  const n=new Set(S.records.filter(r=>r.date.startsWith(m)).map(r=>r.date)).size;$("cnt").textContent=n?`이번 달 ${n}일 기록`:"이번 달 첫 기록을 남겨 보세요";
  {const L=kinds().includes("아이")?kidsL().filter(k=>k.b):[];$("age").hidden=!L.length;$("age").textContent=L.map(k=>{const n=Math.round((pd(today)-pd(k.b))/864e5);return (k.n||"아이")+(n>=0?" 생후 "+(n+1)+"일":" 만나기 "+(-n)+"일 전")}).join(", ")}
@@ -819,13 +862,13 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  else if("alx"in d)aOff();else if("alz"in d)aSnooze();else if("alzx"in d){aZ=null;rAlm()}else if("alw"in d){aUnlock();aWake=!aWake;rAlm();lock()}});
 
 /* 오늘 화면에 보일 카드 켜고 끄기 */
-const CARDS=[["luck","운세"],["zbb","야구"],["zfb","축구"],["ztn","테니스"],["zgf","골프"],["zsx","스트레칭"],["zns","자연 소리"],["wk","업무"],["goal","올해 다짐"],["umb","우산"],["dd","디데이"],["menu","메뉴 추천"],["alm","알람·모닝콜"],["tm","공부·타이머"],["plans","오늘 일정"],["spend","오늘 쓴 돈"],["past","지난 오늘"]];
-const DEFH=["alm","tm","wk","zbb","zfb","ztn","zgf","zsx","zns"],TH=()=>document.documentElement.getAttribute("data-th")||"";
-const REC={soccer:{s:["zfb","zsx"],o:["luck","zfb","plans","zsx","umb","dd","comp","goal","menu","spend","past"]},baseball:{s:["zbb","zsx"],o:["luck","zbb","plans","zsx","umb","dd","comp","goal","menu","spend","past"]},tennis:{s:["ztn","zsx"],o:["luck","ztn","zsx","umb","plans","dd","comp","goal","menu","spend","past"]},golf:{s:["zgf","zsx"],o:["luck","zgf","zsx","plans","umb","dd","comp","goal","menu","spend","past"]},work:{s:["wk","zsx"],o:["luck","wk","plans","dd","comp","umb","goal","spend","menu","tm","alm","past"]},study:{s:["tm","zsx"],o:["luck","tm","umb","dd","plans","comp","menu","spend","alm","past"]},trip:{s:[],o:["luck","umb","plans","spend","comp","dd","menu","past","alm","tm"]},baby:{s:["alm","zsx"],o:["luck","plans","alm","comp","dd","umb","menu","spend","tm","past"]},sunset:{s:["zns"],o:["luck","comp","plans","past","spend","umb","dd","menu","alm","tm"]},xmas:{s:[],o:["luck","dd","plans","comp","umb","menu","spend","past","alm","tm"]},forest:{s:["zns"],o:["luck","umb","plans","comp","dd","menu","spend","past","alm","tm"]},sea:{s:["zns"],o:["luck","umb","plans","comp","dd","menu","spend","past","alm","tm"]}};
+const CARDS=[["luck","운세"],["zbb","야구"],["zfb","축구"],["ztn","테니스"],["zgf","골프"],["zsx","스트레칭"],["zns","자연 소리"],["zpt","우리 아이"],["zph","건강 수첩"],["zpw","산책 지수"],["zpg","미용·목욕"],["zpm","밥·물"],["zpl","화장실"],["zqt","우리 어항"],["zqw","물갈이"],["zqq","수질 기록"],["zrw","물주기"],["zrt","우리 식물"],["zrx","식물 날씨"],["wk","업무"],["goal","올해 다짐"],["umb","우산"],["dd","디데이"],["menu","메뉴 추천"],["alm","알람·모닝콜"],["tm","공부·타이머"],["plans","오늘 일정"],["spend","오늘 쓴 돈"],["past","지난 오늘"]];
+const DEFH=["alm","tm","wk","zbb","zfb","ztn","zgf","zsx","zns","zpt","zph","zpw","zpg","zpm","zpl","zqt","zqw","zqq","zrw","zrt","zrx"],TH=()=>document.documentElement.getAttribute("data-th")||"";
+const REC={plant:{s:["zrw","zrt","zrx"],o:["luck","zrw","zrt","zrx","plans","umb","dd","comp","goal","menu","spend","past"]},dog:{s:["zpt","zpw","zph","zpg"],o:["luck","zpt","zpw","plans","zph","zpg","umb","dd","comp","goal","menu","spend","past"]},cat:{s:["zpt","zpm","zpl","zph"],o:["luck","zpt","zpm","zpl","zph","plans","umb","dd","comp","goal","menu","spend","past"]},fish:{s:["zqt","zqw","zqq"],o:["luck","zqt","zqw","zqq","plans","umb","dd","comp","goal","menu","spend","past"]},soccer:{s:["zfb","zsx"],o:["luck","zfb","plans","zsx","umb","dd","comp","goal","menu","spend","past"]},baseball:{s:["zbb","zsx"],o:["luck","zbb","plans","zsx","umb","dd","comp","goal","menu","spend","past"]},tennis:{s:["ztn","zsx"],o:["luck","ztn","zsx","umb","plans","dd","comp","goal","menu","spend","past"]},golf:{s:["zgf","zsx"],o:["luck","zgf","zsx","plans","umb","dd","comp","goal","menu","spend","past"]},work:{s:["wk","zsx"],o:["luck","wk","plans","dd","comp","umb","goal","spend","menu","tm","alm","past"]},study:{s:["tm","zsx"],o:["luck","tm","umb","dd","plans","comp","menu","spend","alm","past"]},trip:{s:[],o:["luck","umb","plans","spend","comp","dd","menu","past","alm","tm"]},baby:{s:["zpt","alm","zsx"],o:["luck","zpt","plans","alm","comp","dd","umb","menu","spend","tm","past"]},sunset:{s:["zns"],o:["luck","comp","plans","past","spend","umb","dd","menu","alm","tm"]},xmas:{s:[],o:["luck","dd","plans","comp","umb","menu","spend","past","alm","tm"]},forest:{s:["zns"],o:["luck","umb","plans","comp","dd","menu","spend","past","alm","tm"]},sea:{s:["zns"],o:["luck","umb","plans","comp","dd","menu","spend","past","alm","tm"]}};
 const tk=k=>REC[TH()]?k+"_"+TH():k,cShow=()=>{const v=pv(tk("cshow"));return Array.isArray(v)?v:REC[TH()]?REC[TH()].s:[]};
 const cHid=()=>{const H=Array.isArray(pv("cards"))?pv("cards"):[],V=cShow();return[...H.filter(k=>!DEFH.includes(k)),...DEFH.filter(k=>!V.includes(k))]};
 const cEl=k=>k==="plans"?$("plans")&&$("plans").closest(".card"):k==="spend"?$("spf"):$(k);
-const CORD=["luck","zbb","zfb","ztn","zgf","zsx","zns","wk","umb","dd","goal","plans","comp","menu","spend","alm","tm","past"],CN={zbb:"야구",zfb:"축구",ztn:"테니스",zgf:"골프",zsx:"스트레칭",zns:"자연 소리",wk:"업무",goal:"올해 다짐",alm:"알람·모닝콜",luck:"운세",umb:"우산",dd:"디데이",plans:"오늘 일정",comp:"오늘 한 줄",menu:"메뉴 추천",spend:"오늘 쓴 돈",tm:"공부·타이머",past:"지난 오늘"};
+const CORD=["luck","zbb","zfb","ztn","zgf","zsx","zns","zpt","zqt","zpw","zpm","zpl","zph","zpg","zqw","zqq","zrw","zrt","zrx","wk","umb","dd","goal","plans","comp","menu","spend","alm","tm","past"],CN={zbb:"야구",zfb:"축구",ztn:"테니스",zgf:"골프",zsx:"스트레칭",zns:"자연 소리",zpt:"우리 아이",zph:"건강 수첩",zpw:"산책 지수",zpg:"미용·목욕",zpm:"밥·물",zpl:"화장실",zqt:"우리 어항",zqw:"물갈이",zqq:"수질 기록",zrw:"물주기",zrt:"우리 식물",zrx:"식물 날씨",wk:"업무",goal:"올해 다짐",alm:"알람·모닝콜",luck:"운세",umb:"우산",dd:"디데이",plans:"오늘 일정",comp:"오늘 한 줄",menu:"메뉴 추천",spend:"오늘 쓴 돈",tm:"공부·타이머",past:"지난 오늘"};
 const cOrd=()=>{const v=pv(tk("corder")),s=[...new Set(Array.isArray(v)?v.filter(k=>CORD.includes(k)):REC[TH()]?REC[TH()].o:[])];const r=[...s];CORD.forEach((k,i)=>{if(r.includes(k))return;const nx=CORD.slice(i+1).find(x=>r.includes(x));nx?r.splice(r.indexOf(nx),0,k):r.push(k)});return r};
 const cBox=k=>k==="luck"?$("luck")&&$("luck").closest(".sheet"):k==="comp"?$("comp"):cEl(k);
 const cList=()=>{const H=cHid(),O=cOrd();return O.map((k,i)=>`<div class="kr"><span>${CN[k]}</span><button type="button" data-cmv="${k}" data-dir="-1" aria-label="${CN[k]} 위로" ${i?"":"disabled"}>↑</button><button type="button" data-cmv="${k}" data-dir="1" aria-label="${CN[k]} 아래로" ${i<O.length-1?"":"disabled"}>↓</button>${k==="comp"?'<span class="sub">항상</span>':`<button type="button" data-cd="${k}" aria-pressed="${!H.includes(k)}" aria-label="${CN[k]} 보이기">${H.includes(k)?"숨김":"보임"}</button>`}</div>`).join("")};
@@ -1064,7 +1107,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  else if("zfe"in d)zfeF();else if("zfg"in d)zfgF();else if("zfm2"in d){zfAll=!zfAll;rZfb()}});
 
 /* ===== 테마 분류 ===== */
-const ZBG=[["기본",["기본"]],["자연",["숲","바다","노을"]],["스포츠",["야구","축구","테니스","골프"]],["일상",["공부","직장","육아"]],["여행·시즌",["여행","크리스마스"]]];
+const ZBG=[["기본",["기본"]],["자연",["숲","바다","노을"]],["스포츠",["야구","축구","테니스","골프"]],["반려",["강아지","고양이","물고기","식물"]],["일상",["공부","직장","육아"]],["여행·시즌",["여행","크리스마스"]]];
 function zBgs(v){return ZBG.map(([g,L])=>`<div class="zbg"><span>${g}</span><div class="chips">${L.map(n=>{const x=BGS.find(b=>b[0]===n);if(!x)return"";const c=x[1],sw=c==="#1d3d6e"&&zMain()?zMain().c:c==="#18563a"&&zfMain()?zfMain().c:c||"#2f4bff";return `<button type="button" data-bg="${c}" aria-pressed="${v===c}"><i class="sw" style="background:${sw}"></i>${n}</button>`}).join("")}</div></div>`).join("")}
 
 /* ===== 야구: 응원팀 (로고 없이 이름과 색만) ===== */
@@ -1301,6 +1344,224 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  else if("zala"in d){const v=zalRead();if(!v)return;const[h,m]=v.t.split(":").map(Number);location.href="intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR="+h+";i.android.intent.extra.alarm.MINUTES="+m+";S.android.intent.extra.alarm.MESSAGE="+encodeURIComponent(v.name||"모닝콜")+";end";setTimeout(()=>{if(document.visibilityState==="visible")toast("시계 앱이 안 열렸다면 ‘시계 앱만 열기’로 직접 맞춰 주세요.")},2500)}
  else if("zalo"in d)location.href="intent:#Intent;action=android.intent.action.SHOW_ALARMS;end";
  else if("zalc"in d){const v=zalRead();if(!v)return;const{d:dt,ics}=zIcs(v);if(zOS()==="ios"&&!downloads)location.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics);else dl("haru-alarm-"+v.t.replace(":","")+".ics",new Blob([ics],{type:"text/calendar"}));toast(`${dt.getMonth()+1}월 ${dt.getDate()}일 ${v.t}부터 ${{d:"매일",w:"평일마다",e:"주말마다","1":"한 번"}[v.rep]} 울리는 알림을 만들었어요. 받은 파일을 열어 캘린더에 추가하세요.`)}});
+
+/* ===== 반려·육아: 우리 아이 (강아지·고양이·어항·자녀) ===== */
+const ZPK={dog:"강아지",cat:"고양이",fish:"어항",kid:"아이",plant:"식물"};
+const zpTK=()=>({dog:"dog",cat:"cat",fish:"fish",baby:"kid",plant:"plant"})[TH()]||"";
+const zpKs=def=>{const t=zpTK();return t&&t!=="fish"&&t!=="plant"?t:def};
+function zpList(k){if(k==="kid")return kidsL().map(x=>{const o=pv("zkx_"+x.id);return{...(o&&typeof o==="object"?o:{}),id:x.id,k:"kid",n:x.n||"아이",birth:x.b}});
+ return(S.zpets||[]).filter(x=>x&&x.k===k&&typeof x.n==="string").sort((a,b)=>(a.at||0)-(b.at||0))}
+const zpCur=k=>{const L=zpList(k),c=pv("zpcur_"+k);return L.find(x=>x.id===c)||L[0]||null};
+const zpFind=id=>["dog","cat","fish","kid","plant"].map(k=>zpList(k).find(x=>x.id===id)).find(Boolean)||null;
+const zpSave=(p,patch)=>{if(p.k==="kid"){const o=pv("zkx_"+p.id),b=o&&typeof o==="object"?o:{};return put("prefs","zkx_"+p.id,{v:{...b,...patch}})}const{id,...d}=p;return put("zpets",id,{...d,...patch})};
+const zpD=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const zpAdd=(d,n)=>{const x=pd(d);x.setDate(x.getDate()+n);return ymd(x)};
+const zpLog=(pid,t)=>(S.zplog||[]).filter(x=>x&&x.pid===pid&&x.t===t&&typeof x.date==="string").sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
+const zpDay=(pid,t,d)=>(S.zplog||[]).find(x=>x&&x.id===t+"_"+pid+"_"+d)||null;
+const zpNum=v=>{const s=String(v??"").replace(",",".").replace(/[^\d.\-]/g,"");if(!s)return null;const n=parseFloat(s);return isFinite(n)?n:null};
+const zpFm=n=>String(Math.round(n*100)/100);
+const zpHM=()=>{const d=new Date();return p2(d.getHours())+":"+p2(d.getMinutes())};
+const zpYmd=d=>d.slice(0,4)+"년 "+zmd(d);
+const zpOk=x=>x&&okImg(x.ph);
+const zpAv=(p,sz)=>zpOk(p)?`<img class="zpav" src="${esc(p.ph)}" alt="" style="width:${sz}px;height:${sz}px">`:`<span class="zpav zpav0" style="width:${sz}px;height:${sz}px" aria-hidden="true">${esc(String(p&&p.n||"?").slice(0,1))}</span>`;
+const zpSw=(k,cur)=>{const L=zpList(k);if(L.length<2)return"";return `<div class="zpsw" role="group" aria-label="${ZPK[k]} 고르기">${L.map(p=>`<button type="button" data-zpc="${esc(p.id)}" data-zpk="${k}" aria-pressed="${!!cur&&cur.id===p.id}">${zpAv(p,26)}<span>${esc(p.n)}</span></button>`).join("")}</div>`};
+const zpNo=k=>`<p class="sub">‘${k==="fish"?"우리 어항":k==="plant"?"우리 식물":"우리 아이"}’ 카드에서 먼저 ${ZPK[k]}${k==="fish"||k==="plant"?"을":"를"} 등록해 주세요.</p><button type="button" data-zpa="${k}">등록하기</button>`;
+function zpAge(b){if(!b||b>today)return"";const B=pd(b),T=pd(today);let m=(T.getFullYear()-B.getFullYear())*12+T.getMonth()-B.getMonth();if(T.getDate()<B.getDate())m--;if(m<0)return"";return m<24?m+"개월":Math.floor(m/12)+"살"+(m%12?" "+m%12+"개월":"")}
+function zpBday(b){if(!b||b>today)return null;const T=pd(today),mk=y=>new Date(y,+b.slice(5,7)-1,+b.slice(8,10));let n=mk(T.getFullYear());if(n<T)n=mk(T.getFullYear()+1);return zpD(today,ymd(n))}
+function zpTr(v,lab){if(v.length<2)return"";const mx=Math.max(...v),mn=Math.min(...v),sp=Math.max(.0001,mx-mn),X=i=>8+i*(284/(v.length-1)),Y=x=>52-(x-mn)/sp*44;
+ return `<svg class="ztr" viewBox="0 0 300 60" role="img" aria-label="${esc(lab)}"><polyline points="${v.map((x,i)=>X(i).toFixed(1)+","+Y(x).toFixed(1)).join(" ")}" fill="none" stroke="var(--btn)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${v.map((x,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(x).toFixed(1)}" r="4" fill="var(--btn)"/>`).join("")}</svg>`}
+const zpPhoto=p=>`<button type="button" class="zpph" data-zpf="${esc(p.id)}" aria-label="${esc(p.n)} 사진 ${zpOk(p)?"바꾸기":"넣기"}">${zpOk(p)?`<img src="${esc(p.ph)}" alt="">`:"<span>사진<br>넣기</span>"}</button>`;
+const zpBgT=p=>zpOk(p)?`<label class="row zpbgl"><input type="checkbox" data-zpbg="${esc(p.id)}" ${p.bg===false?"":"checked"}> 이 사진을 맨 위 제목과 배경에 쓰기</label>`:"";
+
+/* 우리 아이 */
+function rZpt(){const el=$("zpt");if(!el)return;const k=zpKs("dog"),p=zpCur(k),kid=k==="kid";
+ let h=`<div class="row sp"><h2>우리 아이</h2><button type="button" data-zpa="${k}">추가</button></div>`;
+ if(!p){el.innerHTML=h+`<p class="sub">${kid?"아이 이름과 생일을 적으면 태어난 지 며칠째인지, 키와 몸무게가 어떻게 자라는지 보여 드려요.":"이름과 생일, 처음 만난 날을 적으면 함께한 날과 나이, 몸무게 변화를 보여 드려요."} 사진을 넣으면 맨 위 제목과 배경에도 보여요.</p><button type="button" class="go" data-zpa="${k}">${kid?"우리 아이":ZPK[k]} 등록하기</button>`;return}
+ const age=zpAge(p.birth),bd=zpBday(p.birth),base=kid?p.birth:(p.adopt||p.birth),dn=base&&base<=today?zpD(base,today)+1:null,W=zpLog(p.id,"wt"),Hh=kid?zpLog(p.id,"ht"):[];
+ h+=zpSw(k,p)+`<div class="zpp">${zpPhoto(p)}<div class="col" style="gap:2px"><p class="zsn">${esc(p.n)}</p><p class="sub">${esc([p.breed,p.birth?zpYmd(p.birth)+" 생":""].filter(Boolean).join(" · "))}</p><button type="button" class="ed" data-zpe="${esc(p.id)}" style="align-self:flex-start;justify-self:start;padding-left:0">고치기</button></div></div>`;
+ h+=`<div class="zst"><div><b>${dn??"–"}</b><span>${kid?"태어난 지 (일째)":"함께한 지 (일째)"}</span></div><div><b class="zpsm">${age||"–"}</b><span>나이</span></div><div><b>${bd==null?"–":bd===0?"오늘":"D-"+bd}</b><span>${bd===0?"생일 축하해요!":"다음 생일"}</span></div></div>`;
+ h+=zpBgT(p);
+ h+=`<div class="row sp" style="margin-top:4px"><h3 class="zh" style="margin:0">${kid?"키·몸무게":"몸무게"}</h3><button type="button" data-zpwt="${esc(p.id)}">적기</button></div>`;
+ const lw=W[0],lh=Hh[0];
+ if(lw||lh){const ld=[lw,lh].filter(Boolean).sort((a,b)=>b.date.localeCompare(a.date))[0].date,tw=W.slice(0,10).reverse().map(x=>+x.v),th=Hh.slice(0,10).reverse().map(x=>+x.v);
+  h+=`<p>${lh?`키 <b>${zpFm(+lh.v)}cm</b>`:""}${lh&&lw?" · ":""}${lw?`몸무게 <b>${zpFm(+lw.v)}kg</b>`:""} <span class="sub">(${esc(zmd(ld))})</span></p>`;
+  if(tw.length>1)h+=zpTr(tw,"몸무게 흐름")+`<p class="sub" style="text-align:right">몸무게 최근 ${tw.length}번</p>`;
+  if(th.length>1)h+=zpTr(th,"키 흐름")+`<p class="sub" style="text-align:right">키 최근 ${th.length}번</p>`;
+  h+=`<button type="button" class="ed" data-zpwl="${esc(p.id)}" style="align-self:flex-start;justify-self:start;padding-left:0">기록 보기·고치기</button>`}
+ else h+=`<p class="sub">${kid?"키와 몸무게를 적으면 자라는 모습을 그래프로 보여 드려요.":"몸무게를 꾸준히 적으면 변화를 한눈에 볼 수 있어요."}</p>`;
+ el.innerHTML=h}
+const zpF=(k,x)=>{if(k==="kid"){kidF(x?kidsL().find(y=>y.id===x.id):undefined);return}
+ const fish=k==="fish",F=k==="plant"?[{k:"n",l:"이름",req:1,ph:"예: 몬몬이"},{k:"breed",l:"종류 (선택)",ph:"예: 몬스테라"},{k:"spot",l:"둔 자리 (선택)",ph:"예: 거실 창가"},{k:"adopt",l:"들인 날 (선택)",t:"date"},...(x?[]:[{k:"wc",l:"물 주는 간격 (일)",ph:"예: 7"}])]:fish?[{k:"n",l:"어항 이름",req:1,ph:"예: 거실 어항"},{k:"adopt",l:"어항을 시작한 날 (선택)",t:"date"},{k:"size",l:"크기 (리터, 선택)",ph:"예: 60"}]:[{k:"n",l:"이름",req:1,ph:k==="cat"?"예: 나비":"예: 초코"},{k:"breed",l:"품종 (선택)",ph:k==="cat"?"예: 코리안 숏헤어":"예: 말티즈"},{k:"birth",l:"생일 (모르면 비워 두세요)",t:"date"},{k:"adopt",l:"처음 만난 날 (선택)",t:"date"}];
+ if(x&&zpOk(x))F.push({k:"phd",l:"사진",t:"select",o:[["","그대로 두기"],["del","사진 지우기"]]});
+ form(x?(fish?"어항 고치기":"정보 고치기"):(fish?"어항 등록":k==="plant"?"식물 등록":ZPK[k]+" 등록"),F,x||{},o=>{const n=String(o.n||"").trim().slice(0,20);if(!n){toast("이름을 적어 주세요.");return false}
+  if(o.birth&&o.birth>today||o.adopt&&o.adopt>today){toast("오늘이나 지난 날짜를 골라 주세요.");return false}
+  const id=x?x.id:nid(),{id:_,...old}=x||{},d={...old,k,n,breed:String(o.breed||"").trim().slice(0,30),birth:o.birth||"",adopt:o.adopt||"",size:String(o.size||"").trim().slice(0,10),spot:String(o.spot||"").trim().slice(0,20),at:x&&x.at||Date.now()};if(k==="plant"&&!x){const c=Math.round(zpNum(o.wc)||7);d.cy={wat:{l:"",c:c>=1&&c<=120?c:7}}}if(o.phd==="del"){delete d.ph;delete d.bg}
+  return put("zpets",id,d).then(ok=>{if(ok&&!x)put("prefs","zpcur_"+k,{v:id});return ok})},x&&(()=>del("zpets",x)))};
+const zpwF=p=>{const kid=p.k==="kid";form(kid?"키·몸무게 적기":"몸무게 적기",[{k:"date",l:"날짜",t:"date",req:1},...(kid?[{k:"ht",l:"키 (cm)",ph:"예: 98.5"}]:[]),{k:"wt",l:"몸무게 (kg)",ph:kid?"예: 15.2":"예: 4.3"}],{date:today},o=>{const w=zpNum(o.wt),h=kid?zpNum(o.ht):null;if(!o.date||o.date>today){toast("오늘이나 지난 날짜를 골라 주세요.");return false}
+  if(w==null&&h==null){toast(kid?"키나 몸무게를 적어 주세요.":"몸무게를 적어 주세요.");return false}if(w!=null&&(w<=0||w>200)||h!=null&&(h<=20||h>220)){toast("숫자를 다시 확인해 주세요.");return false}
+  const J=[];if(w!=null)J.push(put("zplog",nid(),{pid:p.id,t:"wt",date:o.date,v:Math.round(w*100)/100,at:Date.now()}));if(h!=null)J.push(put("zplog",nid(),{pid:p.id,t:"ht",date:o.date,v:Math.round(h*10)/10,at:Date.now()}));return Promise.all(J).then(a=>a.every(Boolean))})};
+function zpwList(p){const L=[...zpLog(p.id,"wt"),...zpLog(p.id,"ht")].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
+ form(p.n+" 기록",[],{},()=>true);$("frm").querySelector("h2").insertAdjacentHTML("afterend",`<div class="col" style="gap:0">${L.map(x=>`<div class="zgm"><div><b>${x.t==="ht"?"키":"몸무게"} ${zpFm(+x.v)}${x.t==="ht"?"cm":"kg"}</b><small>${esc(zpYmd(x.date))}</small></div><button type="button" class="ed" data-zpwd="${esc(x.id)}">지우기</button></div>`).join("")||'<p class="sub">아직 기록이 없어요.</p>'}</div>`);const g=$("frm").querySelector(".go");if(g)g.textContent="닫기";const fx=$("frm").querySelector("#fx");if(fx)fx.hidden=true}
+
+/* 건강 수첩 */
+const ZPH=[["vac","종합 백신",365],["rab","광견병 접종",365],["hw","심장사상충 예방",30],["inp","내부 구충",90],["ext","외부 기생충 예방",30],["chk","건강검진",365],["vis","병원 진료",0],["etc","기타",0]];
+const ZKH=[["vac","예방접종",0],["chk","영유아 건강검진",0],["vis","병원 진료",0],["etc","기타",0]];
+const zpTy=(T,ty)=>(T.find(t=>t[0]===ty)||[0,"기록"])[1];
+const zpDd=d=>d>0?"D-"+d:d===0?"오늘":(-d)+"일 지남";
+function rZph(){const el=$("zph");if(!el)return;const k=zpKs("dog"),p=zpCur(k),T=k==="kid"?ZKH:ZPH;
+ let h=`<div class="row sp"><h2>건강 수첩</h2>${p?`<button type="button" data-zph="${esc(p.id)}">기록</button>`:""}</div>`;
+ if(!p){el.innerHTML=h+zpNo(k);return}
+ const L=zpLog(p.id,"hv"),seen=new Set(),up=[],P=new Set(S.plans.map(x=>x.id));L.forEach(x=>{if(seen.has(x.ty))return;seen.add(x.ty);if(x.next)up.push(x)});up.sort((a,b)=>a.next.localeCompare(b.next));
+ h+=zpSw(k,p)+(zpList(k).length>1?"":`<p class="sub">${esc(p.n)}</p>`);
+ h+=up.length?`<h3 class="zh">다가오는 일정</h3>`+up.slice(0,5).map(x=>{const d=zpD(today,x.next);return `<div class="zgm"><div><b>${esc(zpTy(T,x.ty))} <span class="zpdd ${d<0?"zpov":d===0?"zpnow":""}">${zpDd(d)}</span></b><small>${esc(zpYmd(x.next))}</small></div><span class="row" style="gap:4px">${x.next<today?"":P.has("zp_"+x.id)?'<span class="sub">일정에 있어요</span>':`<button type="button" class="ed" data-zphp="${esc(x.id)}">일정에 넣기</button>`}${x.next<today?"":`<button type="button" class="ed" data-zphc="${esc(x.id)}">휴대폰 캘린더</button>`}</span></div>`}).join(""):`<p class="sub">${k==="kid"?"예방접종과 검진 날짜를 적고 다음 예정일을 넣어 두면 미리 알려 드려요.":"접종·구충·검진을 적으면 다음 예정일을 알려 드려요."}</p>`;
+ if(L.length)h+=`<h3 class="zh">최근 기록</h3>`+L.slice(0,3).map(x=>`<button type="button" class="zgb zrow" data-zphe="${esc(x.id)}"><b>${esc(zmd(x.date))} · ${esc(zpTy(T,x.ty))}</b>${x.memo?`<small>${esc(x.memo)}</small>`:""}</button>`).join("");
+ h+=`<p class="sub">${k==="kid"?"예정일은 보건소·병원 안내에 맞춰 적어 주세요.":"다음 예정일은 병원 안내에 맞춰 고쳐 쓰세요."}</p>`;el.innerHTML=h}
+const zphF=(p,x)=>{const T=p.k==="kid"?ZKH:ZPH;form(x?"건강 기록 고치기":p.n+" 건강 기록",[{k:"ty",l:"종류",t:"select",o:T.map(t=>[t[0],t[1]])},{k:"date",l:"한 날",t:"date",req:1},{k:"next",l:p.k==="kid"?"다음 예정일 (선택)":"다음 예정일 (비워 두면 종류에 맞춰 자동으로 넣어요)",t:"date"},{k:"memo",l:"메모 (선택)",ph:p.k==="kid"?"예: 소아과 이름, 접종 이름":"예: 병원 이름, 약 이름"}],x||{ty:T[0][0],date:today},o=>{
+  if(!o.date||o.date>today){toast("한 날은 오늘이나 지난 날짜로 골라 주세요.");return false}if(o.next&&o.next<=o.date){toast("다음 예정일은 한 날 뒤로 골라 주세요.");return false}
+  const c=(T.find(t=>t[0]===o.ty)||[0,0,0])[2],next=o.next||(c&&!x?zpAdd(o.date,c):"");return put("zplog",x?x.id:nid(),{pid:p.id,t:"hv",ty:o.ty,date:o.date,next,memo:String(o.memo||"").trim().slice(0,60),at:x&&x.at||Date.now()})},x&&(()=>del("zplog",x)))};
+function zpIcs(title,date){const st=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""),d=date.replace(/-/g,""),nm=title.replace(/[\;,\r\n]/g," "),ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//todayharu//care//KO","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT","UID:"+nid()+"@todayharu","DTSTAMP:"+st,"DTSTART:"+d+"T100000","DURATION:PT30M","SUMMARY:"+nm,"DESCRIPTION:오늘 하루에서 만든 일정","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+nm,"TRIGGER:-PT1H","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")+"\r\n";
+ if(zOS()==="ios"&&!downloads)location.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics);else dl("haru-"+d+".ics",new Blob([ics],{type:"text/calendar"}));toast("받은 파일을 열어 캘린더에 추가하세요. 하루 전이 아니라 그날 오전 9시에 알려 줘요.")}
+
+/* 산책 지수 */
+const ZPW={k:"",st:"",at:0,R:null};
+async function zpwLoad(){if(!$("zpw")||cHid().includes("zpw"))return;const L=LOC();if(!L)return;const k=(+L.lat).toFixed(2)+","+(+L.lon).toFixed(2)+"|"+today+"|"+new Date().getHours();
+ if(ZPW.k===k&&(ZPW.st==="load"||ZPW.st==="ok"||ZPW.st==="err"&&Date.now()-ZPW.at<6e4))return;ZPW.k=k;ZPW.st="load";rZpw();
+ try{const f=await(await fetch("https://api.open-meteo.com/v1/forecast?latitude="+(+L.lat).toFixed(2)+"&longitude="+(+L.lon).toFixed(2)+"&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m&wind_speed_unit=ms&timezone=auto&forecast_days=2")).json(),H=f&&f.hourly||{},g=(a,i)=>a&&a[i]!=null?+a[i]:null;
+  ZPW.R=(H.time||[]).map((t,i)=>({d:String(t).slice(0,10),h:+String(t).slice(11,13),t:g(H.temperature_2m,i),a:g(H.apparent_temperature,i),p:g(H.precipitation_probability,i)||0,c:g(H.weather_code,i)||0,w:g(H.wind_speed_10m,i)||0})).filter(x=>x.t!=null);ZPW.st=ZPW.R.length?"ok":"err";ZPW.at=Date.now()}catch(_){ZPW.st="err";ZPW.at=Date.now()}rZpw()}
+function zpwS(x){let s=100;s-=x.p*.6;const a=x.a??x.t;if(a>22)s-=(a-22)*5;if(a<5)s-=(5-a)*3;if(x.w>6)s-=(x.w-6)*5;const c=x.c;if(c>=95)s-=40;else if(c>=51&&c<=67||c>=80&&c<=82)s-=20;else if(c>=71&&c<=77||c===85||c===86)s-=10;return Math.max(0,Math.min(100,Math.round(s)))}
+function rZpw(){const el=$("zpw");if(!el)return;const L=LOC();let h=`<div class="row sp"><h2>오늘 산책 지수</h2>${L?`<span class="sub">${esc(L.label||L.name||"")}</span>`:""}</div>`;
+ if(!L){el.innerHTML=h+`<p class="sub">‘나’ 화면에서 우리 동네를 정하면 시간대별로 산책하기 좋은 때를 알려 드려요.</p>`;return}
+ if(ZPW.st!=="ok"||!ZPW.R){el.innerHTML=h+`<p class="sub">${ZPW.st==="err"?"지금은 날씨를 불러오지 못했어요.":"산책 날씨를 확인하는 중이에요."}</p>`;return}
+ const nh=new Date().getHours();let day=today,A=ZPW.R.filter(x=>x.d===today&&x.h>=Math.max(6,nh)&&x.h<=21);if(!A.length){day=zpAdd(today,1);A=ZPW.R.filter(x=>x.d===day&&x.h>=6&&x.h<=21)}
+ if(!A.length){el.innerHTML=h+'<p class="sub">산책 날씨를 불러오지 못했어요.</p>';return}
+ A.forEach(x=>x.s=zpwS(x));const b=A.reduce((m,x)=>x.s>m.s?x:m,A[0]),D=ZPW.R.filter(x=>x.d===day),hot=Math.max(...D.filter(x=>x.h>=10&&x.h<=17).map(x=>x.t),-99),cold=Math.min(...A.map(x=>x.a??x.t)),rain=A.some(x=>x.p>=50);
+ const lab=b.s>=80?"산책하기 딱 좋아요":b.s>=60?"산책하기 괜찮아요":b.s>=40?"짧게 다녀오세요":"오늘은 집에서 놀아 주세요",tips=[hot>=28?"한낮 아스팔트는 아주 뜨거워요. 손등을 바닥에 5초 대 보고 뜨거우면 그늘길로 다니세요.":"",cold<=0?"추운 날엔 짧게 다녀오고, 작은 아이나 나이 든 아이는 옷을 입혀 주세요.":"",rain?"비 소식이 있어요. 다녀온 뒤 발바닥과 배를 잘 말려 주세요.":"",b.w>=7?"바람이 세요. 잘 놀라는 아이는 줄을 짧게 잡아 주세요.":""].filter(Boolean);
+ h+=`<div class="zgs"><div class="zring" style="--p:${b.s}"><b>${b.s}</b><span>점</span></div><div><p class="ut">${lab}</p><p class="sub">${day===today?"":"내일 "}가장 좋은 때 ${esc(hLab(b.h))} · ${Math.round(b.t)}° · 비 ${Math.round(b.p)}%</p></div></div>`;
+ h+=`<div class="zpbar" role="img" aria-label="${day===today?"오늘":"내일"} 시간대별 산책 지수, 가장 좋은 때 ${esc(hLab(b.h))}">${A.map(x=>`<div><i class="${x===b?"on":""}" style="height:${Math.max(4,Math.round(x.s*.44))}px"></i><small>${x.h}</small></div>`).join("")}</div>`;
+ h+=tips.length?`<div class="ztip">${tips.slice(0,2).map(t=>`<p>${esc(t)}</p>`).join("")}</div>`:`<p class="sub">물과 배변 봉투 챙겨서 즐거운 산책 되세요!</p>`;el.innerHTML=h}
+
+/* 주기 관리: 미용·목욕, 모래갈이, 물갈이, 여과기 */
+function zpCycR(p,key,n,c0,extra){const g=(p.cy&&p.cy[key])||{},c=+g.c||c0,last=g.l||"",nx=last?zpAdd(last,c):"",d=nx?zpD(today,nx):null;
+ return `<div class="zgm"><div><b>${esc(n)}${d!=null?` <span class="zpdd ${d<0?"zpov":d===0?"zpnow":""}">${zpDd(d)}</span>`:""}</b><small>${last?`마지막 ${esc(zmd(last))} · ${c}일마다`:`${c}일마다 · 마지막으로 한 날을 적어 주세요`}${extra||""}</small></div><span class="row" style="gap:4px"><button type="button" class="ed" data-zpcd="${esc(p.id)}|${key}|${c0}">오늘 했어요</button><button type="button" class="ed" data-zpcc="${esc(p.id)}|${key}|${c0}|${esc(n)}">주기</button></span></div>`}
+const zpCyF=(p,key,c0,n)=>{const g=(p.cy&&p.cy[key])||{};form(n+" 주기",[{k:"l",l:"마지막으로 한 날",t:"date"},{k:"c",l:"며칠마다",ph:String(c0)},...(key==="wc"?[{k:"pct",l:"한 번에 갈아 주는 양 (%)",ph:"예: 30"}]:[])],{l:g.l||"",c:g.c||c0,pct:g.pct||""},o=>{const c=Math.round(zpNum(o.c)||c0);if(c<1||c>365){toast("1일에서 365일 사이로 적어 주세요.");return false}if(o.l&&o.l>today){toast("오늘이나 지난 날짜를 골라 주세요.");return false}const pc=zpNum(o.pct);return zpSave(p,{cy:{...(p.cy||{}),[key]:{...g,l:o.l||"",c,...(key==="wc"?{pct:pc&&pc>0&&pc<=100?Math.round(pc):""}:{})}}})})};
+const zpDone=(p,key)=>{const cy=p.cy||{},g=cy[key]||{};if(key==="wc"){form("오늘 물갈이",[{k:"date",l:"날짜",t:"date",req:1},{k:"pct",l:"갈아 준 양 (%)",ph:"예: 30"}],{date:today,pct:g.pct||""},o=>{if(!o.date||o.date>today){toast("오늘이나 지난 날짜를 골라 주세요.");return false}const pc=zpNum(o.pct),v=pc&&pc>0&&pc<=100?Math.round(pc):"";return Promise.all([zpSave(p,{cy:{...cy,wc:{...g,l:o.date>(g.l||"")?o.date:g.l,pct:v||g.pct||""}}}),put("zplog",nid(),{pid:p.id,t:"wc",date:o.date,v,at:Date.now()})]).then(a=>a.every(Boolean))});return}
+ zpSave(p,{cy:{...cy,[key]:{...g,l:today}}}).then(ok=>ok&&toast("오늘 한 것으로 적었어요.","되돌리기",()=>zpSave(p,{cy})))};
+const ZPG=[["bath","목욕",14],["cut","미용",45],["nail","발톱 깎기",14]];
+function rZpg(){const el=$("zpg");if(!el)return;const k=zpKs("dog"),p=zpCur(k);let h=`<div class="row sp"><h2>미용·목욕</h2>${p&&zpList(k).length<2?`<span class="sub">${esc(p.n)}</span>`:""}</div>`;
+ if(!p){el.innerHTML=h+zpNo(k);return}el.innerHTML=h+zpSw(k,p)+ZPG.map(([key,n,c])=>zpCycR(p,key,n,c)).join("")+`<p class="sub">주기는 아이 털과 피부에 맞춰 바꿔 주세요.</p>`}
+
+/* 밥·물 */
+function rZpm(){const el=$("zpm");if(!el)return;const k=zpKs("cat"),p=zpCur(k);let h=`<div class="row sp"><h2>밥·물</h2>${p&&zpList(k).length<2?`<span class="sub">${esc(p.n)}</span>`:""}</div>`;
+ if(!p){el.innerHTML=h+zpNo(k);return}const m=zpDay(p.id,"m",today)||{},b=(f,n)=>`<button type="button" class="zpck" data-zpm="${esc(p.id)}|${f}" aria-pressed="${!!m[f]}"><b>${n}</b><small>${m[f]?esc(m[f]):"아직"}</small></button>`,wk=[...Array(7)].map((_,i)=>zpAdd(today,-i)).filter(d=>{const x=zpDay(p.id,"m",d);return x&&x.am&&x.pm}).length;
+ el.innerHTML=h+zpSw(k,p)+`<div class="zpg3">${b("am","아침 밥")}${b("pm","저녁 밥")}${b("wa","물 갈아줌")}</div><div class="row sp"><span>오늘 간식 <b>${+m.sn||0}</b>번</span><span class="row" style="gap:6px"><button type="button" data-zpsn="${esc(p.id)}|-1" aria-label="간식 하나 빼기">−</button><button type="button" data-zpsn="${esc(p.id)}|1" aria-label="간식 하나 더하기">+</button></span></div><p class="sub">최근 7일 중 아침·저녁 다 챙긴 날 ${wk}일</p>`}
+const zpDayPut=(p,t,patch)=>{const x=zpDay(p.id,t,today),id=t+"_"+p.id+"_"+today;return put("zplog",id,{...(x?strip(x):{pid:p.id,t,date:today}),...patch,at:Date.now()})};
+
+/* 화장실 */
+function rZpl(){const el=$("zpl");if(!el)return;const k=zpKs("cat"),p=zpCur(k);let h=`<div class="row sp"><h2>화장실</h2>${p&&zpList(k).length<2?`<span class="sub">${esc(p.n)}</span>`:""}</div>`;
+ if(!p){el.innerHTML=h+zpNo(k);return}const x=zpDay(p.id,"l",today)||{},days=[...Array(7)].map((_,i)=>zpAdd(today,i-6)),D=days.map(d=>zpDay(p.id,"l",d)||{}),tot=y=>(+y.pu||0)+(+y.po||0),mx=Math.max(1,...D.map(tot)),id=esc(p.id);
+ const ct=(f,n)=>`<div class="zpcnt"><span>${n}</span><b>${+x[f]||0}</b><span class="row" style="gap:6px"><button type="button" data-zpl="${id}|${f}|-1" aria-label="${n} 하나 빼기">−</button><button type="button" class="go" data-zpl="${id}|${f}|1">+1</button></span></div>`;
+ el.innerHTML=h+zpSw(k,p)+`<div class="zpg2">${ct("pu","감자 (소변)")}${ct("po","맛동산 (대변)")}</div>
+ <button type="button" class="zpck" data-zplo="${id}" aria-pressed="${!!x.odd}"><b>평소와 달라요</b><small>${x.odd?esc(x.memo||"오늘 표시했어요"):"색·양·횟수가 평소와 다르면 눌러 주세요"}</small></button>
+ ${x.odd?`<p class="box">평소와 다른 모습이 이어지면 동물병원에 물어보세요.</p>`:""}
+ <div class="zpwk" role="img" aria-label="최근 7일 화장실 횟수: ${days.map((d,i)=>zmd(d)+" "+tot(D[i])+"번").join(", ")}">${days.map((d,i)=>`<div><b>${tot(D[i])||""}</b><i class="${D[i].odd?"odd":""}" style="height:${Math.round(tot(D[i])/mx*36)+3}px"></i><small>${"일월화수목금토"[pd(d).getDay()]}</small></div>`).join("")}</div>
+ ${zpCycR(p,"lit","모래 전체갈이",21)}`}
+
+/* 어항 */
+const ZQD=[["","없음"],["0","일요일"],["1","월요일"],["2","화요일"],["3","수요일"],["4","목요일"],["5","금요일"],["6","토요일"]];
+function rZqt(){const el=$("zqt");if(!el)return;const p=zpCur("fish");let h=`<div class="row sp"><h2>우리 어항</h2><button type="button" data-zpa="fish">어항 추가</button></div>`;
+ if(!p){el.innerHTML=h+`<p class="sub">어항 이름과 시작한 날을 적고 물고기 식구를 넣으면 몇 마리가 언제 왔는지, 오늘 먹이를 줬는지 한눈에 볼 수 있어요. 어항 사진을 넣으면 맨 위 제목과 배경에도 보여요.</p><button type="button" class="go" data-zpa="fish">어항 등록하기</button>`;return}
+ const F=Array.isArray(p.fs)?p.fs:[],cnt=F.reduce((a,x)=>a+(+x.c||0),0),dn=p.adopt&&p.adopt<=today?zpD(p.adopt,today)+1:null,fd=zpDay(p.id,"f",today)||{},fast=p.fast!==""&&p.fast!=null&&+p.fast===pd(today).getDay(),id=esc(p.id);
+ h+=zpSw("fish",p)+`<div class="zpp">${zpPhoto(p)}<div class="col" style="gap:2px"><p class="zsn">${esc(p.n)}</p><p class="sub">${esc([p.size?p.size+"L":"",p.adopt?zpYmd(p.adopt)+" 시작":""].filter(Boolean).join(" · "))}</p><button type="button" class="ed" data-zpe="${id}" style="align-self:flex-start;justify-self:start;padding-left:0">고치기</button></div></div>`;
+ h+=`<div class="zst"><div><b>${dn??"–"}</b><span>시작한 지 (일째)</span></div><div><b>${cnt}</b><span>식구 (마리)</span></div><div><b>${F.length}</b><span>종류</span></div></div>`+zpBgT(p);
+ h+=`<div class="row sp"><span>${fast?"오늘은 금식일이에요 · ":""}오늘 먹이 <b>${+fd.n||0}</b>번</span><span class="row" style="gap:6px"><button type="button" data-zqf="${id}|-1" aria-label="먹이 한 번 빼기">−</button><button type="button" class="go" data-zqf="${id}|1">먹이 줬어요</button></span></div>`;
+ h+=`<div class="row sp" style="margin-top:4px"><h3 class="zh" style="margin:0">식구</h3><span class="row" style="gap:4px"><button type="button" class="ed" data-zqfa="${id}">금식일${p.fast!==""&&p.fast!=null&&ZQD.find(d=>d[0]===String(p.fast))?" · "+ZQD.find(d=>d[0]===String(p.fast))[1]:""}</button><button type="button" data-zqa="${id}">식구 추가</button></span></div>`;
+ h+=F.map(x=>`<div class="zgm"><div><b>${esc(x.n)} <span class="sub">× ${+x.c||1}</span></b><small>${x.d?esc(zpYmd(x.d))+" 입수":"입수일 모름"}${x.memo?" · "+esc(x.memo):""}</small></div><button type="button" class="ed" data-zqe="${id}|${esc(x.id)}">고치기</button></div>`).join("")||`<p class="sub">어떤 물고기가 몇 마리 있는지 적어 두세요. 새우·수초도 괜찮아요.</p>`;el.innerHTML=h}
+const zqaF=(p,x)=>{const F=Array.isArray(p.fs)?p.fs:[];form(x?"식구 고치기":"식구 추가",[{k:"n",l:"종류",req:1,ph:"예: 네온테트라, 구피, 체리새우"},{k:"c",l:"마리 수",ph:"예: 10"},{k:"d",l:"들여온 날 (선택)",t:"date"},{k:"memo",l:"메모 (선택)",ph:"예: 수족관 이름"}],x||{c:1,d:today},o=>{const n=String(o.n||"").trim().slice(0,30),c=Math.round(zpNum(o.c)||1);if(!n){toast("종류를 적어 주세요.");return false}if(c<1||c>9999){toast("마리 수를 다시 확인해 주세요.");return false}if(o.d&&o.d>today){toast("오늘이나 지난 날짜를 골라 주세요.");return false}
+  const it={id:x?x.id:nid(),n,c,d:o.d||"",memo:String(o.memo||"").trim().slice(0,40)};return zpSave(p,{fs:[...F.filter(y=>y.id!==it.id),it].slice(0,40)})},x&&(()=>zpSave(p,{fs:F.filter(y=>y.id!==x.id)}).then(ok=>ok&&toast("지웠습니다.","되돌리기",()=>zpSave(p,{fs:F})))))};
+function rZqw(){const el=$("zqw");if(!el)return;const p=zpCur("fish");let h=`<div class="row sp"><h2>물갈이</h2>${p&&zpList("fish").length<2?`<span class="sub">${esc(p.n)}</span>`:""}</div>`;
+ if(!p){el.innerHTML=h+zpNo("fish");return}const g=(p.cy&&p.cy.wc)||{},L=zpLog(p.id,"wc").slice(0,4);
+ el.innerHTML=h+zpSw("fish",p)+zpCycR(p,"wc","물갈이",7,g.pct?` · ${g.pct}%씩`:"")+zpCycR(p,"fl","여과기 청소",30)+(L.length?`<p class="sub">최근 물갈이: ${L.map(x=>esc(zmd(x.date))+(x.v?" "+x.v+"%":"")).join(" · ")}</p>`:"")+`<p class="sub">주기와 양은 어항 크기와 물고기 수에 맞춰 바꿔 주세요.</p>`}
+const ZQ=[["tp","수온","°C","예: 25.5"],["ph","pH","","예: 7.0"],["nh3","암모니아","ppm","예: 0"],["no2","아질산","ppm","예: 0"],["no3","질산염","ppm","예: 10"]];
+function rZqq(){const el=$("zqq");if(!el)return;const p=zpCur("fish");let h=`<div class="row sp"><h2>수질 기록</h2>${p?`<button type="button" data-zqq="${esc(p.id)}">적기</button>`:""}</div>`;
+ if(!p){el.innerHTML=h+zpNo("fish");return}const L=zpLog(p.id,"wq"),a=L[0];h+=zpSw("fish",p);
+ if(!a){el.innerHTML=h+`<p class="sub">수온과 검사 키트 결과를 적으면 지난번과 비교하고 흐름을 그래프로 보여 드려요.</p>`;return}
+ const has=(x,k)=>x[k]!=null&&x[k]!=="";
+ h+=`<p class="sub">마지막 기록 ${esc(zpYmd(a.date))} · 항목마다 가장 최근 값과 그 전 값을 비교해요</p><div class="zqg">${ZQ.map(([k,n,u])=>{const V=L.filter(x=>has(x,k)),v=V[0],w=V[1],df=v&&w?Math.round((+v[k]-+w[k])*100)/100:null;return `<div><span>${n}</span><b>${v?zpFm(+v[k]):"–"}<small>${v?u:""}</small></b>${v&&v.date!==a.date?`<em>${esc(zmd(v.date))}</em>`:""}${df?`<em>${df>0?"▲":"▼"} ${zpFm(Math.abs(df))}</em>`:""}</div>`}).join("")}</div>`;
+ const tr=(k,n)=>{const v=L.filter(x=>x[k]!=null&&x[k]!=="").slice(0,10).reverse().map(x=>+x[k]);return v.length>1?`<p class="sub">${n} 흐름 (최근 ${v.length}번)</p>`+zpTr(v,n+" 흐름"):""};
+ h+=tr("tp","수온")+tr("no3","질산염");
+ h+=`<h3 class="zh">최근 기록</h3>`+L.slice(0,3).map(x=>`<button type="button" class="zgb zrow" data-zqqe="${esc(x.id)}"><b>${esc(zmd(x.date))}</b><small>${esc(ZQ.filter(([k])=>x[k]!=null&&x[k]!=="").map(([k,n,u])=>n+" "+zpFm(+x[k])+u).join(" · "))}${x.memo?" · "+esc(x.memo):""}</small></button>`).join("")+`<p class="sub">암모니아와 아질산은 0에 가까울수록 좋아요. 키트에 나온 값을 그대로 적어 주세요.</p>`;el.innerHTML=h}
+const zqqF=(p,x)=>form(x?"수질 기록 고치기":"수질 기록",[{k:"date",l:"날짜",t:"date",req:1},...ZQ.map(([k,n,u,ph])=>({k,l:n+(u?" ("+u+")":"")+" (선택)",ph})),{k:"memo",l:"메모 (선택)",ph:"예: 물갈이 다음 날"}],x||{date:today},o=>{if(!o.date||o.date>today){toast("오늘이나 지난 날짜를 골라 주세요.");return false}const d={pid:p.id,t:"wq",date:o.date,memo:String(o.memo||"").trim().slice(0,60),at:x&&x.at||Date.now()};let n=0;
+  for(const[k]of ZQ){const v=zpNum(o[k]);if(v!=null){if(v<0||v>1000){toast("숫자를 다시 확인해 주세요.");return false}d[k]=v;n++}else d[k]=""}if(!n){toast("한 가지 이상 적어 주세요.");return false}return put("zplog",x?x.id:nid(),d)},x&&(()=>del("zplog",x)));
+
+/* 사진: 프로필 · 맨 위 제목 · 흐린 배경 */
+let zpPh=null;
+function zpDeco(){const R=document.documentElement,k=zpTK(),p=k?zpCur(k):null,on=!!(zpOk(p)&&p.bg!==false);R.classList.toggle("zpbg",on);R.classList.toggle("zphd",on);if(on){const u='url("'+p.ph+'")';if(R.style.getPropertyValue("--zpph")!==u)R.style.setProperty("--zpph",u)}else R.style.removeProperty("--zpph")}
+function zpAll(){rZrt();rZrw();zrxLoad();rZrx();rZpt();rZph();zpwLoad();rZpw();rZpg();rZpm();rZpl();rZqt();rZqw();rZqq();zpDeco()}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,sp=s=>String(s).split("|");
+ if(d.zpa)zpF(d.zpa);
+ else if(d.zpc)put("prefs","zpcur_"+d.zpk,{v:d.zpc});
+ else if(d.zpe){const p=zpFind(d.zpe);p&&zpF(p.k,p)}
+ else if(d.zpf){zpPh=d.zpf;$("zpfile").click()}
+ else if(d.zpwt){const p=zpFind(d.zpwt);p&&zpwF(p)}
+ else if(d.zpwl){const p=zpFind(d.zpwl);p&&zpwList(p)}
+ else if(d.zpwd){const x=(S.zplog||[]).find(y=>y.id===d.zpwd);if(x){$("dlg").close();del("zplog",x)}}
+ else if(d.zph){const p=zpFind(d.zph);p&&zphF(p)}
+ else if(d.zphe){const x=(S.zplog||[]).find(y=>y.id===d.zphe),p=x&&zpFind(x.pid);p&&zphF(p,x)}
+ else if(d.zphp||d.zphc){const x=(S.zplog||[]).find(y=>y.id===(d.zphp||d.zphc)),p=x&&zpFind(x.pid);if(!x||!p||!x.next)return;const T=p.k==="kid"?ZKH:ZPH,t=(p.k==="kid"?"👶 ":"🐾 ")+p.n+" "+zpTy(T,x.ty);
+  if(d.zphc)zpIcs(t,x.next);else put("plans","zp_"+x.id,{title:t,date:x.next,time:"10:00",done:false}).then(ok=>ok&&toast(zmd(x.next)+" 일정에 넣었어요."))}
+ else if(d.zpcd){const[id,key]=sp(d.zpcd),p=zpFind(id);p&&zpDone(p,key)}
+ else if(d.zpcc){const[id,key,c0,n]=sp(d.zpcc),p=zpFind(id);p&&zpCyF(p,key,+c0,n)}
+ else if(d.zpm){const[id,f]=sp(d.zpm),p=zpFind(id);if(!p)return;const x=zpDay(p.id,"m",today);zpDayPut(p,"m",{[f]:x&&x[f]?"":zpHM()})}
+ else if(d.zpsn){const[id,v]=sp(d.zpsn),p=zpFind(id);if(!p)return;const x=zpDay(p.id,"m",today);zpDayPut(p,"m",{sn:Math.max(0,Math.min(50,(+(x&&x.sn)||0)+ +v))})}
+ else if(d.zpl){const[id,f,v]=sp(d.zpl),p=zpFind(id);if(!p)return;const x=zpDay(p.id,"l",today);zpDayPut(p,"l",{[f]:Math.max(0,Math.min(50,(+(x&&x[f])||0)+ +v))})}
+ else if(d.zplo){const p=zpFind(d.zplo);if(!p)return;const x=zpDay(p.id,"l",today);if(x&&x.odd)zpDayPut(p,"l",{odd:false,memo:""});else form("평소와 달라요",[{k:"memo",l:"어떻게 달랐나요? (선택)",ph:"예: 평소보다 소변 덩어리가 커요"}],{},o=>zpDayPut(p,"l",{odd:true,memo:String(o.memo||"").trim().slice(0,60)}))}
+ else if(d.zqf){const[id,v]=sp(d.zqf),p=zpFind(id);if(!p)return;const x=zpDay(p.id,"f",today);zpDayPut(p,"f",{n:Math.max(0,Math.min(20,(+(x&&x.n)||0)+ +v))})}
+ else if(d.zqa){const p=zpFind(d.zqa);p&&zqaF(p)}
+ else if(d.zqe){const[id,fid]=sp(d.zqe),p=zpFind(id);if(!p)return;const x=(p.fs||[]).find(y=>y.id===fid);x&&zqaF(p,x)}
+ else if(d.zqfa){const p=zpFind(d.zqfa);p&&form("금식일",[{k:"fast",l:"먹이를 쉬는 요일",t:"select",o:ZQD}],{fast:p.fast==null?"":String(p.fast)},o=>zpSave(p,{fast:o.fast===""?"":+o.fast}))}
+ else if(d.zqq){const p=zpFind(d.zqq);p&&zqqF(p)}
+ else if(d.zqqe){const x=(S.zplog||[]).find(y=>y.id===d.zqqe),p=x&&zpFind(x.pid);p&&zqqF(p,x)}});
+document.addEventListener("change",async e=>{const t=e.target;
+ if(t.dataset&&t.dataset.zpbg){const p=zpFind(t.dataset.zpbg);p&&zpSave(p,{bg:t.checked});return}
+ if(t.id!=="zpfile")return;const f=t.files&&t.files[0];t.value="";const p=zpPh&&zpFind(zpPh);if(!f||!p)return;
+ try{const u=await shrink(f,640,90000);zpSave(p,{ph:u,bg:p.bg===false?false:true}).then(ok=>ok&&toast("사진을 넣었어요. 맨 위 제목과 배경에도 보여요."))}catch(_){toast("이 사진은 넣지 못했어요. 다른 사진을 골라 주세요.")}});
+
+/* ===== 반려식물 ===== */
+const zrNx=p=>{const g=(p.cy&&p.cy.wat)||{},c=+g.c||7;return g.l?zpAdd(g.l,c):""};
+function rZrt(){const el=$("zrt");if(!el)return;const p=zpCur("plant");let h=`<div class="row sp"><h2>우리 식물</h2><button type="button" data-zpa="plant">추가</button></div>`;
+ if(!p){el.innerHTML=h+`<p class="sub">식물 이름과 종류, 들인 날을 적으면 함께한 날과 물 줄 날, 분갈이·영양제 때를 챙겨 드려요. 사진을 넣으면 맨 위 제목과 배경에도 보여요.</p><button type="button" class="go" data-zpa="plant">식물 등록하기</button>`;return}
+ const dn=p.adopt&&p.adopt<=today?zpD(p.adopt,today)+1:null,nx=zrNx(p),dd=nx?zpD(today,nx):null,c=+((p.cy&&p.cy.wat&&p.cy.wat.c)||7),id=esc(p.id);
+ h+=zpSw("plant",p)+`<div class="zpp">${zpPhoto(p)}<div class="col" style="gap:2px"><p class="zsn">${esc(p.n)}</p><p class="sub">${esc([p.breed,p.spot].filter(Boolean).join(" · "))}</p><button type="button" class="ed" data-zpe="${id}" style="align-self:flex-start;justify-self:start;padding-left:0">고치기</button></div></div>`;
+ h+=`<div class="zst"><div><b>${dn??"–"}</b><span>함께한 지 (일째)</span></div><div><b>${c}일</b><span>물 주는 간격</span></div><div><b>${dd==null?"–":dd>0?"D-"+dd:dd===0?"오늘":"지남"}</b><span>다음 물주기</span></div></div>`+zpBgT(p);
+ h+=zpCycR(p,"rep","분갈이",365)+zpCycR(p,"nut","영양제",30);el.innerHTML=h}
+function rZrw(){const el=$("zrw");if(!el)return;const L=zpList("plant");let h=`<div class="row sp"><h2>물주기</h2></div>`;
+ if(!L.length){el.innerHTML=h+zpNo("plant");return}
+ const R=L.map(p=>{const nx=zrNx(p);return{p,nx,d:nx?zpD(today,nx):null}}).sort((a,b)=>(a.d??-999)-(b.d??-999)),due=R.filter(x=>x.d==null||x.d<=0);
+ h+=`<p class="ut">${due.length?`오늘 물 줄 식물 ${due.length}개`:"오늘은 물 줄 식물이 없어요"}</p>`;
+ h+=R.map(({p,d})=>{const g=(p.cy&&p.cy.wat)||{},c=+g.c||7;return `<div class="zgm"><div class="row" style="gap:10px;flex-wrap:nowrap">${zpAv(p,36)}<div><b>${esc(p.n)} ${d==null?'<span class="zpdd zpnow">처음</span>':`<span class="zpdd ${d<0?"zpov":d===0?"zpnow":""}">${zpDd(d)}</span>`}</b><small>${g.l?`마지막 ${esc(zmd(g.l))} · ${c}일마다`:`${c}일마다`}${p.spot?" · "+esc(p.spot):""}</small></div></div><span class="row" style="gap:4px">${g.l===today?'<span class="sub">줬어요</span>':`<button type="button" class="ed" data-zpcd="${esc(p.id)}|wat|7">물 줬어요</button>`}<button type="button" class="ed" data-zpcc="${esc(p.id)}|wat|7|물주기">주기</button></span></div>`}).join("");
+ if(due.length>1)h+=`<button type="button" class="go" data-zrwa>${due.length}개 모두 물 줬어요</button>`;
+ h+=`<p class="sub">겉흙을 만져 보고 말랐을 때 흠뻑 주세요. 겨울에는 간격을 조금 늘려도 돼요.</p>`;el.innerHTML=h}
+const ZRX={k:"",st:"",at:0,x:null};
+async function zrxLoad(){if(!$("zrx")||cHid().includes("zrx"))return;const L=LOC();if(!L)return;const k=(+L.lat).toFixed(2)+","+(+L.lon).toFixed(2)+"|"+today;
+ if(ZRX.k===k&&(ZRX.st==="load"||ZRX.st==="ok"&&Date.now()-ZRX.at<36e5||ZRX.st==="err"&&Date.now()-ZRX.at<6e4))return;ZRX.k=k;ZRX.st="load";rZrx();
+ try{const f=await(await fetch("https://api.open-meteo.com/v1/forecast?latitude="+(+L.lat).toFixed(2)+"&longitude="+(+L.lon).toFixed(2)+"&hourly=relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max&timezone=auto&forecast_days=1")).json(),D=f&&f.daily||{},H=f&&f.hourly||{},v=(a)=>a&&a[0]!=null?+a[0]:null;
+  const hu=(H.time||[]).map((t,i)=>({h:+String(t).slice(11,13),v:H.relative_humidity_2m?H.relative_humidity_2m[i]:null})).filter(x=>x.h>=9&&x.h<=18&&x.v!=null).map(x=>+x.v);
+  const x={hi:v(D.temperature_2m_max),lo:v(D.temperature_2m_min),uv:v(D.uv_index_max),p:v(D.precipitation_probability_max)||0,c:v(D.weather_code)||0,hu:hu.length?Math.round(hu.reduce((a,b)=>a+b,0)/hu.length):null};
+  if(x.hi==null||x.lo==null)throw 0;ZRX.x=x;ZRX.st="ok";ZRX.at=Date.now()}catch(_){ZRX.st="err";ZRX.at=Date.now()}rZrx()}
+function rZrx(){const el=$("zrx");if(!el)return;const L=LOC();let h=`<div class="row sp"><h2>오늘 식물 날씨</h2>${L?`<span class="sub">${esc(L.label||L.name||"")}</span>`:""}</div>`;
+ if(!L){el.innerHTML=h+`<p class="sub">‘나’ 화면에서 우리 동네를 정하면 기온·습도·햇빛에 맞춰 식물 돌보기 안내를 드려요.</p>`;return}
+ if(ZRX.st!=="ok"||!ZRX.x){el.innerHTML=h+`<p class="sub">${ZRX.st==="err"?"지금은 날씨를 불러오지 못했어요.":"식물 날씨를 확인하는 중이에요."}</p>`;return}
+ const x=ZRX.x,lo=Math.round(x.lo),hi=Math.round(x.hi),uv=x.uv!=null?Math.round(x.uv):null,T=[];
+ if(lo<=0)T.push("영하로 내려가요. 베란다나 창가 화분은 안쪽으로 들여놓고, 찬 바람이 닿지 않게 해 주세요.");else if(lo<=7)T.push(`밤 기온이 ${lo}°까지 내려가요. 추위에 약한 관엽식물은 베란다에서 안으로 들여놓아 주세요.`);
+ if(hi>=30)T.push("한낮이 무척 더워요. 물은 아침이나 저녁에 주고, 뜨거운 창가는 피해 주세요.");
+ if(x.hu!=null&&x.hu<40)T.push(`공기가 건조해요 (습도 ${x.hu}%). 잎에 분무해 주거나 가습기를 켜 주세요.`);else if(x.hu!=null&&x.hu>=80)T.push(`습도가 높아요 (${x.hu}%). 환기를 시켜 주고, 흙이 덜 말랐다면 물주기는 미뤄도 돼요.`);
+ if(uv!=null&&uv>=6)T.push("햇빛이 강해요. 여린 잎은 한낮 직사광선을 피해 커튼 너머 빛을 쬐어 주세요.");
+ if(x.p>=60)T.push("비 소식이 있어요. 밖에 둔 화분은 물주기를 쉬어도 돼요.");
+ if(!T.length&&lo>=10&&hi<=27&&x.p<40)T.push("창문을 열어 환기해 주기 좋은 날이에요. 바람과 햇빛을 듬뿍 쐬어 주세요.");
+ h+=`<div class="zst"><div><b>${lo}°/${hi}°</b><span>최저/최고</span></div><div><b>${x.hu!=null?x.hu+"%":"–"}</b><span>낮 습도</span></div><div><b>${uv??"–"}</b><span>자외선 ${uv==null?"":uv>=8?"매우 강함":uv>=6?"강함":uv>=3?"보통":"약함"}</span></div></div>`;
+ h+=T.length?`<div class="ztip">${T.slice(0,3).map(t=>`<p>${esc(t)}</p>`).join("")}</div>`:`<p class="sub">식물이 지내기 무난한 날이에요.</p>`;el.innerHTML=h}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!("zrwa"in b.dataset))return;const L=zpList("plant").filter(p=>{const nx=zrNx(p);return!nx||nx<=today});const old=L.map(p=>[p,p.cy]);
+ Promise.all(L.map(p=>zpSave(p,{cy:{...(p.cy||{}),wat:{...((p.cy&&p.cy.wat)||{c:7}),l:today}}}))).then(a=>a.every(Boolean)&&toast(L.length+"개 모두 물 준 것으로 적었어요.","되돌리기",()=>old.forEach(([p,cy])=>zpSave(p,{cy:cy||{}}))))});
 
 function tick(){const t=ymd(new Date());if(t!==today){if(sel===today)sel=t;if(mon===today.slice(0,7))mon=t.slice(0,7);today=t;draw()}}
 setInterval(tick,30000);document.addEventListener("visibilitychange",()=>{tick();if(!document.hidden)xLoad(today.slice(0,7))});addEventListener("hashchange",route);
