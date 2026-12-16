@@ -1,0 +1,36 @@
+// 하루공간 - 오프라인에서도 열리도록 화면 파일을 보관합니다. 평면도 기록은 이 기기 저장소에 있습니다.
+const C = "space-20261217-v1";
+const CORE = ["./", "./index.html", "./space.css", "./space.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./maskable-512.png", "./apple-touch-icon.png", "./privacy.html", "../assets/PretendardVariable.woff2"];
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(C).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches
+      .keys()
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith("space-") && k !== C).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+self.addEventListener("fetch", (e) => {
+  const q = e.request;
+  if (q.method !== "GET") return;
+  const u = new URL(q.url);
+  if (u.origin !== location.origin) return;
+  // 화면과 코드는 새 버전을 먼저 받고, 인터넷이 안 되면 보관본을 씁니다.
+  if (q.mode === "navigate" || /\.(css|js|html|webmanifest)$/.test(u.pathname)) {
+    e.respondWith(
+      fetch(q)
+        .then((r) => {
+          if (r.ok) {
+            const k = r.clone();
+            caches.open(C).then((c) => c.put(q, k));
+          }
+          return r;
+        })
+        .catch(() => caches.match(q).then((r) => r || (q.mode === "navigate" ? caches.match("./") : Response.error()))),
+    );
+    return;
+  }
+  e.respondWith(caches.match(q).then((r) => r || fetch(q)));
+});

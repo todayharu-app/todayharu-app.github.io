@@ -1,0 +1,1397 @@
+"use strict";
+/* 하루공간 오픈 베타 — 평면도에 가구·마감재를 배치하고 상담용 도면으로 뽑는다.
+   기록은 이 휴대폰(브라우저)에만 저장한다. 서버로 보내는 것은 없다. */
+(() => {
+  const $ = (i) => document.getElementById(i);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const uid = () => Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 8);
+  const p2 = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+  const today = () => ymd(new Date());
+  const won = (n) => Math.round(+n || 0).toLocaleString("ko-KR") + "원";
+  const num = (v, d = 0) => (isFinite(+v) && String(v).trim() !== "" ? +v : d);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const snap = (v, s = 5) => Math.round(v / s) * s;
+  const m2 = (w, h) => (w * h) / 10000;
+  const f1 = (n) => (Math.round(n * 10) / 10).toLocaleString("ko-KR");
+  const DKEY = "haruSpace:data:v1",
+    SKEY = "haruSpace:v1";
+
+  /* ---------- 목록 ---------- */
+  const FLOORS = [
+    { id: "oakN", n: "내추럴 오크", c: "#e8d3b3", l: "#d2b893", k: "plank" },
+    { id: "oakW", n: "화이트 오크", c: "#f2e8d8", l: "#e0d0b8", k: "plank" },
+    { id: "walnut", n: "월넛 마루", c: "#a98166", l: "#8c6a52", k: "plank" },
+    { id: "ash", n: "애쉬 그레이", c: "#dcd7cf", l: "#c5bfb5", k: "plank" },
+    { id: "herring", n: "헤링본 오크", c: "#dcc29d", l: "#c0a37b", k: "herring" },
+    { id: "tileW", n: "화이트 타일", c: "#f3f2ee", l: "#d9d6cf", k: "tile" },
+    { id: "tileG", n: "그레이 타일", c: "#d5d5d1", l: "#b9b9b4", k: "tile" },
+    { id: "porB", n: "베이지 포세린", c: "#e9dfd0", l: "#d3c5b0", k: "tile60" },
+  ];
+  const WALLS = [
+    { id: "wW", n: "화이트 실크", c: "#f7f5f0" },
+    { id: "wG", n: "웜 그레이", c: "#d6cfc6" },
+    { id: "wB", n: "베이지", c: "#eadfcc" },
+    { id: "wS", n: "세이지 그린", c: "#c5d0bc" },
+    { id: "wN", n: "네이비 포인트", c: "#3c4a63" },
+    { id: "wT", n: "테라코타 포인트", c: "#c98b6b" },
+  ];
+  const FURN = [
+    { k: "sofa3", n: "3인 소파", w: 220, d: 95, cat: "거실" },
+    { k: "sofa2", n: "2인 소파", w: 170, d: 90, cat: "거실" },
+    { k: "chair", n: "1인 체어", w: 80, d: 80, cat: "거실" },
+    { k: "ctable", n: "소파 테이블", w: 110, d: 55, cat: "거실" },
+    { k: "tv", n: "TV장", w: 180, d: 45, cat: "거실" },
+    { k: "rug", n: "러그", w: 200, d: 140, cat: "거실" },
+    { k: "bedQ", n: "퀸 침대", w: 160, d: 210, cat: "침실" },
+    { k: "bedK", n: "킹 침대", w: 185, d: 215, cat: "침실" },
+    { k: "bedS", n: "슈퍼싱글 침대", w: 115, d: 210, cat: "침실" },
+    { k: "night", n: "협탁", w: 45, d: 40, cat: "침실" },
+    { k: "ward", n: "옷장", w: 200, d: 60, cat: "침실" },
+    { k: "dresser", n: "화장대", w: 100, d: 45, cat: "침실" },
+    { k: "desk", n: "책상", w: 140, d: 70, cat: "서재" },
+    { k: "dchair", n: "의자", w: 55, d: 55, cat: "서재" },
+    { k: "shelf", n: "책장", w: 120, d: 35, cat: "서재" },
+    { k: "dine4", n: "4인 식탁", w: 140, d: 80, cat: "주방" },
+    { k: "dine6", n: "6인 식탁", w: 180, d: 90, cat: "주방" },
+    { k: "fridge", n: "냉장고", w: 91, d: 75, cat: "주방" },
+    { k: "island", n: "아일랜드", w: 160, d: 80, cat: "주방" },
+    { k: "washer", n: "세탁기", w: 60, d: 65, cat: "기타" },
+    { k: "cab", n: "수납장", w: 120, d: 45, cat: "기타" },
+    { k: "plant", n: "화분", w: 45, d: 45, cat: "기타" },
+  ];
+  const LIGHTS = [
+    { k: "down", n: "매입등", w: 16, d: 16 },
+    { k: "pend", n: "펜던트 조명", w: 40, d: 40 },
+    { k: "ac4", n: "시스템 에어컨", w: 90, d: 90 },
+    { k: "ac1", n: "1way 에어컨", w: 100, d: 40 },
+  ];
+  const OPS = [
+    { t: "door", n: "여닫이문", len: 90 },
+    { t: "win", n: "창문", len: 120 },
+    { t: "win", n: "큰 창(발코니)", len: 240 },
+  ];
+  const fl = (id) => FLOORS.find((x) => x.id === id) || FLOORS[0];
+  const wl = (id) => WALLS.find((x) => x.id === id) || WALLS[0];
+  const fd = (k) => FURN.find((x) => x.k === k) || LIGHTS.find((x) => x.k === k);
+
+  /* ---------- 기본 구조 ---------- */
+  const R = (n, x, y, w, h, f) => ({ id: uid(), n, x, y, w, h, fl: f || "oakN", wl: "wW" });
+  const O = (t, x, y, len, o, flp) => ({ id: uid(), t, x, y, len, o, fl: flp ? 1 : 0 });
+  const TPL = {
+    one: {
+      n: "원룸 (약 25㎡)",
+      make: () => ({
+        rooms: [R("방", 0, 0, 420, 420), R("욕실", 420, 0, 180, 200, "tileG"), R("현관·주방", 420, 200, 180, 220, "tileW")],
+        ops: [O("win", 120, 0, 180, "h"), O("door", 420, 70, 80, "v", 1), O("door", 600, 300, 90, "v")],
+      }),
+    },
+    two: {
+      n: "투룸 (약 59㎡)",
+      make: () => ({
+        rooms: [
+          R("거실", 0, 0, 400, 380),
+          R("주방", 0, 380, 400, 270, "tileW"),
+          R("안방", 400, 0, 320, 380),
+          R("침실", 400, 380, 320, 270),
+          R("현관", 720, 0, 180, 180, "tileG"),
+          R("팬트리", 720, 180, 180, 200),
+          R("욕실", 720, 380, 180, 270, "tileG"),
+        ],
+        ops: [
+          O("win", 80, 0, 240, "h"),
+          O("win", 480, 0, 160, "h"),
+          O("door", 400, 260, 90, "v", 1),
+          O("door", 400, 420, 90, "v", 1),
+          O("door", 720, 420, 80, "v"),
+          O("door", 760, 180, 90, "h"),
+          O("door", 900, 60, 90, "v", 1),
+          O("win", 120, 650, 160, "h"),
+        ],
+      }),
+    },
+    three: {
+      n: "쓰리룸 판상형 (약 84㎡)",
+      make: () => ({
+        rooms: [
+          R("침실 2", 0, 0, 300, 360),
+          R("침실 3", 0, 360, 300, 390),
+          R("거실", 300, 0, 460, 450),
+          R("주방", 300, 450, 460, 300, "tileW"),
+          R("안방", 760, 0, 360, 420),
+          R("욕실", 760, 420, 180, 190, "tileG"),
+          R("드레스룸", 760, 610, 180, 140),
+          R("현관", 940, 420, 180, 330, "tileG"),
+        ],
+        ops: [
+          O("win", 60, 0, 180, "h"),
+          O("win", 340, 0, 380, "h"),
+          O("win", 820, 0, 240, "h"),
+          O("win", 60, 750, 160, "h"),
+          O("door", 300, 280, 90, "v"),
+          O("door", 300, 400, 90, "v"),
+          O("door", 760, 330, 90, "v", 1),
+          O("door", 780, 420, 80, "h", 1),
+          O("door", 760, 640, 80, "v", 1),
+          O("door", 940, 600, 100, "v"),
+          O("door", 1120, 600, 100, "v", 1),
+        ],
+      }),
+    },
+  };
+
+  /* ---------- 저장 ---------- */
+  let D = { v: 1, current: "", projects: [] },
+    sample = null;
+  const dropSample = () => {
+    if (sample && !undo.length) D.projects = D.projects.filter((x) => x.id !== sample);
+    sample = null;
+  };
+  const blankP = (name) => ({ id: uid(), name: name || "우리 집", rooms: [], ops: [], items: [], lts: [], bg: null, move: "", budget: 0, events: [], exps: [], logs: [], created: Date.now() });
+  function load() {
+    try {
+      const o = JSON.parse(localStorage.getItem(DKEY) || "null");
+      if (o && o.v === 1 && Array.isArray(o.projects)) D = o;
+    } catch (_) {}
+    D.projects = D.projects.filter((p) => p && p.id).map((p) => ({ ...blankP(), ...p }));
+  }
+  const P = () => D.projects.find((p) => p.id === D.current) || D.projects[0];
+  function persist() {
+    try {
+      localStorage.setItem(DKEY, JSON.stringify(D));
+      localStorage.setItem(SKEY, JSON.stringify(summary()));
+    } catch (e) {
+      toast("저장 공간이 부족해요. 백업을 받고 오래된 평면도를 지워 주세요.");
+    }
+  }
+  /* 오늘 하루가 읽는 요약 (하루공간_연계_규격 v1) */
+  function summary() {
+    return {
+      v: 1,
+      updatedAt: new Date().toISOString(),
+      current: P() ? P().id : "",
+      projects: D.projects.map((p) => {
+        const b = bounds(p, true);
+        return {
+          id: p.id,
+          name: String(p.name).slice(0, 30),
+          areaM2: Math.round(p.rooms.reduce((a, r) => a + m2(r.w, r.h), 0) * 10) / 10,
+          placed: p.items.length,
+          total: 0,
+          budget: Math.round(num(p.budget)),
+          spent: Math.round(p.exps.reduce((a, e) => a + num(e.amount), 0)),
+          moveDate: p.move || "",
+          plan: {
+            w: Math.round(b.w),
+            h: Math.round(b.h),
+            rooms: p.rooms.slice(0, 30).map((r) => ({ x: Math.round(r.x - b.x), y: Math.round(r.y - b.y), w: Math.round(r.w), h: Math.round(r.h) })),
+            items: p.items.slice(0, 80).map((i) => {
+              const q = ibox(i);
+              return { x: Math.round(q.x - b.x), y: Math.round(q.y - b.y), w: Math.round(q.w), h: Math.round(q.h) };
+            }),
+          },
+        };
+      }),
+      events: D.projects.flatMap((p) => p.events.map((e) => ({ id: e.id, date: e.date, time: e.time || "", title: String(e.title).slice(0, 40), projectId: p.id }))),
+      expenses: D.projects.flatMap((p) => p.exps.map((e) => ({ id: e.id, date: e.date, amount: Math.round(num(e.amount)), title: String(e.title).slice(0, 40), projectId: p.id }))),
+      logs: D.projects.flatMap((p) => p.logs.map((e) => ({ id: e.id, date: e.date, note: String(e.note).slice(0, 120), projectId: p.id }))),
+    };
+  }
+  /* 사진(밑그림)은 IndexedDB에 둔다 */
+  const idb = () =>
+    new Promise((ok, no) => {
+      const q = indexedDB.open("haru-space", 1);
+      q.onupgradeneeded = () => q.result.createObjectStore("img");
+      q.onsuccess = () => ok(q.result);
+      q.onerror = () => no(q.error);
+    });
+  async function imgPut(id, blob) {
+    const db = await idb();
+    await new Promise((ok, no) => {
+      const t = db.transaction("img", "readwrite");
+      t.objectStore("img").put(blob, id);
+      t.oncomplete = ok;
+      t.onerror = () => no(t.error);
+    });
+  }
+  async function imgGet(id) {
+    const db = await idb();
+    return new Promise((ok) => {
+      const q = db.transaction("img").objectStore("img").get(id);
+      q.onsuccess = () => ok(q.result || null);
+      q.onerror = () => ok(null);
+    });
+  }
+  async function imgDel(id) {
+    try {
+      const db = await idb();
+      db.transaction("img", "readwrite").objectStore("img").delete(id);
+    } catch (_) {}
+  }
+  const urls = {};
+  async function bgUrl(p) {
+    if (!p.bg) return "";
+    if (urls[p.bg.id]) return urls[p.bg.id];
+    const b = await imgGet(p.bg.id).catch(() => null);
+    if (!b) return "";
+    urls[p.bg.id] = URL.createObjectURL(b);
+    return urls[p.bg.id];
+  }
+
+  /* ---------- 되돌리기 ---------- */
+  let undo = [],
+    redo = [];
+  function commit(fn, keepRedo) {
+    const p = P();
+    undo.push(JSON.stringify(p));
+    if (undo.length > 60) undo.shift();
+    if (!keepRedo) redo = [];
+    fn(p);
+    persist();
+    draw();
+  }
+  function swap(from, to) {
+    const p = P();
+    if (!from.length) return;
+    to.push(JSON.stringify(p));
+    const o = JSON.parse(from.pop());
+    D.projects[D.projects.indexOf(p)] = o;
+    sel = null;
+    persist();
+    draw();
+  }
+
+  /* ---------- 도형 계산 ---------- */
+  const rot90 = (i) => i.r === 90 || i.r === 270;
+  function ibox(i) {
+    const w = rot90(i) ? i.d : i.w,
+      h = rot90(i) ? i.w : i.d;
+    return { x: i.x - w / 2, y: i.y - h / 2, w, h };
+  }
+  function bounds(p, roomsOnly) {
+    const B = [];
+    p.rooms.forEach((r) => B.push([r.x, r.y, r.x + r.w, r.y + r.h]));
+    if (!roomsOnly || !B.length) {
+      p.items.forEach((i) => {
+        const q = ibox(i);
+        B.push([q.x, q.y, q.x + q.w, q.y + q.h]);
+      });
+      if (p.bg && p.bg.show !== false) B.push([p.bg.x, p.bg.y, p.bg.x + p.bg.w * p.bg.sc, p.bg.y + p.bg.h * p.bg.sc]);
+    }
+    if (!B.length) return { x: 0, y: 0, w: 1000, h: 700, none: true };
+    const x = Math.min(...B.map((b) => b[0])),
+      y = Math.min(...B.map((b) => b[1])),
+      X = Math.max(...B.map((b) => b[2])),
+      Y = Math.max(...B.map((b) => b[3]));
+    return { x, y, w: Math.max(50, X - x), h: Math.max(50, Y - y) };
+  }
+  const roomAt = (p, x, y) => p.rooms.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+  const area = (p) => p.rooms.reduce((a, r) => a + m2(r.w, r.h), 0);
+
+  /* ---------- 위에서 본 가구 그림 (cm 단위) ---------- */
+  const WD = "#d9c3a5",
+    WDL = "#a78c6b",
+    FB = "#ebe5da",
+    FBL = "#b9ad9c",
+    GR = "#9fb59a",
+    DK = "#3a332d";
+  function furnSvg(k, w, h) {
+    const r = (x, y, ww, hh, f, s, rx) => `<rect x="${x}" y="${y}" width="${Math.max(0.5, ww)}" height="${Math.max(0.5, hh)}" rx="${rx || 0}" fill="${f}" stroke="${s || "none"}" stroke-width="${Math.max(1, Math.min(w, h) / 60)}"/>`;
+    const sw = Math.max(1, Math.min(w, h) / 60);
+    switch (k) {
+      case "sofa3":
+      case "sofa2":
+      case "chair": {
+        const bk = h * 0.24,
+          ar = Math.min(w * 0.12, 18),
+          n = k === "sofa3" ? 3 : k === "sofa2" ? 2 : 1,
+          cw = (w - ar * 2) / n;
+        let s = r(0, 0, w, h, FB, FBL, 8) + r(0, 0, w, bk, "#ddd5c8", FBL, 6) + r(0, 0, ar, h, "#ddd5c8", FBL, 6) + r(w - ar, 0, ar, h, "#ddd5c8", FBL, 6);
+        for (let i = 0; i < n; i++) s += r(ar + i * cw + 2, bk + 2, cw - 4, h - bk - 6, "#f4efe6", FBL, 5);
+        return s;
+      }
+      case "bedQ":
+      case "bedK":
+      case "bedS": {
+        const pw = k === "bedS" ? 1 : 2,
+          pl = (w - 24) / pw;
+        let s = r(0, 0, w, h, WD, WDL, 6) + r(6, 6, w - 12, h - 12, "#f7f3ec", FBL, 4);
+        for (let i = 0; i < pw; i++) s += r(12 + i * pl, 14, pl - 8, h * 0.13, "#ffffff", FBL, 6);
+        s += r(6, h * 0.36, w - 12, h * 0.64 - 6, "#c9d6c4", "#93a98c", 3) + `<path d="M6 ${h * 0.46}H${w - 6}" stroke="#93a98c" stroke-width="${sw}"/>`;
+        return s;
+      }
+      case "dine4":
+      case "dine6": {
+        const n = k === "dine6" ? 3 : 2,
+          cw = 42,
+          gap = (w - n * cw) / (n + 1);
+        let s = "";
+        for (let i = 0; i < n; i++) {
+          const x = gap + i * (cw + gap);
+          s += r(x, 0, cw, h * 0.22, "#e4dccf", FBL, 6) + r(x, h * 0.78, cw, h * 0.22, "#e4dccf", FBL, 6);
+        }
+        return s + r(0, h * 0.16, w, h * 0.68, WD, WDL, 4);
+      }
+      case "ctable":
+        return `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2 - 1}" ry="${h / 2 - 1}" fill="${WD}" stroke="${WDL}" stroke-width="${sw}"/>`;
+      case "tv":
+        return r(0, 0, w, h, WD, WDL, 3) + r(w * 0.15, h * 0.3, w * 0.7, h * 0.18, DK, "none", 2);
+      case "rug":
+        return r(0, 0, w, h, "#efe7da", "#cdbfa9", 6) + `<rect x="10" y="10" width="${w - 20}" height="${h - 20}" fill="none" stroke="#cdbfa9" stroke-width="${sw}" stroke-dasharray="6 5"/>`;
+      case "night":
+        return r(0, 0, w, h, WD, WDL, 3) + `<circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) * 0.22}" fill="#fff6dd" stroke="${WDL}" stroke-width="${sw}"/>`;
+      case "ward":
+      case "cab":
+      case "shelf": {
+        const n = Math.max(2, Math.round(w / 50));
+        let s = r(0, 0, w, h, k === "shelf" ? WD : "#e2ddd5", k === "shelf" ? WDL : "#a9a196", 2);
+        for (let i = 1; i < n; i++) s += `<path d="M${(w / n) * i} 0V${h}" stroke="${k === "shelf" ? WDL : "#a9a196"}" stroke-width="${sw}"/>`;
+        return s;
+      }
+      case "dresser":
+        return r(0, 0, w, h, WD, WDL, 3) + `<ellipse cx="${w / 2}" cy="${h * 0.28}" rx="${w * 0.22}" ry="${h * 0.16}" fill="#e6eef4" stroke="#9fb3c4" stroke-width="${sw}"/>`;
+      case "desk":
+        return r(0, 0, w, h, WD, WDL, 3) + r(w * 0.3, h * 0.12, w * 0.4, h * 0.12, DK, "none", 2) + r(w * 0.72, h * 0.5, w * 0.16, h * 0.3, "#f1ebe2", WDL, 2);
+      case "dchair":
+        return r(w * 0.08, h * 0.2, w * 0.84, h * 0.75, "#c8d6c3", "#8fa58a", 10) + r(w * 0.12, 0, w * 0.76, h * 0.24, "#aebfa9", "#8fa58a", 6);
+      case "fridge":
+        return r(0, 0, w, h, "#e9ecef", "#9aa3ad", 3) + `<path d="M${w / 2} 0V${h * 0.85}" stroke="#9aa3ad" stroke-width="${sw}"/>`;
+      case "island":
+        return r(0, 0, w, h, "#f1eee9", "#a9a196", 3) + r(w * 0.6, h * 0.2, w * 0.28, h * 0.5, "#dde3e8", "#9aa3ad", 4);
+      case "washer":
+        return r(0, 0, w, h, "#eef0f2", "#9aa3ad", 5) + `<circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) * 0.3}" fill="#d7e3ec" stroke="#9aa3ad" stroke-width="${sw}"/>`;
+      case "plant": {
+        const c = w / 2,
+          R0 = Math.min(w, h) / 2;
+        let s = `<circle cx="${c}" cy="${h / 2}" r="${R0 * 0.55}" fill="#c9b49a" stroke="${WDL}" stroke-width="${sw}"/>`;
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          s += `<ellipse cx="${c + Math.cos(a) * R0 * 0.5}" cy="${h / 2 + Math.sin(a) * R0 * 0.5}" rx="${R0 * 0.42}" ry="${R0 * 0.2}" transform="rotate(${(a * 180) / Math.PI} ${c + Math.cos(a) * R0 * 0.5} ${h / 2 + Math.sin(a) * R0 * 0.5})" fill="${GR}" stroke="#6f8f5e" stroke-width="${sw}"/>`;
+        }
+        return s;
+      }
+      case "down":
+        return `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2}" fill="#f5c451" stroke="#8a5a00" stroke-width="1.5"/>`;
+      case "pend":
+        return `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2 - 1}" fill="#fff3cf" stroke="#8a5a00" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${w / 2}" cy="${h / 2}" r="${w / 8}" fill="#f5c451"/>`;
+      case "ac4":
+        return r(1, 1, w - 2, h - 2, "#f4f8fb", "#2f6fb5", 4) + `<path d="M6 6L${w - 6} ${h - 6}M${w - 6} 6L6 ${h - 6}" stroke="#2f6fb5" stroke-width="2"/>`;
+      case "ac1":
+        return r(1, 1, w - 2, h - 2, "#f4f8fb", "#2f6fb5", 4) + `<path d="M8 ${h * 0.65}H${w - 8}" stroke="#2f6fb5" stroke-width="3"/>`;
+      default:
+        return r(0, 0, w, h, "#eee", "#999", 3);
+    }
+  }
+  function patDefs() {
+    return (
+      "<defs>" +
+      FLOORS.map((f) => {
+        if (f.k === "plank") return `<pattern id="pf-${f.id}" width="120" height="18" patternUnits="userSpaceOnUse"><rect width="120" height="18" fill="${f.c}"/><path d="M0 18H120M60 0V9M0 9H60M120 9H120M30 9V18M90 9V18" stroke="${f.l}" stroke-width="1.2" fill="none"/></pattern>`;
+        if (f.k === "herring") return `<pattern id="pf-${f.id}" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="${f.c}"/><path d="M0 20L20 0M20 40L40 20M0 0L40 40M-10 30L10 50" stroke="${f.l}" stroke-width="1.2" fill="none"/></pattern>`;
+        const t = f.k === "tile60" ? 60 : 30;
+        return `<pattern id="pf-${f.id}" width="${t}" height="${t}" patternUnits="userSpaceOnUse"><rect width="${t}" height="${t}" fill="${f.c}"/><path d="M${t} 0V${t}H0" stroke="${f.l}" stroke-width="1.2" fill="none"/></pattern>`;
+      }).join("") +
+      "</defs>"
+    );
+  }
+
+  /* ---------- 그리기 ---------- */
+  let vb = { x: -100, y: -100, w: 1200, h: 900 },
+    fitW = 1200,
+    sel = null,
+    tab = "furn",
+    mode = "",
+    temp = null,
+    cat = "전체",
+    bgSrc = "";
+  const cv = $("cv");
+  function opSvg(o, print) {
+    const len = o.len,
+      dir = o.fl ? -1 : 1;
+    if (o.t === "win") {
+      return o.o === "h"
+        ? `<rect x="${o.x}" y="${o.y - 6}" width="${len}" height="12" fill="${print ? "#e6f0f8" : "#d5e8f6"}" stroke="#2f6fb5" stroke-width="2"/><path d="M${o.x} ${o.y}H${o.x + len}" stroke="#2f6fb5" stroke-width="1.5"/>`
+        : `<rect x="${o.x - 6}" y="${o.y}" width="12" height="${len}" fill="${print ? "#e6f0f8" : "#d5e8f6"}" stroke="#2f6fb5" stroke-width="2"/><path d="M${o.x} ${o.y}V${o.y + len}" stroke="#2f6fb5" stroke-width="1.5"/>`;
+    }
+    if (o.o === "h")
+      return `<rect x="${o.x}" y="${o.y - 8}" width="${len}" height="16" fill="#ffffff"/><path d="M${o.x} ${o.y}V${o.y + len * dir}" stroke="${DK}" stroke-width="3"/><path d="M${o.x + len} ${o.y}A${len} ${len} 0 0 ${dir > 0 ? 1 : 0} ${o.x} ${o.y + len * dir}" fill="none" stroke="#8a8279" stroke-width="1.5"/>`;
+    return `<rect x="${o.x - 8}" y="${o.y}" width="16" height="${len}" fill="#ffffff"/><path d="M${o.x} ${o.y}H${o.x + len * dir}" stroke="${DK}" stroke-width="3"/><path d="M${o.x} ${o.y + len}A${len} ${len} 0 0 ${dir > 0 ? 0 : 1} ${o.x + len * dir} ${o.y}" fill="none" stroke="#8a8279" stroke-width="1.5"/>`;
+  }
+  function opBox(o) {
+    return o.o === "h" ? { x: o.x, y: o.y - 14, w: o.len, h: 28 } : { x: o.x - 14, y: o.y, w: 28, h: o.len };
+  }
+  /* 평면도 SVG 본문: 편집 화면과 상담 자료가 함께 쓴다 */
+  function planBody(p, o = {}) {
+    const fs = o.fs || 20,
+      b = bounds(p, true);
+    let s = patDefs();
+    if (!o.print && p.bg && p.bg.show !== false && bgSrc) {
+      const W = p.bg.w * p.bg.sc,
+        H = p.bg.h * p.bg.sc;
+      s += `<image href="${esc(bgSrc)}" x="${p.bg.x}" y="${p.bg.y}" width="${W}" height="${H}" opacity="${p.bg.op || 0.55}" preserveAspectRatio="none"${p.bg.flip ? ` transform="translate(${2 * p.bg.x + W} 0) scale(-1 1)"` : ""}/>`;
+    }
+    p.rooms.forEach((r) => {
+      s += `<g data-id="${r.id}" data-k="room"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="url(#pf-${fl(r.fl).id})" ${!o.print && p.bg && p.bg.show !== false ? 'fill-opacity="0.72"' : ""}/><rect x="${r.x + 9}" y="${r.y + 9}" width="${Math.max(1, r.w - 18)}" height="${Math.max(1, r.h - 18)}" fill="none" stroke="${wl(r.wl).c}" stroke-width="6" ${r.wl === "wW" ? 'stroke-opacity="0"' : ""}/></g>`;
+    });
+    p.rooms.forEach((r) => (s += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="none" stroke="#2e2a27" stroke-width="10" pointer-events="none"/>`));
+    p.ops.forEach((q) => (s += `<g data-id="${q.id}" data-k="op">${opSvg(q, o.print)}<rect x="${opBox(q).x}" y="${opBox(q).y}" width="${opBox(q).w}" height="${opBox(q).h}" fill="transparent"/></g>`));
+    p.items.forEach((i, n) => {
+      const q = ibox(i);
+      s += `<g data-id="${i.id}" data-k="item" transform="translate(${i.x} ${i.y}) rotate(${i.r || 0})"><g transform="translate(${-i.w / 2} ${-i.d / 2})">${furnSvg(i.k, i.w, i.d)}</g></g>`;
+      if (o.nums) s += `<circle cx="${i.x}" cy="${i.y}" r="${fs * 0.75}" fill="#16202f"/><text x="${i.x}" y="${i.y + fs * 0.28}" font-size="${fs * 0.8}" fill="#fff" text-anchor="middle" font-weight="700">${n + 1}</text>`;
+      void q;
+    });
+    p.lts.forEach((l) => {
+      s += `<g data-id="${l.id}" data-k="lt" transform="translate(${l.x} ${l.y}) rotate(${l.r || 0})"><g transform="translate(${-l.w / 2} ${-l.d / 2})">${furnSvg(l.k, l.w, l.d)}</g></g>`;
+    });
+    p.rooms.forEach((r) => {
+      const big = Math.min(r.w, r.h) > fs * 3;
+      s += `<g pointer-events="none" font-size="${fs}" text-anchor="middle"><text x="${r.x + r.w / 2}" y="${r.y + r.h / 2 - (big ? fs * 0.2 : -fs * 0.3)}" font-weight="700" fill="#3a332d" paint-order="stroke" stroke="#ffffff" stroke-width="${fs * 0.25}">${esc(r.n)}</text>${big ? `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2 + fs * 0.95}" font-size="${fs * 0.72}" fill="#574c42" paint-order="stroke" stroke="#ffffff" stroke-width="${fs * 0.2}">${f1(m2(r.w, r.h))}㎡${o.print ? ` · ${f1(r.w / 100)}×${f1(r.h / 100)}m` : ""}</text>` : ""}</g>`;
+    });
+    if (p.rooms.length) {
+      const y0 = b.y - fs * 2.2,
+        x0 = b.x - fs * 2.2;
+      s += `<g stroke="#8a8279" stroke-width="${fs * 0.06}" fill="none" pointer-events="none"><path d="M${b.x} ${y0}H${b.x + b.w}M${b.x} ${y0 - fs * 0.4}V${y0 + fs * 0.4}M${b.x + b.w} ${y0 - fs * 0.4}V${y0 + fs * 0.4}M${x0} ${b.y}V${b.y + b.h}M${x0 - fs * 0.4} ${b.y}H${x0 + fs * 0.4}M${x0 - fs * 0.4} ${b.y + b.h}H${x0 + fs * 0.4}"/></g><g font-size="${fs * 0.75}" fill="#4f4840" text-anchor="middle" pointer-events="none"><text x="${b.x + b.w / 2}" y="${y0 - fs * 0.4}">${Math.round(b.w).toLocaleString("ko-KR")} cm</text><text x="${x0 - fs * 0.4}" y="${b.y + b.h / 2}" transform="rotate(-90 ${x0 - fs * 0.4} ${b.y + b.h / 2})">${Math.round(b.h).toLocaleString("ko-KR")} cm</text></g>`;
+    }
+    return s;
+  }
+  function selBox(p) {
+    if (!sel) return null;
+    const r = p.rooms.find((x) => x.id === sel);
+    if (r) return { x: r.x, y: r.y, w: r.w, h: r.h, k: "room", o: r };
+    const i = p.items.find((x) => x.id === sel);
+    if (i) return { ...ibox(i), k: "item", o: i };
+    const l = p.lts.find((x) => x.id === sel);
+    if (l) return { ...ibox(l), k: "lt", o: l };
+    const q = p.ops.find((x) => x.id === sel);
+    if (q) return { ...opBox(q), k: "op", o: q };
+    sel = null;
+    return null;
+  }
+  function draw() {
+    const p = P();
+    if (!p) return;
+    const fs = Math.max(10, Math.min(vb.w, vb.h * 1.4) / 34);
+    let s = planBody(p, { fs });
+    const sb = selBox(p);
+    if (sb) {
+      s += `<rect x="${sb.x - 4}" y="${sb.y - 4}" width="${sb.w + 8}" height="${sb.h + 8}" fill="none" stroke="#9a6738" stroke-width="${fs * 0.18}" stroke-dasharray="${fs * 0.5} ${fs * 0.3}" pointer-events="none"/>`;
+      if (sb.k !== "op") s += `<g pointer-events="none"><rect x="${sb.x + sb.w / 2 - fs * 2.6}" y="${sb.y - fs * 1.9}" width="${fs * 5.2}" height="${fs * 1.3}" rx="${fs * 0.65}" fill="#9a6738"/><text x="${sb.x + sb.w / 2}" y="${sb.y - fs * 0.95}" font-size="${fs * 0.72}" fill="#fff" text-anchor="middle" font-weight="700">${Math.round(sb.k === "room" ? sb.w : sb.o.w)}×${Math.round(sb.k === "room" ? sb.h : sb.o.d)}</text></g>`;
+    }
+    if (temp && temp.t === "rect") s += `<rect x="${temp.x}" y="${temp.y}" width="${temp.w}" height="${temp.h}" fill="rgba(154,103,56,.15)" stroke="#9a6738" stroke-width="${fs * 0.15}" stroke-dasharray="${fs * 0.4} ${fs * 0.3}"/><text x="${temp.x + temp.w / 2}" y="${temp.y + temp.h / 2}" font-size="${fs}" text-anchor="middle" fill="#7d5129" font-weight="700">${Math.round(temp.w)}×${Math.round(temp.h)}</text>`;
+    if (temp && temp.t === "cal" && temp.pts.length) {
+      const [a, b2] = temp.pts;
+      s += `<g fill="#fff" stroke="#2f6fb5" stroke-width="${fs * 0.18}">${b2 ? `<path d="M${a.x} ${a.y}L${b2.x} ${b2.y}" fill="none"/>` : ""}<circle cx="${a.x}" cy="${a.y}" r="${fs * 0.45}"/>${b2 ? `<circle cx="${b2.x}" cy="${b2.y}" r="${fs * 0.45}"/>` : ""}</g>`;
+    }
+    cv.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+    cv.innerHTML = s;
+    $("pName").textContent = p.name;
+    const a = area(p);
+    $("pArea").textContent = a ? f1(a) + "㎡" : "";
+    $("zPct").textContent = Math.round((fitW / vb.w) * 100) + "%";
+    $("bUndo").disabled = !undo.length;
+    $("bRedo").disabled = !redo.length;
+    $("bBg").hidden = !p.bg;
+    $("bBg").setAttribute("aria-pressed", String(!p.bg || p.bg.show !== false));
+    drawSel(sb);
+  }
+  function drawSel(sb) {
+    $("selbar").hidden = !sb;
+    if (!sb) return;
+    const o = sb.o;
+    $("selName").textContent = sb.k === "room" ? o.n : sb.k === "op" ? (o.t === "door" ? "문" : "창") : o.n;
+    $("selSize").textContent =
+      sb.k === "room"
+        ? `${Math.round(o.w)} × ${Math.round(o.h)} cm · ${f1(m2(o.w, o.h))}㎡ · ${fl(o.fl).n}`
+        : sb.k === "op"
+          ? `길이 ${o.len} cm`
+          : `${Math.round(o.w)} × ${Math.round(o.d)} cm${o.price ? " · " + won(o.price) : ""}`;
+    $("sRot").hidden = sb.k === "room";
+    $("sRot").setAttribute("aria-label", sb.k === "op" ? "문 여는 방향 바꾸기" : "90도 돌리기");
+    $("sDup").hidden = sb.k === "op";
+  }
+  function fit() {
+    const p = P(),
+      b = bounds(p),
+      r = cv.getBoundingClientRect(),
+      ar = (r.width || 360) / (r.height || 400),
+      pad = Math.max(b.w, b.h) * 0.16 + 60;
+    let w = b.w + pad * 2,
+      h = b.h + pad * 2;
+    if (w / h > ar) h = w / ar;
+    else w = h * ar;
+    vb = { x: b.x + b.w / 2 - w / 2, y: b.y + b.h / 2 - h / 2 - h * 0.05, w, h };
+    fitW = w;
+    draw();
+  }
+  function zoomAt(f, cx, cy) {
+    const nw = clamp(vb.w / f, fitW / 8, fitW * 4),
+      k = nw / vb.w;
+    vb = { x: cx - (cx - vb.x) * k, y: cy - (cy - vb.y) * k, w: nw, h: vb.h * k };
+    draw();
+  }
+
+  /* ---------- 손가락 조작 ---------- */
+  const pts = new Map();
+  let drag = null;
+  function toCm(e) {
+    const r = cv.getBoundingClientRect(),
+      s = Math.max(vb.w / r.width, vb.h / r.height),
+      ox = (r.width * s - vb.w) / 2,
+      oy = (r.height * s - vb.h) / 2;
+    return { x: vb.x - ox + (e.clientX - r.left) * s, y: vb.y - oy + (e.clientY - r.top) * s, s };
+  }
+  cv.addEventListener("pointerdown", (e) => {
+    cv.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const p = P(),
+      c = toCm(e);
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      drag = { t: "pinch", d: Math.hypot(a.x - b.x, a.y - b.y), vb: { ...vb } };
+      temp = mode === "draw" ? null : temp;
+      return;
+    }
+    if (mode === "cal") {
+      temp.pts.push({ x: c.x, y: c.y });
+      draw();
+      if (temp.pts.length === 2) calAsk();
+      return;
+    }
+    if (mode === "draw") {
+      drag = { t: "rect", x0: snap(c.x, 10), y0: snap(c.y, 10) };
+      temp = { t: "rect", x: drag.x0, y: drag.y0, w: 0, h: 0 };
+      return;
+    }
+    const g = e.target.closest("[data-id]"),
+      id = g && g.dataset.id,
+      k = g && g.dataset.k;
+    const movable = id && id === sel && (k !== "room" || tab === "room");
+    if (movable) {
+      const o = k === "room" ? p.rooms.find((x) => x.id === id) : k === "item" ? p.items.find((x) => x.id === id) : k === "lt" ? p.lts.find((x) => x.id === id) : p.ops.find((x) => x.id === id);
+      drag = { t: "move", id, k, c0: c, o0: { x: o.x, y: o.y }, moved: false, before: JSON.stringify(p) };
+    } else drag = { t: "pan", c0: { x: e.clientX, y: e.clientY }, vb0: { ...vb }, id, k, moved: false };
+  });
+  cv.addEventListener("pointermove", (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!drag) return;
+    const p = P();
+    if (drag.t === "pinch" && pts.size === 2) {
+      const [a, b] = [...pts.values()],
+        d = Math.hypot(a.x - b.x, a.y - b.y),
+        f = d / drag.d,
+        r = cv.getBoundingClientRect();
+      const cxp = (a.x + b.x) / 2,
+        cyp = (a.y + b.y) / 2;
+      vb = { ...drag.vb };
+      const c = toCm({ clientX: cxp, clientY: cyp });
+      const nw = clamp(drag.vb.w / f, fitW / 8, fitW * 4),
+        k = nw / drag.vb.w;
+      vb = { x: c.x - (c.x - drag.vb.x) * k, y: c.y - (c.y - drag.vb.y) * k, w: nw, h: drag.vb.h * k };
+      void r;
+      draw();
+      return;
+    }
+    if (drag.t === "rect") {
+      const c = toCm(e),
+        x1 = snap(c.x, 10),
+        y1 = snap(c.y, 10);
+      temp = { t: "rect", x: Math.min(drag.x0, x1), y: Math.min(drag.y0, y1), w: Math.abs(x1 - drag.x0), h: Math.abs(y1 - drag.y0) };
+      draw();
+      return;
+    }
+    if (drag.t === "pan") {
+      const r = cv.getBoundingClientRect(),
+        s = Math.max(vb.w / r.width, vb.h / r.height),
+        dx = e.clientX - drag.c0.x,
+        dy = e.clientY - drag.c0.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+      if (drag.moved) {
+        vb = { ...vb, x: drag.vb0.x - dx * s, y: drag.vb0.y - dy * s };
+        draw();
+      }
+      return;
+    }
+    if (drag.t === "move") {
+      const c = toCm(e),
+        dx = c.x - drag.c0.x,
+        dy = c.y - drag.c0.y;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < c.s * 6) return;
+      drag.moved = true;
+      const o = drag.k === "room" ? p.rooms.find((x) => x.id === drag.id) : drag.k === "item" ? p.items.find((x) => x.id === drag.id) : drag.k === "lt" ? p.lts.find((x) => x.id === drag.id) : p.ops.find((x) => x.id === drag.id);
+      if (!o) return;
+      o.x = snap(drag.o0.x + dx, drag.k === "room" ? 10 : 5);
+      o.y = snap(drag.o0.y + dy, drag.k === "room" ? 10 : 5);
+      draw();
+    }
+  });
+  function up(e) {
+    pts.delete(e.pointerId);
+    if (!drag) return;
+    const p = P(),
+      d = drag;
+    if (d.t === "pinch") {
+      if (pts.size < 2) drag = null;
+      return;
+    }
+    drag = null;
+    if (d.t === "rect") {
+      const t = temp;
+      temp = null;
+      if (t && t.w >= 60 && t.h >= 60) addRoomDlg(t);
+      else draw();
+      return;
+    }
+    if (d.t === "pan") {
+      if (!d.moved) {
+        sel = d.id || null;
+        if (d.k === "room" && tab !== "room" && tab !== "mat") sel = null;
+        if (sel && d.k && tabFor(d.k) !== tab && !(d.k === "room" && tab === "mat")) setTab(tabFor(d.k), true);
+        draw();
+        if (tab === "mat") rTray();
+      }
+      return;
+    }
+    if (d.t === "move" && d.moved) {
+      if (d.k === "op") snapOp(p, p.ops.find((x) => x.id === d.id));
+      undo.push(d.before);
+      redo = [];
+      persist();
+      draw();
+    }
+  }
+  cv.addEventListener("pointerup", up);
+  cv.addEventListener("pointercancel", up);
+  cv.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      const c = toCm(e);
+      zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, c.x, c.y);
+    },
+    { passive: false },
+  );
+  const tabFor = (k) => (k === "room" ? "room" : k === "op" ? "open" : k === "lt" ? "light" : "furn");
+  /* 문·창은 가장 가까운 벽에 붙인다 */
+  function snapOp(p, o) {
+    if (!o) return;
+    let best = null;
+    p.rooms.forEach((r) => {
+      [
+        ["h", r.y, r.x, r.x + r.w],
+        ["h", r.y + r.h, r.x, r.x + r.w],
+        ["v", r.x, r.y, r.y + r.h],
+        ["v", r.x + r.w, r.y, r.y + r.h],
+      ].forEach(([or, at, a, b]) => {
+        const cx = o.o === "h" ? o.x + o.len / 2 : o.x,
+          cy = o.o === "h" ? o.y : o.y + o.len / 2;
+        const along = or === "h" ? cx : cy,
+          perp = or === "h" ? cy : cx;
+        const dist = Math.abs(perp - at) + Math.max(0, a - along, along - b);
+        if (!best || dist < best.d) best = { d: dist, or, at, a, b };
+      });
+    });
+    if (!best || best.d > 80) return;
+    o.o = best.or;
+    if (best.or === "h") {
+      o.y = best.at;
+      o.x = clamp(snap(o.x, 5), best.a, Math.max(best.a, best.b - o.len));
+    } else {
+      o.x = best.at;
+      o.y = clamp(snap(o.y, 5), best.a, Math.max(best.a, best.b - o.len));
+    }
+  }
+  const center = () => ({ x: snap(vb.x + vb.w / 2, 5), y: snap(vb.y + vb.h / 2, 5) });
+
+  /* ---------- 아래 도구 ---------- */
+  function setTab(t, keep) {
+    tab = t;
+    if (!keep && mode) endMode();
+    document.querySelectorAll(".tools [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+    rTray();
+  }
+  const miniSvg = (k, w, h) => {
+    const s = Math.max(w, h),
+      W = 64,
+      H = 44,
+      k2 = Math.min((W - 6) / w, (H - 6) / h);
+    void s;
+    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><g transform="translate(${(W - w * k2) / 2} ${(H - h * k2) / 2}) scale(${k2})">${furnSvg(k, w, h)}</g></svg>`;
+  };
+  function rTray() {
+    const p = P(),
+      t = $("tray");
+    if (tab === "furn") {
+      const cats = ["전체", "거실", "침실", "서재", "주방", "기타"];
+      const L = FURN.filter((f) => cat === "전체" || f.cat === cat);
+      t.innerHTML = `<div class="cats">${cats.map((c) => `<button type="button" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join("")}</div><div class="grid">${L.map((f) => `<button type="button" class="it" data-add="${f.k}">${miniSvg(f.k, f.w, f.d)}<b>${f.n}</b><span>${f.w}×${f.d}</span></button>`).join("")}</div><p class="note">눌러서 놓은 다음, 한 번 더 눌러 끌어 옮기세요. 크기는 연필 버튼으로 바꿀 수 있어요.</p>`;
+    } else if (tab === "light") {
+      t.innerHTML = `<div class="grid">${LIGHTS.map((f) => `<button type="button" class="it" data-addl="${f.k}">${miniSvg(f.k, Math.max(f.w, 30), Math.max(f.d, 30))}<b>${f.n}</b><span>${f.k === "down" ? "천장 매입" : f.w + "×" + f.d}</span></button>`).join("")}</div><p class="note">천장 설비는 상담 자료의 품목표에 개수로 정리돼요.</p>`;
+    } else if (tab === "open") {
+      t.innerHTML = `<div class="grid">${OPS.map((f, i) => `<button type="button" class="it" data-addo="${i}"><svg viewBox="0 0 64 44" aria-hidden="true">${f.t === "door" ? '<path d="M14 36H50" stroke="#2e2a27" stroke-width="5"/><path d="M18 36V10" stroke="#3a332d" stroke-width="2.5"/><path d="M44 36A26 26 0 0 0 18 10" fill="none" stroke="#8a8279" stroke-width="1.5"/>' : `<path d="M${f.len > 200 ? 6 : 14} 22H${f.len > 200 ? 58 : 50}" stroke="#2e2a27" stroke-width="9"/><rect x="${f.len > 200 ? 8 : 16}" y="19" width="${f.len > 200 ? 48 : 32}" height="6" fill="#d5e8f6" stroke="#2f6fb5"/>`}</svg><b>${f.n}</b><span>${f.len} cm</span></button>`).join("")}</div><p class="note">놓은 뒤 벽 근처로 끌어다 놓으면 벽에 딱 붙어요. 문을 고르고 ↻ 버튼을 누르면 여는 방향이 바뀌어요.</p>`;
+    } else if (tab === "room") {
+      t.innerHTML =
+        `<div class="row"><button type="button" class="${mode === "draw" ? "pri" : "sec"}" data-draw>${mode === "draw" ? "그리는 중 · 끝내기" : "손가락으로 방 그리기"}</button><button type="button" class="sec" data-addroom>크기로 방 추가</button></div>` +
+        `<p class="note">${mode === "draw" ? "도면 위를 대각선으로 끌면 방이 생겨요. 10cm 단위로 맞춰져요." : "방을 눌러 고르면 끌어 옮길 수 있고, 연필 버튼으로 이름과 크기를 바꿔요."}</p>` +
+        `<div class="hr"></div><div class="row sp"><b>평면도 사진</b><button type="button" class="sec" data-pickimg>${p.bg ? "사진 바꾸기" : "사진 불러오기"}</button></div>` +
+        (p.bg
+          ? `<div class="row" style="margin-top:8px"><button type="button" class="sec" data-cal>길이 맞추기</button><button type="button" class="sec" data-flip aria-pressed="${!!p.bg.flip}">좌우 반전</button><button type="button" class="sec" data-bgop>${(p.bg.op || 0.55) > 0.4 ? "사진 흐리게" : "사진 진하게"}</button><button type="button" class="sec dz" data-bgdel>사진 지우기</button></div><p class="note">사진은 이 휴대폰에만 보관되고, 상담 자료에는 내가 그린 방과 가구만 들어가요.</p>`
+          : `<p class="note">분양 자료나 부동산 앱에서 받은 내 평면도 사진을 밑그림으로 깔고 따라 그릴 수 있어요. 사용 권한이 있는 이미지만 써 주세요.</p>`);
+    } else if (tab === "mat") {
+      const r = p.rooms.find((x) => x.id === sel);
+      t.innerHTML = r
+        ? `<p class="note"><b>${esc(r.n)}</b>의 바닥과 벽지를 골라 주세요.</p><div class="grid">${FLOORS.map((f) => `<button type="button" class="it" data-fl="${f.id}" aria-pressed="${r.fl === f.id}"><svg viewBox="0 0 64 44" aria-hidden="true">${patDefs()}<rect width="64" height="44" rx="6" fill="url(#pf-${f.id})"/></svg><b>${f.n}</b></button>`).join("")}</div><p class="note" style="margin-top:12px"><b>벽지</b></p><div class="grid">${WALLS.map((w) => `<button type="button" class="it" data-wl="${w.id}" aria-pressed="${r.wl === w.id}"><span class="sw" style="background:${w.c}"></span><b>${w.n}</b></button>`).join("")}</div><div class="row" style="margin-top:10px"><button type="button" class="sec" data-matall>모든 방에 같은 바닥</button></div>`
+        : `<p class="note">도면에서 방을 눌러 고르면 그 방의 바닥재와 벽지를 바꿀 수 있어요.</p>${p.rooms.length ? `<div class="cats">${p.rooms.map((x) => `<button type="button" data-pickroom="${x.id}">${esc(x.n)}</button>`).join("")}</div>` : ""}`;
+    }
+  }
+  document.querySelector(".tools").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tab]");
+    if (b) {
+      if (b.dataset.tab !== "mat" && b.dataset.tab !== "room") {
+        const p = P();
+        if (p.rooms.some((r) => r.id === sel)) sel = null;
+      }
+      setTab(b.dataset.tab);
+      draw();
+    }
+  });
+  $("tray").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const d = b.dataset,
+      p = P();
+    if (d.cat) {
+      cat = d.cat;
+      rTray();
+    } else if (d.add) {
+      const f = fd(d.add),
+        c = center(),
+        id = uid();
+      commit((p) => p.items.push({ id, k: f.k, n: f.n, x: c.x, y: c.y, w: f.w, d: f.d, r: 0, memo: "", price: 0 }));
+      sel = id;
+      draw();
+    } else if (d.addl) {
+      const f = fd(d.addl),
+        c = center(),
+        id = uid();
+      commit((p) => p.lts.push({ id, k: f.k, n: f.n, x: c.x, y: c.y, w: f.w, d: f.d, r: 0 }));
+      sel = id;
+      draw();
+    } else if (d.addo) {
+      const f = OPS[+d.addo],
+        c = center(),
+        id = uid();
+      commit((p) => {
+        const o = { id, t: f.t, x: c.x - f.len / 2, y: c.y, len: f.len, o: "h", fl: 0 };
+        snapOp(p, o);
+        p.ops.push(o);
+      });
+      sel = id;
+      draw();
+    } else if ("draw" in d) {
+      if (mode === "draw") endMode();
+      else startMode("draw", "도면 위를 대각선으로 끌어 방을 그려요");
+      rTray();
+    } else if ("addroom" in d) addRoomDlg(null);
+    else if ("pickimg" in d) $("fImg").click();
+    else if ("cal" in d) startCal();
+    else if ("flip" in d) commit((p) => (p.bg.flip = !p.bg.flip));
+    else if ("bgop" in d) commit((p) => (p.bg.op = (p.bg.op || 0.55) > 0.4 ? 0.3 : 0.7));
+    else if ("bgdel" in d) {
+      const id = p.bg.id;
+      commit((p) => (p.bg = null));
+      imgDel(id);
+      rTray();
+    } else if (d.fl || d.wl) {
+      commit((p) => {
+        const r = p.rooms.find((x) => x.id === sel);
+        if (r) d.fl ? (r.fl = d.fl) : (r.wl = d.wl);
+      });
+      rTray();
+    } else if ("matall" in d) {
+      const r = p.rooms.find((x) => x.id === sel);
+      if (r) commit((p) => p.rooms.forEach((x) => (x.fl = r.fl)));
+      toast("모든 방의 바닥을 " + fl(r.fl).n + "(으)로 바꿨어요.");
+    } else if (d.pickroom) {
+      sel = d.pickroom;
+      draw();
+      rTray();
+    }
+  });
+  function startMode(m, h) {
+    mode = m;
+    $("hint").textContent = h;
+    $("hint").hidden = false;
+  }
+  function endMode() {
+    mode = "";
+    temp = null;
+    $("hint").hidden = true;
+    draw();
+  }
+
+  /* ---------- 선택한 것 다루기 ---------- */
+  $("sRot").onclick = () => {
+    const p = P(),
+      sb = selBox(p);
+    if (!sb) return;
+    commit(() => {
+      if (sb.k === "op") sb.o.fl = sb.o.fl ? 0 : 1;
+      else sb.o.r = ((sb.o.r || 0) + 90) % 360;
+    });
+  };
+  $("sDup").onclick = () => {
+    const p = P(),
+      sb = selBox(p);
+    if (!sb) return;
+    const id = uid();
+    commit((p) => {
+      const c = { ...JSON.parse(JSON.stringify(sb.o)), id, x: sb.o.x + 30, y: sb.o.y + 30 };
+      (sb.k === "room" ? p.rooms : sb.k === "lt" ? p.lts : p.items).push(c);
+    });
+    sel = id;
+    draw();
+  };
+  $("sDel").onclick = () => {
+    const p = P(),
+      sb = selBox(p);
+    if (!sb) return;
+    commit((p) => {
+      ["rooms", "items", "lts", "ops"].forEach((k) => (p[k] = p[k].filter((x) => x.id !== sb.o.id)));
+    });
+    sel = null;
+    draw();
+    toast("지웠어요.", "되돌리기", () => swap(undo, redo));
+  };
+  $("sEdit").onclick = () => {
+    const p = P(),
+      sb = selBox(p);
+    if (!sb) return;
+    const o = sb.o;
+    if (sb.k === "room")
+      dlg(
+        "방 정보",
+        `<label class="f">이름<input name="n" maxlength="20" value="${esc(o.n)}"></label><div class="row"><label class="f">가로(cm)<input name="w" inputmode="numeric" value="${Math.round(o.w)}"></label><label class="f">세로(cm)<input name="h" inputmode="numeric" value="${Math.round(o.h)}"></label></div><button class="pri" value="ok">저장</button>`,
+        (f) =>
+          commit(() => {
+            o.n = f.n.value.trim() || o.n;
+            o.w = clamp(num(f.w.value, o.w), 30, 3000);
+            o.h = clamp(num(f.h.value, o.h), 30, 3000);
+          }),
+      );
+    else if (sb.k === "op")
+      dlg("문·창 정보", `<label class="f">길이(cm)<input name="len" inputmode="numeric" value="${o.len}"></label><button class="pri" value="ok">저장</button>`, (f) =>
+        commit(() => (o.len = clamp(num(f.len.value, o.len), 30, 600))),
+      );
+    else
+      dlg(
+        sb.k === "lt" ? "조명·에어컨 정보" : "가구 정보",
+        `<label class="f">이름<input name="n" maxlength="24" value="${esc(o.n)}"></label><div class="row"><label class="f">가로(cm)<input name="w" inputmode="numeric" value="${Math.round(o.w)}"></label><label class="f">세로(cm)<input name="d" inputmode="numeric" value="${Math.round(o.d)}"></label></div>` +
+          (sb.k === "item"
+            ? `<label class="f">색·자재 메모<input name="memo" maxlength="30" value="${esc(o.memo || "")}" placeholder="그레이 패브릭"></label><label class="f">예상 가격(원)<input name="price" inputmode="numeric" value="${o.price || ""}" placeholder="1290000"></label>`
+            : "") +
+          `<button class="pri" value="ok">저장</button>`,
+        (f) =>
+          commit(() => {
+            o.n = f.n.value.trim() || o.n;
+            o.w = clamp(num(f.w.value, o.w), 5, 1000);
+            o.d = clamp(num(f.d.value, o.d), 5, 1000);
+            if (f.memo) o.memo = f.memo.value.trim();
+            if (f.price) o.price = Math.max(0, Math.round(num(f.price.value.replace(/[^0-9]/g, ""), 0)));
+          }),
+      );
+  };
+
+  /* ---------- 대화창 ---------- */
+  let dlgCb = null;
+  function dlg(title, body, cb) {
+    $("dlgT").textContent = title;
+    $("dlgB").innerHTML = body;
+    dlgCb = cb;
+    if (!$("dlg").open) $("dlg").showModal();
+    const f = $("dlgB").querySelector("input:not([type=file]):not([type=date]):not([type=time])");
+    if (f && matchMedia("(pointer:fine)").matches)
+      try {
+        f.focus();
+      } catch (_) {}
+  }
+  $("dlgF").addEventListener("submit", (e) => {
+    const v = e.submitter && e.submitter.value;
+    if (v === "ok" && dlgCb) {
+      const r = dlgCb($("dlgF").elements);
+      if (r === false) {
+        e.preventDefault();
+        return;
+      }
+    }
+  });
+  $("dlg").addEventListener("click", (e) => {
+    if (e.target.closest("[data-x]")) $("dlg").close();
+    if (e.target === $("dlg")) $("dlg").close();
+  });
+  $("dlg").addEventListener("close", () => {
+    dlgCb = null;
+  });
+
+  function addRoomDlg(t) {
+    dlg(
+      "방 추가",
+      `<label class="f">이름<input name="n" maxlength="20" value="${t ? "" : "거실"}" placeholder="거실"></label><div class="row"><label class="f">가로(cm)<input name="w" inputmode="numeric" value="${t ? Math.round(t.w) : 400}"></label><label class="f">세로(cm)<input name="h" inputmode="numeric" value="${t ? Math.round(t.h) : 350}"></label></div><button class="pri" value="ok">추가</button>`,
+      (f) => {
+        const p = P(),
+          b = bounds(p, true),
+          w = clamp(num(f.w.value, 400), 30, 3000),
+          h = clamp(num(f.h.value, 350), 30, 3000),
+          id = uid();
+        commit((p) =>
+          p.rooms.push({ id, n: f.n.value.trim() || "방 " + (p.rooms.length + 1), x: t ? t.x : b.none ? 0 : b.x + b.w, y: t ? t.y : b.none ? 0 : b.y, w, h, fl: "oakN", wl: "wW" }),
+        );
+        sel = id;
+        if (!t) fit();
+        else draw();
+        rTray();
+      },
+    );
+  }
+
+  /* ---------- 평면도 사진 ---------- */
+  $("fImg").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const bmp = await loadImg(f),
+        M = 1800,
+        k = Math.min(1, M / Math.max(bmp.width, bmp.height)),
+        w = Math.round(bmp.width * k),
+        h = Math.round(bmp.height * k);
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      c.getContext("2d").drawImage(bmp, 0, 0, w, h);
+      const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+      const id = "bg_" + uid(),
+        p = P(),
+        old = p.bg && p.bg.id;
+      await imgPut(id, blob);
+      const sc = 1000 / w;
+      bgSrc = "";
+      commit((p) => (p.bg = { id, w, h, sc, x: 0, y: 0, flip: false, op: 0.55, show: true }));
+      if (old) imgDel(old);
+      bgSrc = await bgUrl(P());
+      fit();
+      rTray();
+      startCal();
+    } catch (_) {
+      toast("사진을 열지 못했어요. 다른 사진으로 해 주세요.");
+    }
+  });
+  function loadImg(f) {
+    return new Promise((ok, no) => {
+      const u = URL.createObjectURL(f),
+        i = new Image();
+      i.onload = () => {
+        ok(i);
+        setTimeout(() => URL.revokeObjectURL(u), 1000);
+      };
+      i.onerror = no;
+      i.src = u;
+    });
+  }
+  function startCal() {
+    temp = { t: "cal", pts: [] };
+    startMode("cal", "치수가 적힌 벽의 양 끝을 차례로 눌러 주세요");
+    draw();
+  }
+  function calAsk() {
+    const [a, b] = temp.pts,
+      L = Math.hypot(b.x - a.x, b.y - a.y);
+    dlg(
+      "길이 맞추기",
+      `<p class="note">방금 누른 두 점 사이의 실제 길이를 알려 주세요. 도면에 5,600처럼 적혀 있다면 mm 단위예요.</p><label class="f">실제 길이(mm)<input name="mm" inputmode="numeric" placeholder="5600"></label><button class="pri" value="ok">맞추기</button>`,
+      (f) => {
+        const mm = num(f.mm.value.replace(/[^0-9]/g, ""), 0);
+        if (mm < 100 || L < 1) {
+          toast("길이를 mm로 넣어 주세요. 예: 5600");
+          return false;
+        }
+        const k = mm / 10 / L;
+        commit((p) => {
+          p.bg.sc *= k;
+          p.bg.x = (p.bg.x - a.x) * k + a.x;
+          p.bg.y = (p.bg.y - a.y) * k + a.y;
+        });
+        endMode();
+        fit();
+        toast("크기를 맞췄어요. 이제 방을 따라 그려 보세요.");
+        setTab("room");
+        startMode("draw", "사진 위 방 모서리를 대각선으로 끌어 그려요");
+        rTray();
+      },
+    );
+    $("dlg").addEventListener(
+      "close",
+      () => {
+        if (mode === "cal") endMode();
+      },
+      { once: true },
+    );
+  }
+  $("bBg").onclick = () => commit((p) => (p.bg.show = p.bg.show === false));
+
+  /* ---------- 평면도 여러 개 ---------- */
+  $("bProj").onclick = () => {
+    const c = P();
+    dlg(
+      "내 평면도",
+      `<div class="plist">${D.projects.map((p) => `<button type="button" class="pi" data-pid="${p.id}" aria-current="${p.id === c.id}"><b>${esc(p.name)}</b><span>${area(p) ? f1(area(p)) + "㎡" : "빈 도면"}</span></button>`).join("")}</div><button type="button" class="sec" data-newp>+ 새 평면도</button>`,
+      null,
+    );
+  };
+  $("dlgB").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const d = b.dataset;
+    if (d.pid) {
+      D.current = d.pid;
+      undo = [];
+      redo = [];
+      sel = null;
+      persist();
+      $("dlg").close();
+      openP();
+    } else if ("newp" in d) newDlg();
+    else if (d.tpl) {
+      const f = $("dlgF").elements,
+        name = (f.pn && f.pn.value.trim()) || "우리 집";
+      const p = { ...blankP(name), ...(d.tpl === "blank" ? {} : TPL[d.tpl].make()) };
+      dropSample();
+      D.projects.push(p);
+      D.current = p.id;
+      undo = [];
+      redo = [];
+      sel = null;
+      persist();
+      $("dlg").close();
+      openP();
+      if (d.tpl === "blank") {
+        setTab("room");
+        startMode("draw", "도면 위를 대각선으로 끌어 첫 방을 그려요");
+        rTray();
+      }
+    } else if (d.photo) {
+      const f = $("dlgF").elements,
+        p = blankP((f.pn && f.pn.value.trim()) || "우리 집");
+      dropSample();
+      D.projects.push(p);
+      D.current = p.id;
+      undo = [];
+      redo = [];
+      persist();
+      $("dlg").close();
+      openP();
+      setTab("room");
+      $("fImg").click();
+    } else if (d.act) menuAct(d.act);
+    else if (d.evdel || d.exdel || d.lgdel) {
+      const k = d.evdel ? "events" : d.exdel ? "exps" : "logs",
+        id = d.evdel || d.exdel || d.lgdel;
+      commit((p) => (p[k] = p[k].filter((x) => x.id !== id)));
+      menuAct(k === "events" ? "ev" : k === "exps" ? "ex" : "lg");
+    }
+  });
+  function newDlg(first) {
+    dlg(
+      first ? "하루공간에 오신 걸 환영해요" : "새 평면도",
+      (first ? `<p class="note">평면도에 가구와 바닥·벽지를 배치해 보고, 매장 상담에 쓸 도면으로 뽑을 수 있어요. 기록은 이 휴대폰에만 저장돼요.</p>` : "") +
+        `<label class="f">이름<input name="pn" maxlength="20" value="${D.projects.length && !sample ? "이사 갈 집" : "우리 집"}"></label>` +
+        `<div class="ops"><button type="button" class="op big" data-photo="1"><b>평면도 사진으로 따라 그리기</b><span>내 평면도 사진을 깔고 길이를 맞춘 뒤 그려요</span></button>${Object.entries(TPL)
+          .map(([k, t]) => `<button type="button" class="op" data-tpl="${k}"><b>${t.n.split(" (")[0]}</b><span>${t.n.includes("(") ? t.n.split("(")[1].replace(")", "") : ""}</span></button>`)
+          .join("")}<button type="button" class="op" data-tpl="blank"><b>빈 도면</b><span>방을 직접 그려요</span></button></div>`,
+      null,
+    );
+  }
+  async function openP() {
+    const p = P();
+    bgSrc = p && p.bg ? await bgUrl(p) : "";
+    fit();
+    rTray();
+  }
+
+  /* ---------- 관리 메뉴 ---------- */
+  $("bMenu").onclick = () => menuAct("main");
+  function menuAct(a) {
+    const p = P();
+    if (a === "main")
+      dlg(
+        "평면도 관리",
+        `<label class="f">평면도 이름<input name="pn" maxlength="20" value="${esc(p.name)}"></label><div class="row"><label class="f">이사일<input name="mv" type="date" value="${esc(p.move)}"></label><label class="f">예산(원)<input name="bd" inputmode="numeric" value="${p.budget || ""}" placeholder="5000000"></label></div><button class="pri" value="ok">저장</button>` +
+          `<div class="hr"></div><div class="ops"><button type="button" class="op" data-act="ev"><b>일정</b><span>배송·시공·상담 ${p.events.length}건</span></button><button type="button" class="op" data-act="ex"><b>지출</b><span>${won(p.exps.reduce((a, e) => a + num(e.amount), 0))}</span></button><button type="button" class="op" data-act="lg"><b>오늘 배치 기록</b><span>오늘 하루에도 보여요</span></button><button type="button" class="op" data-act="bak"><b>백업</b><span>받기·불러오기</span></button></div>` +
+          `<div class="hr"></div><div class="row sp"><a class="sec" href="../">오늘 하루 열기</a><button type="button" class="sec dz" data-act="delp">이 평면도 지우기</button></div><p class="note">하루공간 오픈 베타 · 기록은 이 휴대폰에만 저장돼요. <a href="./privacy.html">개인정보 처리방침</a></p>`,
+        (f) =>
+          commit((p) => {
+            p.name = f.pn.value.trim() || p.name;
+            p.move = /^\d{4}-\d{2}-\d{2}$/.test(f.mv.value) ? f.mv.value : "";
+            p.budget = Math.max(0, Math.round(num(f.bd.value.replace(/[^0-9]/g, ""), 0)));
+          }),
+      );
+    else if (a === "ev")
+      dlg(
+        "일정",
+        `<div class="lst">${p.events
+          .slice()
+          .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+          .map((e) => `<div class="li"><span><b>${esc(e.date.slice(5).replace("-", "/"))}</b> ${esc(e.title)} <small>${esc(e.time || "")}</small></span><button type="button" class="ib del" data-evdel="${e.id}" aria-label="${esc(e.title)} 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`)
+          .join("") || '<p class="note">배송, 시공, 매장 상담, 이사 날짜를 적어 두면 오늘 하루 일정에도 보여요.</p>'}</div><div class="row"><label class="f">날짜<input name="dt" type="date" value="${today()}"></label><label class="f">시간(선택)<input name="tm" type="time"></label></div><label class="f">내용<input name="ti" maxlength="40" placeholder="침대 배송"></label><div class="row sp"><button type="button" class="sec" data-act="main">뒤로</button><button class="pri" value="ok">추가</button></div>`,
+        (f) => {
+          if (!f.ti.value.trim() || !f.dt.value) {
+            toast("날짜와 내용을 적어 주세요.");
+            return false;
+          }
+          commit((p) => p.events.push({ id: uid(), date: f.dt.value, time: f.tm.value || "", title: f.ti.value.trim() }));
+          setTimeout(() => menuAct("ev"));
+        },
+      );
+    else if (a === "ex") {
+      const tot = p.exps.reduce((a, e) => a + num(e.amount), 0);
+      dlg(
+        "지출",
+        `<p class="note">합계 <b>${won(tot)}</b>${p.budget ? ` · 예산 ${won(p.budget)}의 ${Math.round((tot / p.budget) * 100)}%` : ""}</p><div class="lst">${p.exps
+          .slice()
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .map((e) => `<div class="li"><span><b>${esc(e.date.slice(5).replace("-", "/"))}</b> ${esc(e.title)} <small>${won(e.amount)}</small></span><button type="button" class="ib del" data-exdel="${e.id}" aria-label="${esc(e.title)} 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`)
+          .join("")}</div><div class="row"><label class="f">날짜<input name="dt" type="date" value="${today()}"></label><label class="f">금액(원)<input name="am" inputmode="numeric" placeholder="189000"></label></div><label class="f">내용<input name="ti" maxlength="40" placeholder="거실 커튼"></label><div class="row sp"><button type="button" class="sec" data-act="main">뒤로</button><button class="pri" value="ok">추가</button></div>`,
+        (f) => {
+          const am = Math.round(num(f.am.value.replace(/[^0-9]/g, ""), 0));
+          if (!am || !f.ti.value.trim() || !f.dt.value) {
+            toast("날짜, 금액, 내용을 적어 주세요.");
+            return false;
+          }
+          commit((p) => p.exps.push({ id: uid(), date: f.dt.value, amount: am, title: f.ti.value.trim() }));
+          setTimeout(() => menuAct("ex"));
+        },
+      );
+    } else if (a === "lg") {
+      const rs = {};
+      p.items.forEach((i) => {
+        const r = roomAt(p, i.x, i.y);
+        if (r) (rs[r.n] = rs[r.n] || []).push(i.n);
+      });
+      const auto = Object.entries(rs)
+        .slice(0, 2)
+        .map(([r, L]) => `${r}에 ${L[0]}${L.length > 1 ? " 외 " + (L.length - 1) + "개" : ""}`)
+        .join(", ");
+      dlg(
+        "오늘 배치 기록",
+        `<div class="lst">${p.logs
+          .slice(-5)
+          .reverse()
+          .map((e) => `<div class="li"><span><b>${esc(e.date.slice(5).replace("-", "/"))}</b> ${esc(e.note)}</span><button type="button" class="ib del" data-lgdel="${e.id}" aria-label="기록 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`)
+          .join("")}</div><label class="f">오늘 바꾼 것<textarea name="nt" maxlength="120">${esc(auto ? auto + " 배치했다." : "")}</textarea></label><div class="row sp"><button type="button" class="sec" data-act="main">뒤로</button><button class="pri" value="ok">기록하기</button></div>`,
+        (f) => {
+          const t = f.nt.value.trim();
+          if (!t) return false;
+          commit((p) => p.logs.push({ id: uid(), date: today(), note: t.slice(0, 120) }));
+          toast("기록했어요. 오늘 하루에서도 볼 수 있어요.");
+        },
+      );
+    } else if (a === "bak")
+      dlg(
+        "백업",
+        `<p class="note">휴대폰을 바꾸거나 브라우저 기록을 지우면 평면도가 사라질 수 있어요. 가끔 백업 파일을 받아 두세요. 백업에는 모든 평면도와 밑그림 사진이 들어가요.</p><div class="row"><button type="button" class="pri" data-act="bakdl">백업 받기</button><button type="button" class="sec" data-act="bakup">백업 불러오기</button></div><div class="row sp"><button type="button" class="sec" data-act="main">뒤로</button></div>`,
+        null,
+      );
+    else if (a === "bakdl") backup();
+    else if (a === "bakup") $("fBak").click();
+    else if (a === "delp")
+      dlg("평면도 지우기", `<p class="note"><b>${esc(p.name)}</b>을(를) 지울까요? 백업이 없으면 되돌릴 수 없어요.</p><div class="row sp"><button type="button" class="sec" data-act="main">취소</button><button class="pri" value="ok" style="background:#b42318">지우기</button></div>`, () => {
+        if (p.bg) imgDel(p.bg.id);
+        D.projects = D.projects.filter((x) => x.id !== p.id);
+        if (!D.projects.length) D.projects.push(blankP("우리 집"));
+        D.current = D.projects[0].id;
+        undo = [];
+        redo = [];
+        persist();
+        setTimeout(openP);
+      });
+  }
+  async function backup() {
+    const imgs = {};
+    for (const p of D.projects)
+      if (p.bg) {
+        const b = await imgGet(p.bg.id).catch(() => null);
+        if (b) imgs[p.bg.id] = await new Promise((ok) => {
+          const r = new FileReader();
+          r.onload = () => ok(r.result);
+          r.readAsDataURL(b);
+        });
+      }
+    const blob = new Blob([JSON.stringify({ app: "haruSpace", v: 1, at: new Date().toISOString(), data: D, images: imgs })], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "하루공간_백업_" + today() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast("백업 파일을 받았어요.");
+  }
+  $("fBak").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const o = JSON.parse(await f.text());
+      if (!o || o.app !== "haruSpace" || !o.data || !Array.isArray(o.data.projects)) throw 0;
+      for (const [id, du] of Object.entries(o.images || {})) {
+        if (!/^bg_[a-z0-9]+$/.test(id) || !/^data:image\/(jpeg|png|webp);base64,/.test(du)) continue;
+        const [h, b64] = du.split(","),
+          bin = atob(b64),
+          u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        await imgPut(id, new Blob([u8], { type: h.slice(5, h.indexOf(";")) }));
+      }
+      D = { v: 1, current: o.data.current, projects: o.data.projects.filter((p) => p && p.id).map((p) => ({ ...blankP(), ...p })) };
+      if (!D.projects.length) D.projects.push(blankP());
+      undo = [];
+      redo = [];
+      persist();
+      if ($("dlg").open) $("dlg").close();
+      openP();
+      toast("백업을 불러왔어요.");
+    } catch (_) {
+      toast("하루공간 백업 파일이 아니에요.");
+    }
+  });
+
+  /* ---------- 상담 자료 ---------- */
+  $("bSheet").onclick = () => sheet();
+  function sheet() {
+    const p = P();
+    if (!p.rooms.length) {
+      toast("방을 하나 이상 그리면 상담 자료를 만들 수 있어요.");
+      return;
+    }
+    const b = bounds(p, true),
+      pad = Math.max(b.w, b.h) * 0.09,
+      fs = Math.max(b.w, b.h) / 38;
+    const vb2 = `${b.x - pad - fs * 2.5} ${b.y - pad - fs * 2.5} ${b.w + pad * 2 + fs * 2.5} ${b.h + pad * 2 + fs * 2.5}`;
+    const rows = p.items.map((i, n) => {
+      const r = roomAt(p, i.x, i.y);
+      return `<tr><th scope="row">${n + 1}</th><td>${esc(i.n)}</td><td>${Math.round(i.w)}×${Math.round(i.d)}</td><td>${esc(i.memo || "")}</td><td>${esc(r ? r.n : "")}</td><td class="n">${i.price ? won(i.price) : ""}</td></tr>`;
+    });
+    const lc = {};
+    p.lts.forEach((l) => (lc[l.n] = (lc[l.n] || 0) + 1));
+    Object.entries(lc).forEach(([n, c]) => rows.push(`<tr><th scope="row">·</th><td>${esc(n)}</td><td>${c}개</td><td>천장</td><td>전체</td><td class="n"></td></tr>`));
+    const fa = {};
+    p.rooms.forEach((r) => (fa[fl(r.fl).n] = (fa[fl(r.fl).n] || 0) + m2(r.w, r.h)));
+    const wa = {};
+    p.rooms.forEach((r) => {
+      const ops = p.ops.filter((o) => {
+        const bx = opBox(o);
+        return bx.x + bx.w >= r.x - 2 && bx.x <= r.x + r.w + 2 && bx.y + bx.h >= r.y - 2 && bx.y <= r.y + r.h + 2;
+      });
+      const cut = ops.reduce((a, o) => a + (o.t === "door" ? (o.len / 100) * 2.1 : (o.len / 100) * 1.2), 0) / 2;
+      wa[wl(r.wl).n] = (wa[wl(r.wl).n] || 0) + Math.max(0, (2 * (r.w + r.h)) / 100 * 2.3 - cut);
+    });
+    const est = p.items.reduce((a, i) => a + num(i.price), 0),
+      spent = p.exps.reduce((a, e) => a + num(e.amount), 0);
+    const H = `<div class="shbar"><button type="button" class="sec" data-shx>닫기</button><h2>상담 자료</h2><button type="button" class="pri" data-shp>PDF로 저장</button></div>
+<div class="paper" id="paper">
+<section class="pl"><div class="row sp"><h1>${esc(p.name)} · 인테리어 상담용 도면</h1><span class="small">단위 cm · 면적 ㎡</span></div>
+<svg viewBox="${vb2}" role="img" aria-label="${esc(p.name)} 평면도" style="width:100%;flex:1;min-height:0;max-height:620px">${planBody(p, { fs, print: true, nums: true })}</svg>
+<div class="row small" style="gap:14px"><span>■ 파란 띠: 창문</span><span>호: 문 여는 방향</span><span>● 매입등</span><span>⊠ 시스템 에어컨</span><span>숫자: 품목 번호</span></div></section>
+<aside class="pr"><div class="tb"><img src="./icon-192.png" alt=""><div style="flex:1"><p><b>하루공간</b></p><p class="small">작성 ${today().replace(/-/g, ".")}</p></div><p class="small" style="text-align:right">주소는<br>넣지 않았어요</p></div>
+<table class="t"><thead><tr><th scope="col" style="width:7%">#</th><th scope="col" style="width:25%">품목</th><th scope="col" style="width:18%">크기</th><th scope="col" style="width:20%">색·자재</th><th scope="col" style="width:13%">위치</th><th scope="col" style="width:17%">가격</th></tr></thead><tbody>${rows.join("") || '<tr><th scope="row">·</th><td>배치한 가구 없음</td><td></td><td></td><td></td><td></td></tr>'}</tbody></table>
+<table class="t"><thead><tr><th scope="col" style="width:40%">마감재</th><th scope="col" style="width:30%">종류</th><th scope="col" style="width:30%">수량(참고)</th></tr></thead><tbody>${Object.entries(fa).map(([n, a]) => `<tr><td>바닥</td><td>${esc(n)}</td><td class="n">약 ${f1(a * 1.05)}㎡</td></tr>`).join("")}${Object.entries(wa).map(([n, a]) => `<tr><td>벽지</td><td>${esc(n)}</td><td class="n">약 ${f1(a)}㎡</td></tr>`).join("")}</tbody></table>
+<div class="kp"><div><p>전용 면적</p><b>${f1(area(p))}㎡ · ${f1(area(p) / 3.3058)}평</b></div><div><p>${est ? "가구 예상 금액" : "쓴 돈"}</p><b>${won(est || spent)}</b></div></div>
+<p class="small">면적과 수량은 그린 도면으로 계산한 참고값이에요(바닥 손실 5%, 천장고 2.3m 기준). 정확한 수량은 실측으로 확인하세요.</p>
+<div class="memo"><b style="font-size:13px">상담 메모</b><i></i><i></i><i></i></div></aside></div>`;
+    $("sheet").innerHTML = H;
+    $("sheet").hidden = false;
+    fitPaper();
+  }
+  function fitPaper() {
+    const pp = $("paper");
+    if (!pp) return;
+    const k = Math.min(1, (innerWidth - 16) / 1123);
+    pp.style.transform = k < 1 ? `scale(${k})` : "";
+    pp.style.marginLeft = k < 1 ? "8px" : "";
+    pp.style.marginBottom = k < 1 ? -794 * (1 - k) + 16 + "px" : "";
+  }
+  addEventListener("resize", () => {
+    fitPaper();
+    if (!$("sheet").hidden) return;
+  });
+  $("sheet").addEventListener("click", (e) => {
+    if (e.target.closest("[data-shx]")) {
+      $("sheet").hidden = true;
+      $("sheet").innerHTML = "";
+    } else if (e.target.closest("[data-shp]")) {
+      toast("인쇄 화면에서 ‘PDF로 저장’을 고르세요.");
+      setTimeout(() => print(), 300);
+    }
+  });
+
+  /* ---------- 알림 ---------- */
+  let tt;
+  function toast(m, act, fn) {
+    const t = $("toast");
+    t.innerHTML = esc(m) + (act ? `<button type="button">${esc(act)}</button>` : "");
+    if (act) t.querySelector("button").onclick = () => {
+      t.classList.remove("on");
+      fn();
+    };
+    t.classList.add("on");
+    clearTimeout(tt);
+    tt = setTimeout(() => t.classList.remove("on"), act ? 5000 : 2600);
+  }
+
+  /* ---------- 기타 버튼 ---------- */
+  $("bUndo").onclick = () => swap(undo, redo);
+  $("bRedo").onclick = () => swap(redo, undo);
+  $("bZi").onclick = () => zoomAt(1.3, vb.x + vb.w / 2, vb.y + vb.h / 2);
+  $("bZo").onclick = () => zoomAt(1 / 1.3, vb.x + vb.w / 2, vb.y + vb.h / 2);
+  $("bFit").onclick = fit;
+  let lastW = 0;
+  new ResizeObserver(() => {
+    const r = cv.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return;
+    if (lastW < 10) fit();
+    else {
+      const cx = vb.x + vb.w / 2,
+        cy = vb.y + vb.h / 2,
+        h = vb.w * (r.height / r.width);
+      vb = { x: cx - vb.w / 2, y: cy - h / 2, w: vb.w, h };
+      draw();
+    }
+    lastW = r.width;
+  }).observe(cv);
+  addEventListener("keydown", (e) => {
+    if ($("dlg").open || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if ((e.key === "Delete" || e.key === "Backspace") && sel) $("sDel").click();
+    if (e.key === "Escape") {
+      sel = null;
+      if (mode) endMode();
+      draw();
+    }
+  });
+
+  /* ---------- 시작 ---------- */
+  load();
+  const first = !D.projects.length;
+  if (first) {
+    const p = { ...blankP("예시 평면도"), ...TPL.two.make() };
+    D.projects.push(p);
+    D.current = p.id;
+    sample = p.id;
+  }
+  if (!D.projects.some((p) => p.id === D.current)) D.current = D.projects[0].id;
+  persist();
+  setTab("furn");
+  openP();
+  if (first) setTimeout(() => newDlg(true), 300);
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname)))
+    addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {}));
+})();
