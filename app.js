@@ -318,6 +318,10 @@
     [
       ...plansOf(d).map((p) => [p.time || "", planH(p)]),
       ...gOf(d).map((e) => [e.lab(d).replace("종일", "").replace("~", ""), gH(e, d)]),
+      ...(() => {
+        const h = hsData();
+        return h ? h.ev.filter((e) => e.date === d).map((e) => [e.time || "", hsH(e, h)]) : [];
+      })(),
     ]
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map((x) => x[1])
@@ -732,6 +736,7 @@
     rQuote();
     zAll();
     zpAll();
+    rZhs();
     if ($("fxd") && $("fxd").open) rFx();
     if ($("nmt")) $("nmt").hidden = TH() !== "baby";
     const d = pd(today),
@@ -837,7 +842,7 @@
           q = dayMood(k),
           t = of(k).find((r) => okImg(r.thumb)),
           w = (d.getDay() + i) % 7;
-        return `<button data-day="${k}" aria-pressed="${k === sel}" aria-label="${nice(k)}" class="${t ? "p" : q != null ? "f" : w === 0 || isOff(k) ? "sun" : w === 6 ? "sat" : ""}" style="${t ? `background-image:url(${t.thumb});` : q != null ? "background-color:" + MOOD[q][1] : of(k).length ? "background-color:var(--line)" : ""}">${i + 1}${plansOf(k).length || gOf(k).length ? "<em></em>" : ""}${spendOf(k).length ? '<i class="spentMark"></i>' : ""}</button>`;
+        return `<button data-day="${k}" aria-pressed="${k === sel}" aria-label="${nice(k)}" class="${t ? "p" : q != null ? "f" : w === 0 || isOff(k) ? "sun" : w === 6 ? "sat" : ""}" style="${t ? `background-image:url(${t.thumb});` : q != null ? "background-color:" + MOOD[q][1] : of(k).length ? "background-color:var(--line)" : ""}">${i + 1}${plansOf(k).length || gOf(k).length || hsEv(k).length ? "<em></em>" : ""}${spendOf(k).length ? '<i class="spentMark"></i>' : ""}</button>`;
       }).join("");
     if (fkind !== "전체" && !kinds().includes(fkind)) fkind = "전체";
     press("fil", ["전체", ...kinds()], fkind, "fil");
@@ -4098,6 +4103,7 @@
     ["goal", "올해 다짐"],
     ["umb", "우산"],
     ["dd", "디데이"],
+    ["zhs", "우리 집 꾸미기"],
     ["menu", "메뉴 추천"],
     ["alm", "알람·모닝콜"],
     ["tm", "공부·타이머"],
@@ -4171,6 +4177,7 @@
       "luck",
       "umb",
       "dd",
+      "zhs",
       "goal",
       "menu",
       "past",
@@ -4221,6 +4228,7 @@
       luck: "운세",
       umb: "우산",
       dd: "디데이",
+      zhs: "우리 집 꾸미기",
       plans: "오늘 일정",
       comp: "오늘 한 줄",
       menu: "메뉴 추천",
@@ -5612,19 +5620,18 @@
 
   /* ===== 대회 달력 (1년에 한 번 고쳐 쓰는 목록) ===== */
   const ZEV = [
+    ["afc27", "fb", "2027-01-07", "2027-02-05", "AFC 아시안컵", "사우디아라비아"],
     ["uel27", "fb", "2027-05-26", "2027-05-26", "유로파리그 결승", "프랑크푸르트"],
     ["ucl27", "fb", "2027-06-05", "2027-06-05", "챔피언스리그 결승", "마드리드"],
-    ["wwc27", "fb", "2027-06-24", "2027-07-25", "FIFA 여자 월드컵", "브라질"],
-    ["afc27r", "fb", "2027-12-23", "2028-01-21", "AFC 아시안컵", "사우디아라비아", "2028년 1월 결승 (연기됨)"],
     ["euro28", "fb", "2028-06-09", "2028-07-09", "유로 2028", "영국·아일랜드"],
     ["copa28", "fb", "2028-06-09", "2028-07-09", "코파 아메리카", "미국"],
     ["oly28f", "fb", "2028-07-12", "2028-07-30", "LA 올림픽 축구", "미국"],
     ["wc30", "fb", "", "", "FIFA 월드컵", "스페인·포르투갈·모로코", "2030년 6~7월"],
-    ["ag30f", "fb", "", "", "아시안게임", "도하", "2030년 예정 (2031년 연기 논의 중)"],
+    ["ag30f", "fb", "", "", "아시안게임", "도하", "2030년 (일정 발표 예정)"],
     ["p12_27", "bb", "2027-11-08", "2027-11-21", "WBSC 프리미어12", "타이베이·도쿄"],
     ["oly28b", "bb", "2028-07-13", "2028-07-19", "LA 올림픽 야구", "다저 스타디움"],
     ["wbc30", "bb", "", "", "월드베이스볼클래식(WBC)", "", "2030년 3월 (예정)"],
-    ["ag30b", "bb", "", "", "아시안게임", "도하", "2030년 예정 (야구 종목·일정 미정, 2031년 연기 논의 중)"],
+    ["ag30b", "bb", "", "", "아시안게임", "도하", "2030년 (종목·일정 발표 예정)"],
     ["ao27", "tn", "2027-01-17", "2027-01-31", "호주오픈", "멜버른"],
     ["rg27", "tn", "2027-05-23", "2027-06-06", "롤랑가로스(프랑스오픈)", "파리"],
     ["wb27", "tn", "2027-06-28", "2027-07-11", "윔블던", "런던"],
@@ -5635,7 +5642,7 @@
     ["usw27", "gf", "2027-06-03", "2027-06-06", "US여자오픈", "인버네스 클럽", "", "여"],
     ["uso27g", "gf", "2027-06-17", "2027-06-20", "US오픈", "페블비치", "", "남"],
     ["kpmg27", "gf", "2027-06-24", "2027-06-27", "KPMG 여자 PGA 챔피언십", "콩그레셔널", "", "여"],
-    ["evi27", "gf", "2027-07-08", "2027-07-11", "에비앙 챔피언십", "에비앙", "", "여"],
+    ["evi27", "gf", "2027-07-08", "2027-07-11", "에비앙 챔피언십", "에비앙", "날짜 예정", "여"],
     ["opn27", "gf", "2027-07-15", "2027-07-18", "디 오픈", "세인트앤드루스", "", "남"],
     ["aig27", "gf", "2027-07-29", "2027-08-01", "AIG 여자오픈", "로열 세인트조지스", "", "여"],
   ].map(([k, sp, s, e, n, p, tbd, g]) => ({ k, sp, s, e, n, p, tbd: tbd || "", g: g || "" }));
@@ -8167,6 +8174,97 @@ const zqqF=(p,x)=>form(x?"수질 기록 고치기":"수질 기록",[{k:"date",l:
 /* 사진: 프로필 · 맨 위 제목 · 흐린 배경 */
 let zpPh=null;
 function zpDeco(){const R=document.documentElement,k=zpTK(),p=k?zpCur(k):null,on=!!(zpOk(p)&&p.bg!==false);R.classList.toggle("zpbg",on);R.classList.toggle("zphd",on);if(on){const u='url("'+p.ph+'")';if(R.style.getPropertyValue("--zpph")!==u)R.style.setProperty("--zpph",u)}else R.style.removeProperty("--zpph")}
+/* ===== 하루공간 연계: 같은 사이트의 하루공간(/space/)이 남긴 요약을 읽기만 한다 ===== */
+const HSK = "haruSpace:v1";
+let hsRaw = null;
+function hsData() {
+  let s = null;
+  try { s = localStorage.getItem(HSK); } catch (_) { return null; }
+  hsRaw = s;
+  if (!s) return null;
+  let o;
+  try { o = JSON.parse(s); } catch (_) { return null; }
+  if (!o || typeof o !== "object" || o.v !== 1) return null;
+  const A = (x) => (Array.isArray(x) ? x.slice(0, 200) : []),
+    Sx = (x, n) => (typeof x === "string" ? x.slice(0, n || 80) : ""),
+    N = (x) => (typeof x === "number" && isFinite(x) ? x : 0),
+    D = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : "");
+  const projects = A(o.projects).filter((p) => p && typeof p === "object").map((p) => ({
+    id: Sx(p.id, 40), name: Sx(p.name, 30) || "우리 집", area: N(p.areaM2), placed: N(p.placed), total: N(p.total),
+    budget: N(p.budget), spent: N(p.spent), move: D(p.moveDate),
+    plan: p.plan && typeof p.plan === "object" ? { w: N(p.plan.w), h: N(p.plan.h), rooms: A(p.plan.rooms).slice(0, 30), items: A(p.plan.items).slice(0, 80) } : null,
+  })).filter((p) => p.id);
+  if (!projects.length) return null;
+  const cur = projects.find((p) => p.id === o.current) || projects[0];
+  const ev = A(o.events).map((e) => e && { id: Sx(e.id, 40), date: D(e.date), time: /^\d{2}:\d{2}$/.test(e.time) ? e.time : "", title: Sx(e.title, 40), pid: Sx(e.projectId, 40) }).filter((e) => e && e.id && e.date && e.title);
+  const ex = A(o.expenses).map((e) => e && { id: Sx(e.id, 40), date: D(e.date), amt: Math.round(N(e.amount)), title: Sx(e.title, 40), pid: Sx(e.projectId, 40) }).filter((e) => e && e.id && e.date && e.amt > 0);
+  const lg = A(o.logs).map((e) => e && { id: Sx(e.id, 40), date: D(e.date), note: Sx(e.note, 120), pid: Sx(e.projectId, 40) }).filter((e) => e && e.id && e.date && e.note);
+  const pn = (id) => (projects.find((p) => p.id === id) || cur).name;
+  return { projects, cur, ev, ex, lg, pn };
+}
+const hsEv = (d) => { const h = hsData(); return h ? h.ev.filter((e) => e.date === d) : []; };
+const hsH = (e, h) =>
+  `<div class="plan"><i class="dot s"></i><b>${esc(e.time || "하루")}</b><span>${esc(e.title)}<small>하루공간, ${esc(h.pn(e.pid))}</small></span><a href="./space/">열기</a></div>`;
+function hsPlan(p) {
+  const pl = p.plan, W = 132, H = 92;
+  if (!pl || !pl.w || !pl.h || !pl.rooms.length)
+    return `<svg class="hsmap" viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect width="${W}" height="${H}" rx="10" fill="var(--hsbg)"/><path d="M34 30h64v36H34zM34 48h30M64 30v36" fill="none" stroke="var(--hs)" stroke-width="4" stroke-linejoin="round"/></svg>`;
+  const k = Math.min((W - 12) / pl.w, (H - 12) / pl.h), ox = (W - pl.w * k) / 2, oy = (H - pl.h * k) / 2,
+    r = (o, f, s) => { const x = ox + (+o.x || 0) * k, y = oy + (+o.y || 0) * k, w = Math.max(1, (+o.w || 0) * k), h = Math.max(1, (+o.h || 0) * k); return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${f}" stroke="${s}" stroke-width="1.2"/>`; };
+  return `<svg class="hsmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(p.name)} 평면도 미리보기"><rect width="${W}" height="${H}" rx="10" fill="var(--hsbg)"/>${pl.rooms.map((o) => r(o, "#f6f1e9", "#3a332d")).join("")}${pl.items.map((o) => r(o, "#d9c3a5", "#a78c6b")).join("")}</svg>`;
+}
+const hsMan = (n) => (n >= 10000 ? (Math.round(n / 1000) / 10).toLocaleString("ko-KR") + "만원" : won(n));
+function rZhs() {
+  const el = $("zhs");
+  if (!el) return;
+  const h = hsData();
+  if (!h) { el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  const p = h.cur, n = h.projects.length;
+  const dd = p.move ? Math.round((pd(p.move) - pd(today)) / 864e5) : null;
+  const chip = dd == null || dd < 0 ? "" : `<span class="hschip">${dd === 0 ? "오늘 이사" : "이사 D-" + dd}</span>`;
+  const pct = p.budget > 0 ? Math.min(100, Math.round((p.spent / p.budget) * 100)) : 0;
+  const up = h.ev.filter((e) => e.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 3);
+  const m = today.slice(0, 7), mx = h.ex.filter((e) => e.date.slice(0, 7) === m).sort((a, b) => b.date.localeCompare(a.date));
+  const tl = h.lg.filter((e) => e.date === today).slice(-1)[0];
+  const md = (d) => { const x = pd(d); return x.getMonth() + 1 + "/" + x.getDate(); };
+  el.innerHTML =
+    `<div class="row sp"><h2>우리 집 꾸미기</h2>${chip}</div>` +
+    `<div class="hstop">${hsPlan(p)}<div class="col hsinfo"><p><b>${esc(p.name)}</b>${p.area ? ` <span class="sub">${esc(String(Math.round(p.area * 10) / 10))}㎡</span>` : ""}${n > 1 ? ` <span class="sub">외 ${n - 1}곳</span>` : ""}</p>` +
+    (p.total ? `<p class="sub">배치 ${p.placed} / ${p.total}</p>` : "") +
+    (p.budget ? `<p class="sub">예산 ${hsMan(p.spent)} / ${hsMan(p.budget)}</p><div class="hsbar" role="img" aria-label="예산 ${pct}% 사용"><i style="width:${pct}%"></i></div>` : "") +
+    `</div></div>` +
+    (up.length ? `<div class="hsl"><p class="hst">다가오는 일정</p>${up.map((e) => `<p><b>${md(e.date)}</b> ${esc(e.title)}${e.time ? ` <span class="sub">${e.time}</span>` : ""}</p>`).join("")}</div>` : "") +
+    (mx.length ? `<div class="hsl"><p class="hst">이달 인테리어 지출 <span class="sub">${won(mx.reduce((a, x) => a + x.amt, 0))}</span></p>${mx.slice(0, 3).map((e) => { const done = S.spend.some((x) => x.id === "hs_" + e.id); return `<div class="row sp"><span>${md(e.date)} ${esc(e.title)} <b>${won(e.amt)}</b></span>${done ? '<span class="sub">쓴 돈에 있음</span>' : `<button type="button" class="txt" data-hsimp="${esc(e.id)}">쓴 돈에 넣기</button>`}</div>`; }).join("")}</div>` : "") +
+    (tl ? `<div class="hsl"><p class="hst">오늘 하루공간 기록</p><div class="row sp"><span>${esc(tl.note)}</span><button type="button" class="txt" data-hslog="${esc(tl.id)}">오늘 한 줄로</button></div></div>` : "") +
+    `<a class="hsgo" href="./space/">하루공간 열기</a>`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-hsimp],[data-hslog]");
+  if (!b) return;
+  const h = hsData();
+  if (!h) return;
+  if (b.dataset.hsimp) {
+    const x = h.ex.find((q) => q.id === b.dataset.hsimp);
+    if (!x || S.spend.some((q) => q.id === "hs_" + x.id)) return;
+    if (await put("spend", "hs_" + x.id, { date: x.date, at: Date.now(), amt: x.amt, memo: ("하루공간 · " + x.title).slice(0, 40) })) toast("쓴 돈에 넣었습니다.");
+  } else {
+    const x = h.lg.find((q) => q.id === b.dataset.hslog), t = $("text");
+    if (!x || !t) return;
+    t.value = x.note;
+    t.dispatchEvent(new Event("input", { bubbles: true }));
+    t.scrollIntoView({ block: "center" });
+    t.focus();
+  }
+});
+addEventListener("storage", (e) => { if (e.key === HSK && typeof rToday === "function") rToday(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  let s = null;
+  try { s = localStorage.getItem(HSK); } catch (_) {}
+  if (s !== hsRaw && typeof rToday === "function") rToday();
+});
+
 function zpAll(){rZrt();rZrw();zrxLoad();rZrx();rZpt();rZph();zpwLoad();rZpw();rZpg();rZpm();rZpl();rZqt();rZqw();rZqq();zpDeco()}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,sp=s=>String(s).split("|");
  if(d.zpa)zpF(d.zpa);

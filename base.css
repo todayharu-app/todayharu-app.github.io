@@ -2677,3 +2677,21 @@ dialog label {
   background: #fff;
   border: 2px solid var(--btn);
 }
+
+/* 하루공간 연계 카드 */
+:root{--hs:#9a6738;--hsbg:#f5ede3}
+[data-theme="dark"]{--hs:#d1a272;--hsbg:#2b241e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hs:#d1a272;--hsbg:#2b241e}}
+#zhs .hschip{background:var(--hsbg);color:var(--hs);font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+#zhs .hstop{display:flex;gap:12px;align-items:center}
+#zhs .hsmap{width:132px;height:92px;flex-shrink:0;border-radius:10px}
+#zhs .hsinfo{gap:4px;min-width:0;flex:1}
+#zhs .hsinfo p{margin:0}
+#zhs .hsbar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+#zhs .hsbar i{display:block;height:100%;background:var(--hs)}
+#zhs .hsl{border-top:1.5px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
+#zhs .hsl p{margin:0}
+#zhs .hst{font-weight:700}
+#zhs .hsgo{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--hs);color:#fff;font-weight:700;text-decoration:none}
+[data-theme="dark"] #zhs .hsgo{color:#1b1511}
+.plan .dot.s{background:var(--hs)}
