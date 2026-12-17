@@ -45,7 +45,7 @@
 
 <section class="selbar" id="selbar" hidden aria-live="polite">
 <div class="seli"><b id="selName"></b><span id="selSize"></span></div>
-<div class="sela">
+<div class="sela"><button type="button" class="ib" id="lock33" aria-label="잠그기" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg></button>
 <button type="button" class="ib" id="sRot" aria-label="90도 돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
 <button type="button" class="ib" id="sEdit" aria-label="크기와 정보 고치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button>
 <button type="button" class="ib" id="sDup" aria-label="복제"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
@@ -53,13 +53,13 @@
 </div>
 </section>
 
-<section class="panel31" aria-label="편집 도구"><button type="button" id="panelToggle" class="panelToggle" aria-controls="tray" aria-expanded="true"><span>편집 도구</span><span id="panelLabel">접기 ▾</span></button>
+<div class="inspect33"><button type="button" class="sec" id="measure33" aria-pressed="true">거리</button><button type="button" class="sec" id="check33" aria-pressed="true">충돌</button><span id="warn33" role="status"></span></div><section class="panel31" aria-label="편집 도구"><button type="button" id="panelToggle" class="panelToggle" aria-controls="tray" aria-expanded="true"><span>편집 도구</span><span id="panelLabel">접기 ▾</span></button>
 <nav class="tools" role="tablist" aria-label="배치 도구">
 <button type="button" role="tab" data-tab="room" aria-selected="false">방</button>
 <button type="button" role="tab" data-tab="open" aria-selected="false">문·창</button>
 <button type="button" role="tab" data-tab="furn" aria-selected="true">가구</button>
 <button type="button" role="tab" data-tab="mat" aria-selected="false">바닥·벽</button>
-<button type="button" role="tab" data-tab="light" aria-selected="false">조명·에어컨</button>
+<button type="button" role="tab" data-tab="light" aria-selected="false">조명·전기</button>
 </nav>
 <section class="tray" id="tray" role="tabpanel"></section></section></div>
 </div>

@@ -131,3 +131,10 @@ label.f textarea{height:auto;min-height:80px;padding:10px 12px;resize:vertical}
 
 /* V0.3.2 — 도구를 접으면 도면 칸을 화면 아래까지 늘림, 예시 안내 버튼 */
 .panelClosed .stage{height:max(260px,calc(100dvh - 190px))}.homeSub{width:100%;margin-top:8px;font-size:14px}
+
+/* V0.3.3 */
+.inspect33{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 10px}.inspect33 .sec{min-height:36px;padding:0 10px;font-size:13px}.inspect33 [aria-pressed=true],#lock33[aria-pressed=true]{background:var(--oakbg);border-color:var(--oak);color:var(--oak2)}#warn33{font-size:12px;color:var(--sub)}.sela{flex-wrap:wrap;justify-content:flex-end}.selbar{flex-wrap:wrap}.seli{min-width:100px}
+
+/* V0.3.4 */
+#lock33[aria-pressed=true]{background:var(--oak);color:#fff;border:0}#warn33.bad33{color:var(--danger);font-weight:700}
+.selbar{flex-wrap:nowrap}.seli{min-width:0}.sela{flex-wrap:nowrap;flex-shrink:0}

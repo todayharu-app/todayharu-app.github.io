@@ -61,6 +61,8 @@
     { k: "plant", n: "화분", w: 45, d: 45, cat: "기타" },
   ];
   const LIGHTS = [
+    { k: "socket", n: "콘센트", w: 12, d: 8 },
+    { k: "switch", n: "스위치", w: 8, d: 12 },
     { k: "down", n: "매입등", w: 16, d: 16 },
     { k: "pend", n: "펜던트 조명", w: 40, d: 40 },
     { k: "ac4", n: "시스템 에어컨", w: 90, d: 90 },
@@ -378,6 +380,10 @@
         }
         return s;
       }
+      case "socket":
+        return r(0,0,w,h,"#fff","#2f6fb5",1)+`<circle cx="${w*.32}" cy="${h/2}" r="${Math.min(w,h)*.13}" fill="#2f6fb5"/><circle cx="${w*.68}" cy="${h/2}" r="${Math.min(w,h)*.13}" fill="#2f6fb5"/>`;
+      case "switch":
+        return r(0,0,w,h,"#fff","#7a4fb0",1)+`<path d="M${w*.25} ${h*.75}L${w*.75} ${h*.25}" stroke="#7a4fb0" stroke-width="1.5"/>`;
       case "down":
         return `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2}" fill="#f5c451" stroke="#8a5a00" stroke-width="1.5"/>`;
       case "pend":
@@ -476,6 +482,54 @@
     sel = null;
     return null;
   }
+  // V0.3.3: axis-aligned footprints (editor supports quarter turns).
+  const overlap33 = (a,b) => Math.min(a.x+a.w,b.x+b.w)>Math.max(a.x,b.x) && Math.min(a.y+a.h,b.y+b.h)>Math.max(a.y,b.y);
+  function doorHit33(o,b) {
+    if(o.t!=="door") return false;
+    const d=o.fl?-1:1;
+    const u=o.o==="h"?[b.x-o.x,b.x+b.w-o.x]:[b.y-o.y,b.y+b.h-o.y];
+    const v=o.o==="h"?[d*(b.y-o.y),d*(b.y+b.h-o.y)]:[d*(b.x-o.x),d*(b.x+b.w-o.x)];
+    if(Math.max(...u)<=0||Math.max(...v)<=0) return false;
+    return Math.hypot(Math.max(0,Math.min(...u)),Math.max(0,Math.min(...v)))<o.len;
+  }
+  function gap33(a,b){
+    const axis=(x,w,y,h)=>x+w<y?[x+w,y]:y+h<x?[x,y+h]:[Math.max(x,y),Math.max(x,y)];
+    const [x,X]=axis(a.x,a.w,b.x,b.w),[y,Y]=axis(a.y,a.h,b.y,b.h);
+    return {x,y,X,Y,d:Math.hypot(X-x,Y-y)};
+  }
+  let checks33=true, measure33=true;
+  function inspect33(p,sb,fs){
+    let out="", pairs=0, doors=0, outside=0; const bad=new Set();
+    const items=p.items.filter(i=>i.k!=="rug");
+    if(checks33){
+      const SEAT=["dchair","chair"], TABLE=["desk","dine4","dine6","island","ctable"];
+      const okPair=(a,b)=>(SEAT.includes(a.k)&&TABLE.includes(b.k))||(SEAT.includes(b.k)&&TABLE.includes(a.k));
+      items.forEach((i,n)=>{const b=ibox(i);
+        items.slice(n+1).forEach(j=>{if(!okPair(i,j)&&overlap33(b,ibox(j))){pairs++;bad.add(i);bad.add(j);}});
+        if(p.ops.some(o=>doorHit33(o,b))){doors++;bad.add(i);}
+        if(p.rooms.length&&!p.rooms.some(r=>b.x>=r.x&&b.y>=r.y&&b.x+b.w<=r.x+r.w&&b.y+b.h<=r.y+r.h)){outside++;bad.add(i);}
+      });
+      bad.forEach(i=>{const b=ibox(i);out+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="#b42318" stroke-width="${fs*.16}" pointer-events="none"/>`;});
+    }
+    const parts=[pairs?`겹침 ${pairs}쌍`:"",doors?`문 앞 가구 ${doors}개`:"",outside?`방 밖 가구 ${outside}개`:""].filter(Boolean);
+    $("warn33").textContent=checks33?(parts.length?parts.join(" · "):"문제 없음"):"충돌 경고 꺼짐";
+    $("warn33").classList.toggle("bad33",checks33&&parts.length>0);
+    if(measure33&&sb&&sb.k==="item"){
+      const a=ibox(sb.o), gs=items.filter(i=>i!==sb.o).map(i=>gap33(a,ibox(i))).sort((a,b)=>a.d-b.d);
+      // 벽은 방 테두리 가운데에 10cm 두께로 그려지므로, 실제 빈 공간은 벽 안쪽 면(5cm 안)까지로 잰다
+      const WH=5, MIN=1;
+      const line=(x,y,X,Y,d,vert)=>d<MIN?"":`<g pointer-events="none"><path d="M${x} ${y}L${X} ${Y}" stroke="#176a9b" stroke-width="${fs*.1}" stroke-dasharray="${fs*.3} ${fs*.18}"/><text x="${(x+X)/2+(vert?fs*.35:0)}" y="${(y+Y)/2-(vert?-fs*.2:fs*.25)}" font-size="${fs*.58}" text-anchor="${vert?"start":"middle"}" fill="#176a9b" stroke="white" stroke-width="${fs*.16}" paint-order="stroke">${Math.round(d)}cm</text></g>`;
+      const r=p.rooms.find(r=>a.x>=r.x&&a.y>=r.y&&a.x+a.w<=r.x+r.w&&a.y+a.h<=r.y+r.h);
+      if(r){const x=a.x+a.w/2,y=a.y+a.h/2,L=r.x+WH,T=r.y+WH,Rt=r.x+r.w-WH,Bt=r.y+r.h-WH;
+        out+=line(L,y,a.x,y,a.x-L)+line(a.x+a.w,y,Rt,y,Rt-a.x-a.w)+line(x,T,x,a.y,a.y-T,1)+line(x,a.y+a.h,x,Bt,Bt-a.y-a.h,1);}
+      const g=gs.find(q=>q.d>=MIN);
+      if(g&&(!r||g.d<Math.min(a.x-r.x,r.x+r.w-a.x-a.w,a.y-r.y,r.y+r.h-a.y-a.h)))out+=line(g.x,g.y,g.X,g.Y,g.d,Math.abs(g.X-g.x)<Math.abs(g.Y-g.y));
+    }
+    return out;
+  }
+  $("check33").onclick=()=>{checks33=!checks33;$("check33").setAttribute("aria-pressed",checks33);draw();};
+  $("measure33").onclick=()=>{measure33=!measure33;$("measure33").setAttribute("aria-pressed",measure33);draw();};
+  $("lock33").onclick=()=>{const sb=selBox(P());if(sb&&sb.k==="item")commit(()=>sb.o.locked=!sb.o.locked);};
   function draw() {
     const p = P();
     if (!p) return;
@@ -491,6 +545,7 @@
       const [a, b2] = temp.pts;
       s += `<g fill="#fff" stroke="#2f6fb5" stroke-width="${fs * 0.18}">${b2 ? `<path d="M${a.x} ${a.y}L${b2.x} ${b2.y}" fill="none"/>` : ""}<circle cx="${a.x}" cy="${a.y}" r="${fs * 0.45}"/>${b2 ? `<circle cx="${b2.x}" cy="${b2.y}" r="${fs * 0.45}"/>` : ""}</g>`;
     }
+    s += inspect33(p,sb,fs);
     cv.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
     cv.innerHTML = s;
     $("pName").textContent = p.name;
@@ -517,6 +572,13 @@
     $("sRot").hidden = sb.k === "room";
     $("sRot").setAttribute("aria-label", sb.k === "op" ? "문 여는 방향 바꾸기" : "90도 돌리기");
     $("sDup").hidden = sb.k === "op";
+    const locked=sb.k==="item"&&!!o.locked;
+    $("lock33").hidden=sb.k!=="item";
+    $("lock33").setAttribute("aria-label",locked?"잠금 풀기":"잠그기");
+    $("lock33").querySelector("path").setAttribute("d",locked?"M8 11V7a4 4 0 0 1 8 0v4":"M8 11V7a4 4 0 0 1 7.5-2");
+    $("lock33").setAttribute("aria-pressed",locked);
+    ["sRot","sEdit","sDel"].forEach(k=>$(k).disabled=locked);
+    if(locked)$("selName").textContent+=" · 잠김";
   }
   function fit() {
     const p = P(),
@@ -574,7 +636,7 @@
     const g = e.target.closest("[data-id]"),
       id = g && g.dataset.id,
       k = g && g.dataset.k;
-    const movable = id && id === sel && (k !== "room" || tab === "room");
+    const movable = id && id === sel && (k !== "room" || tab === "room") && !(k === "item" && p.items.find(x=>x.id===id)?.locked);
     if (movable) {
       const o = k === "room" ? p.rooms.find((x) => x.id === id) : k === "item" ? p.items.find((x) => x.id === id) : k === "lt" ? p.lts.find((x) => x.id === id) : p.ops.find((x) => x.id === id);
       drag = { t: "move", id, k, c0: c, o0: { x: o.x, y: o.y }, moved: false, before: JSON.stringify(p) };
@@ -737,7 +799,7 @@
       const L = FURN.filter((f) => cat === "전체" || f.cat === cat);
       t.innerHTML = `<div class="cats">${cats.map((c) => `<button type="button" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join("")}</div><div class="grid">${L.map((f) => `<button type="button" class="it" data-add="${f.k}">${miniSvg(f.k, f.w, f.d)}<b>${f.n}</b><span>${f.w}×${f.d}</span></button>`).join("")}</div><p class="note">눌러서 놓은 다음, 한 번 더 눌러 끌어 옮기세요. 크기는 연필 버튼으로 바꿀 수 있어요.</p>`;
     } else if (tab === "light") {
-      t.innerHTML = `<div class="grid">${LIGHTS.map((f) => `<button type="button" class="it" data-addl="${f.k}">${miniSvg(f.k, Math.max(f.w, 30), Math.max(f.d, 30))}<b>${f.n}</b><span>${f.k === "down" ? "천장 매입" : f.w + "×" + f.d}</span></button>`).join("")}</div><p class="note">천장 설비는 상담 자료의 품목표에 개수로 정리돼요.</p>`;
+      t.innerHTML = `<div class="grid">${LIGHTS.map((f) => `<button type="button" class="it" data-addl="${f.k}">${miniSvg(f.k, Math.max(f.w, 30), Math.max(f.d, 30))}<b>${f.n}</b><span>${f.k === "down" ? "천장 매입" : f.w + "×" + f.d}</span></button>`).join("")}</div><p class="note">조명·에어컨·콘센트·스위치는 상담 자료에 개수로 정리돼요. 전기 설비는 위치 참고용이에요.</p>`;
     } else if (tab === "open") {
       t.innerHTML = `<div class="grid">${OPS.map((f, i) => `<button type="button" class="it" data-addo="${i}"><svg viewBox="0 0 64 44" aria-hidden="true">${f.t === "door" ? '<path d="M14 36H50" stroke="#2e2a27" stroke-width="5"/><path d="M18 36V10" stroke="#3a332d" stroke-width="2.5"/><path d="M44 36A26 26 0 0 0 18 10" fill="none" stroke="#8a8279" stroke-width="1.5"/>' : `<path d="M${f.len > 200 ? 6 : 14} 22H${f.len > 200 ? 58 : 50}" stroke="#2e2a27" stroke-width="9"/><rect x="${f.len > 200 ? 8 : 16}" y="19" width="${f.len > 200 ? 48 : 32}" height="6" fill="#d5e8f6" stroke="#2f6fb5"/>`}</svg><b>${f.n}</b><span>${f.len} cm</span></button>`).join("")}</div><p class="note">놓은 뒤 벽 근처로 끌어다 놓으면 벽에 딱 붙어요. 문을 고르고 ↻ 버튼을 누르면 여는 방향이 바뀌어요.</p>`;
     } else if (tab === "room") {
@@ -843,6 +905,7 @@
 
   /* ---------- 선택한 것 다루기 ---------- */
   $("sRot").onclick = () => {
+    if($("sRot").disabled)return;
     const p = P(),
       sb = selBox(p);
     if (!sb) return;
@@ -858,12 +921,14 @@
     const id = uid();
     commit((p) => {
       const c = { ...JSON.parse(JSON.stringify(sb.o)), id, x: sb.o.x + 30, y: sb.o.y + 30 };
+      delete c.locked;
       (sb.k === "room" ? p.rooms : sb.k === "lt" ? p.lts : p.items).push(c);
     });
     sel = id;
     draw();
   };
   $("sDel").onclick = () => {
+    if($("sDel").disabled)return;
     const p = P(),
       sb = selBox(p);
     if (!sb) return;
@@ -875,6 +940,7 @@
     toast("지웠어요.", "되돌리기", () => swap(undo, redo));
   };
   $("sEdit").onclick = () => {
+    if($("sEdit").disabled)return;
     const p = P(),
       sb = selBox(p);
     if (!sb) return;
@@ -1346,8 +1412,14 @@
       return `<tr><th scope="row">${n + 1}</th><td>${esc(i.n)}</td><td>${Math.round(i.w)}×${Math.round(i.d)}</td><td>${esc(i.memo || "")}</td><td>${esc(r ? r.n : "")}</td><td class="n">${i.price ? won(i.price) : ""}</td></tr>`;
     });
     const lc = {};
-    p.lts.forEach((l) => (lc[l.n] = (lc[l.n] || 0) + 1));
-    Object.entries(lc).forEach(([n, c]) => rows.push(`<tr><th scope="row">·</th><td>${esc(n)}</td><td>${c}개</td><td>천장</td><td>전체</td><td class="n"></td></tr>`));
+    p.lts.forEach((l) => {
+      const k = l.n + "|" + (l.k === "socket" || l.k === "switch" ? "벽" : "천장");
+      lc[k] = (lc[k] || 0) + 1;
+    });
+    Object.entries(lc).forEach(([k, c]) => {
+      const [n, where] = k.split("|");
+      rows.push(`<tr><th scope="row">·</th><td>${esc(n)}</td><td>${c}개</td><td>${where}</td><td>전체</td><td class="n"></td></tr>`);
+    });
     const fa = {};
     p.rooms.forEach((r) => (fa[fl(r.fl).n] = (fa[fl(r.fl).n] || 0) + m2(r.w, r.h)));
     const wa = {};
@@ -1365,7 +1437,7 @@
 <div class="paper" id="paper">
 <section class="pl"><div class="row sp"><h1>${esc(p.name)} · 인테리어 상담용 도면</h1><span class="small">단위 cm · 면적 ㎡</span></div>
 <svg viewBox="${vb2}" role="img" aria-label="${esc(p.name)} 평면도" style="width:100%;flex:1;min-height:0;max-height:620px">${planBody(p, { fs, print: true, nums: true })}</svg>
-<div class="row small" style="gap:14px"><span>■ 파란 띠: 창문</span><span>호: 문 여는 방향</span><span>● 매입등</span><span>⊠ 시스템 에어컨</span><span>숫자: 품목 번호</span></div></section>
+<div class="row small" style="gap:14px"><span>■ 파란 띠: 창문</span><span>호: 문 여는 방향</span><span>● 매입등</span><span>⊠ 시스템 에어컨</span>${p.lts.some((l) => l.k === "socket") ? `<span style="display:inline-flex;gap:4px;align-items:center"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true">${furnSvg("socket", 18, 12)}</svg>콘센트</span>` : ""}${p.lts.some((l) => l.k === "switch") ? `<span style="display:inline-flex;gap:4px;align-items:center"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true">${furnSvg("switch", 18, 12)}</svg>스위치</span>` : ""}<span>숫자: 품목 번호</span></div></section>
 <aside class="pr"><div class="tb"><img src="./icon-192.png" alt=""><div style="flex:1"><p><b>하루공간</b></p><p class="small">작성 ${today().replace(/-/g, ".")}</p></div><p class="small" style="text-align:right">주소는<br>넣지 않았어요</p></div>
 <table class="t"><thead><tr><th scope="col" style="width:7%">#</th><th scope="col" style="width:25%">품목</th><th scope="col" style="width:18%">크기</th><th scope="col" style="width:20%">색·자재</th><th scope="col" style="width:13%">위치</th><th scope="col" style="width:17%">가격</th></tr></thead><tbody>${rows.join("") || '<tr><th scope="row">·</th><td>배치한 가구 없음</td><td></td><td></td><td></td><td></td></tr>'}</tbody></table>
 <table class="t"><thead><tr><th scope="col" style="width:40%">마감재</th><th scope="col" style="width:30%">종류</th><th scope="col" style="width:30%">수량(참고)</th></tr></thead><tbody>${Object.entries(fa).map(([n, a]) => `<tr><td>바닥</td><td>${esc(n)}</td><td class="n">약 ${f1(a * 1.05)}㎡</td></tr>`).join("")}${Object.entries(wa).map(([n, a]) => `<tr><td>벽지</td><td>${esc(n)}</td><td class="n">약 ${f1(a)}㎡</td></tr>`).join("")}</tbody></table>
