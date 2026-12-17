@@ -1939,14 +1939,14 @@
       }
       let spaceRaw = null;
       try { spaceRaw = localStorage.getItem("haruSpace:data:v1"); const sp = spaceRaw && JSON.parse(spaceRaw); if (!sp || !Array.isArray(sp.projects) || !sp.projects.some((p) => p && !p.sample)) spaceRaw = null; } catch (_) { spaceRaw = null; }
-      if (spaceRaw && confirm("하루공간 평면도와 밑그림 사진도 함께 백업할까요?")) try {
+      if (spaceRaw && confirm("하루 공간 평면도와 밑그림 사진도 함께 백업할까요?")) try {
         const raw=spaceRaw;
         if(raw){const data=JSON.parse(raw), images={};
           const db=await new Promise((ok,no)=>{const q=indexedDB.open("haru-space",1);q.onupgradeneeded=()=>q.result.createObjectStore("img");q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
           try {for(const p of data.projects||[]){if(!p.bg)continue;const b=await new Promise((ok,no)=>{const q=db.transaction("img").objectStore("img").get(p.bg.id);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});if(!b)continue;images[p.bg.id]=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b);});}}finally{db.close();}
           backup.space43={app:"haruSpace",v:1,data,images};
         }
-      } catch (_) { delete backup.space43; toast("하루공간은 빼고 오늘 하루 기록만 백업합니다."); }
+      } catch (_) { delete backup.space43; toast("하루 공간은 빼고 오늘 하루 기록만 백업합니다."); }
       const saveBackup = async () => {
         try {
           await dl("haru-backup-" + today + ".json", JSON.stringify(backup));
@@ -2052,7 +2052,7 @@
       return;
     }
     const { rows, writes, full, small, kept } = batch;
-    if (!rows.length) return toast(batch.hasSpace ? "오늘 하루 기록이 없어요. 하루공간에서 같은 파일을 불러오세요." : "불러올 기록이 없는 파일입니다.");
+    if (!rows.length) return toast(batch.hasSpace ? "오늘 하루 기록이 없어요. 하루 공간에서 같은 파일을 불러오세요." : "불러올 기록이 없는 파일입니다.");
     form("백업 불러오기", [], {}, async () => {
       const dlg = $("dlg"),
         buttons = $("frm").querySelectorAll("button");
@@ -2090,7 +2090,7 @@
       full +
       "장을 합칩니다. 같은 항목은 백업 내용으로 바뀝니다." +
       (small ? " 사진 " + small + "장은 작은 크기로만 복원됩니다." : "") +
-      (kept ? " 확대용 사진이 빠진 기록 " + kept + "개는 이 기기의 사진을 유지합니다." : "") + (batch.hasSpace ? " 통합 파일입니다. 완료 후 하루공간 백업 메뉴에서 같은 파일을 선택하세요." : "");
+      (kept ? " 확대용 사진이 빠진 기록 " + kept + "개는 이 기기의 사진을 유지합니다." : "") + (batch.hasSpace ? " 통합 파일입니다. 완료 후 하루 공간 백업 메뉴에서 같은 파일을 선택하세요." : "");
     $("frm").querySelector("h2").after(summary);
     $("frm").querySelector(".go").textContent = "불러오기";
   };
@@ -8193,7 +8193,7 @@ const zqqF=(p,x)=>form(x?"수질 기록 고치기":"수질 기록",[{k:"date",l:
 /* 사진: 프로필 · 맨 위 제목 · 흐린 배경 */
 let zpPh=null;
 function zpDeco(){const R=document.documentElement,k=zpTK(),p=k?zpCur(k):null,on=!!(zpOk(p)&&p.bg!==false);R.classList.toggle("zpbg",on);R.classList.toggle("zphd",on);if(on){const u='url("'+p.ph+'")';if(R.style.getPropertyValue("--zpph")!==u)R.style.setProperty("--zpph",u)}else R.style.removeProperty("--zpph")}
-/* ===== 하루공간 연계: 같은 사이트의 하루공간(/space/)이 남긴 요약을 읽기만 한다 ===== */
+/* ===== 하루 공간 연계: 같은 사이트의 하루 공간(/space/)이 남긴 요약을 읽기만 한다 ===== */
 function hsDraftOrigins(){try {const x=JSON.parse(localStorage.getItem("haru:hsDraftOrigins")||"[]");return Array.isArray(x)?x:[];}catch(_){return [];}}
 const HSK = "haruSpace:v1";
 let hsRaw = null;
@@ -8224,7 +8224,7 @@ function hsData() {
 }
 const hsEv = (d) => { const h = hsData(); return h ? h.ev.filter((e) => e.date === d) : []; };
 const hsH = (e, h) =>
-  `<div class="plan"><i class="dot s"></i><b>${esc(e.time || "하루")}</b><span>${esc(e.title)}<small>하루공간, ${esc(h.pn(e.pid))}</small></span><a href="./space/?project=${encodeURIComponent(e.pid)}">열기</a></div>`;
+  `<div class="plan"><i class="dot s"></i><b>${esc(e.time || "하루")}</b><span>${esc(e.title)}<small>하루 공간, ${esc(h.pn(e.pid))}</small></span><a href="./space/?project=${encodeURIComponent(e.pid)}">열기</a></div>`;
 function hsPlan(p) {
   const pl = p.plan, W = 132, H = 92;
   if (!pl || !pl.w || !pl.h || !pl.rooms.length)
@@ -8257,8 +8257,8 @@ function rZhs() {
     `</div></div>` +
     (up.length ? `<div class="hsl"><p class="hst">다가오는 일정</p>${up.map((e) => `<p><b>${md(e.date)}</b> ${esc(e.title)}${e.time ? ` <span class="sub">${e.time}</span>` : ""}</p>`).join("")}</div>` : "") +
     (mx.length ? `<div class="hsl"><p class="hst">이달 인테리어 지출 <span class="sub">${won(mx.reduce((a, x) => a + x.amt, 0))}</span></p>${mx.slice(0, 3).map((e) => { const done = S.spend.some((x) => x.id === "hs_" + e.origin || x.id === "hs_" + e.id); return `<div class="row sp"><span>${md(e.date)} ${esc(e.title)} <b>${won(e.amt)}</b></span>${done ? '<span class="sub">쓴 돈에 있음</span>' : `<button type="button" class="txt" data-hsimp="${esc(e.id)}">쓴 돈에 넣기</button>`}</div>`; }).join("")}</div>` : "") +
-    (tl ? `<div class="hsl"><p class="hst">오늘 하루공간 기록</p><div class="row sp"><span>${esc(tl.note)}</span><button type="button" class="txt" data-hslog="${esc(tl.id)}">오늘 한 줄로</button></div></div>` : "") +
-    `<a class="hsgo" href="./space/?project=${encodeURIComponent(p.id)}">하루공간 열기</a>`;
+    (tl ? `<div class="hsl"><p class="hst">하루 공간 · 오늘 기록</p><div class="row sp"><span>${esc(tl.note)}</span><button type="button" class="txt" data-hslog="${esc(tl.id)}">오늘 한 줄로</button></div></div>` : "") +
+    `<a class="hsgo" href="./space/?project=${encodeURIComponent(p.id)}">하루 공간 열기</a>`;
 }
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-hsimp],[data-hslog]");
@@ -8268,11 +8268,11 @@ document.addEventListener("click", async (e) => {
   if (b.dataset.hsimp) {
     const x = h.ex.find((q) => q.id === b.dataset.hsimp);
     if (!x || S.spend.some((q) => q.id === "hs_" + x.origin || q.id === "hs_" + x.id)) return;
-    if (await put("spend", "hs_" + x.origin, { date: x.date, at: Date.now(), amt: x.amt, memo: ("하루공간 · " + x.title).slice(0, 40) })) toast("쓴 돈에 넣었습니다.");
+    if (await put("spend", "hs_" + x.origin, { date: x.date, at: Date.now(), amt: x.amt, memo: ("하루 공간 · " + x.title).slice(0, 40) })) toast("쓴 돈에 넣었습니다.");
   } else {
     const x = h.lg.find((q) => q.id === b.dataset.hslog), t = $("text");
     if (!x || !t) return;
-    const line = "[하루공간] " + x.note;
+    const line = "[하루 공간] " + x.note;
     if (S.records.some(r => (r.hsOrigins||[]).includes(x.origin) || String(r.text||"").split("\n").includes(line))) { toast("이미 저장한 기록이에요."); return; }
     if (hsDraftOrigins().some(q=>q.id===x.origin && t.value.split("\n").includes(q.line))) {toast("이미 입력한 기록이에요.");return;}
     if (t.value.split("\n").includes(line)) { toast("이미 입력한 기록이에요."); return; }
@@ -8649,7 +8649,7 @@ if (
 
 ;(() => {
   /* 하루 앱 모음: '나' 탭에 카드로 보여 준다 (화면 위에 떠서 내용을 가리지 않게) */
-  const APPS = [["./space/", "하루공간", "평면도·인테리어"], ["./couple/", "우리 하루", "결혼 준비"], ["./money/", "하루 머니", "가계부·자산"], ["./move/", "하루 이사", "임장·계약·입주"], ["./meal/", "하루 식사", "식단·장보기"]];
+  const APPS = [["./space/", "하루 공간", "평면도·인테리어"], ["./couple/", "우리 하루", "결혼 준비"], ["./money/", "하루 머니", "가계부·자산"], ["./move/", "하루 이사", "임장·계약·입주"], ["./meal/", "하루 식사", "식단·장보기"]];
   const add = () => {
     const col = document.querySelector("#v-me .col");
     if (!col || document.getElementById("haruLife")) return;
