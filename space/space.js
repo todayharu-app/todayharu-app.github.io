@@ -151,7 +151,7 @@
     sample = null;
   };
   const hasSample = () => D.projects.some((x) => x.sample);
-  const blankP = (name) => ({ id: uid(), name: name || "우리 집", rooms: [], ops: [], items: [], lts: [], bg: null, move: "", budget: 0, events: [], exps: [], logs: [], tasks41: [], budgets41: {}, buys41: [], created: Date.now() });
+  const blankP = (name) => ({ id: uid(), name: name || "우리 집", rooms: [], ops: [], items: [], lts: [], bg: null, move: "", budget: 0, events: [], exps: [], logs: [], tasks41: [], budgets41: {}, buys41: [], moving51: [], created: Date.now() });
   function load() {
     try {
       const o = JSON.parse(localStorage.getItem(DKEY) || "null");
@@ -1238,11 +1238,12 @@
         ? `<div class="homeHero">${preview31(c)}<div><span class="eyebrow31">예시 평면도</span><h3>내 집 평면도를 만들어 보세요</h3><p>사진으로 따라 그리거나 기본 구조에서 시작할 수 있어요. 예시는 둘러보기용이에요.</p><button type="button" class="pri" data-newhome>새 평면도 시작 →</button><button type="button" class="sec homeSub" data-resume>예시 둘러보기</button></div></div>`
         : `<div class="homeHero">${preview31(c)}<div><span class="eyebrow31">마지막 작업</span><h3>${esc(c.name)}</h3><p>${f1(area(c))}㎡ · 약 ${f1(area(c)/3.305785)}평 (도면 합산)</p><button type="button" class="pri" data-resume>마지막 편집 이어가기 →</button></div></div>`)+
       `<div class="row sp"><h3>내 평면도</h3><button type="button" class="sec" data-newhome>+ 새 평면도</button></div><div class="homeList">${D.projects.map(p=>`<button type="button" class="homeProject" data-homepid="${esc(p.id)}">${preview31(p)}<b>${esc(p.name)}</b><small>${p.sample?"예시 · 둘러보기용":f1(area(p))+"㎡"+(p.id===c.id?" · 최근 작업":"")}</small></button>`).join("")}</div><a class="sec homeLink" href="../">오늘 하루 열기 →</a><p class="note">기록은 이 기기의 브라우저에 저장돼요. 평면도 관리에서 백업할 수 있어요.</p>`;
-    if (!ex) { const section=document.createElement("section"); section.className="manage41"; section.innerHTML=dashboard41(c); home.querySelector(".homeHero").after(section); }
+    if (!ex) { const section=document.createElement("section"); section.className="manage41"; section.innerHTML=dashboard41(c)+moveButton51(); home.querySelector(".homeHero").after(section); }
     home.focus({preventScroll:true});
   }
   $("projectHome").addEventListener("click",e=>{
     const b=e.target.closest("button"); if(!b)return;
+    if(b.dataset.move51){move51(b.dataset.move51);return;}
     if(b.dataset.m41){manage41(b.dataset.m41);return;}
     if(b.hasAttribute("data-newhome")){newDlg(hasSample());return;}
     if(b.hasAttribute("data-resume")||b.dataset.homepid){
@@ -1416,7 +1417,7 @@
       if (!o || o.app !== "haruSpace" || o.v !== 1 || !o.data || !Array.isArray(o.data.projects) || !o.data.projects.length) throw 0;
       const keys = ["rooms", "ops", "items", "lts", "events", "exps", "logs"];
       if (!o.data.projects.every(p => p && typeof p.id === "string" && typeof p.name === "string" && keys.every(k => Array.isArray(p[k]) && p[k].every(x => x && typeof x === "object" && typeof x.id === "string")))) throw 0;
-      if (!o.data.projects.every(p=>valid41(p))) throw 0;
+      if (!o.data.projects.every(p=>valid41(p)&&valid51(p))) throw 0;
       const real = o.data.projects.filter(p => !p.sample);
       const incoming = real.filter(p=>!D.projects.some(q=>!q.sample&&(q.id===p.id||(q.origin43||q.id)===(p.origin43||p.id))));
       if (!real.length) { toast("불러올 평면도가 없는 백업이에요."); return; }
@@ -1593,7 +1594,7 @@
   function manage41(a,id=''){
     const p=P(); if(p.sample){toast('먼저 내 평면도를 만들어 주세요.');return;}
     const back=btn41('main','프로젝트 관리');
-    if(a==='main'){dlg('프로젝트 관리',`<div class="row"><label class="f">이사 예정일<input type="date" name="mv" value="${esc(p.move)}"></label><label class="f">전체 예산(원)<input inputmode="numeric" name="bd" value="${p.budget||''}" placeholder="20000000"></label></div><button class="pri" value="ok">저장</button>${dashboard41(p,true)}`,f=>change41(q=>{q.move=/^\d{4}-\d{2}-\d{2}$/.test(f.mv.value)?f.mv.value:'';q.budget=money41(f.bd.value);}));return;}
+    if(a==='main'){dlg('프로젝트 관리',`<div class="row"><label class="f">이사 예정일<input type="date" name="mv" value="${esc(p.move)}"></label><label class="f">전체 예산(원)<input inputmode="numeric" name="bd" value="${p.budget||''}" placeholder="20000000"></label></div><button class="pri" value="ok">저장</button>${dashboard41(p,true)}${moveButton51()}`,f=>change41(q=>{q.move=/^\d{4}-\d{2}-\d{2}$/.test(f.mv.value)?f.mv.value:'';q.budget=money41(f.bd.value);}));return;}
     if(a==='tasks'){const t=tasks41(p),g=progress41(p),missing=defaults41.some(d=>!t.some(x=>x.title===d));dlg('준비 체크리스트',`<p class="note">${g.n}/${g.total} 완료 · 항목을 누르면 완료 표시가 바뀌어요</p><div class="lst">${t.map(x=>`<div class="li"><button type="button" class="chk41" data-m41="toggle" data-id41="${esc(x.id)}" aria-pressed="${x.done}"><i aria-hidden="true"></i><span>${esc(x.title)}</span></button>${x41('taskdel',x.id,x.title)}</div>`).join('')||'<p class="note">아직 항목이 없어요. 기본 준비 항목으로 시작해 보세요.</p>'}</div>${missing?btn41('defaults','기본 준비 항목 추가'):''}<div class="row add41"><label class="f">새 항목<input name="ti" maxlength="80" placeholder="커튼 실측"></label><button class="pri" value="ok">추가</button></div>${back}`,f=>{if(!f.ti.value.trim()){toast('항목 이름을 적어 주세요.');return false;}change41(q=>q.tasks41=[...tasks41(q),{id:uid(),title:f.ti.value.trim(),done:false}]);setTimeout(()=>manage41('tasks'),50);});return;}
     if(a==='toggle'||a==='defaults'){change41(q=>{q.tasks41=tasks41(q).map(t=>a==='toggle'&&t.id===id?{...t,done:!t.done}:t);if(a==='defaults')for(const title of defaults41)if(!q.tasks41.some(t=>t.title===title))q.tasks41.push({id:uid(),title,done:false});});manage41('tasks');return;}
     if(a==='taskdel'){del41(q=>q.tasks41=tasks41(q).filter(t=>t.id!==id),'tasks');return;}
@@ -1609,6 +1610,44 @@
   $('dlgB').addEventListener('click',e=>{const b=e.target.closest('[data-m41]');if(b)manage41(b.dataset.m41,b.dataset.id41||'');});
   let addBuy41=false;
   $('dlgF').addEventListener('click',e=>{if(e.target.closest('button'))addBuy41=!!e.target.closest('[data-addbuy41]');},true);
+
+
+  /* v0.5.1: 이삿짐 관리 · 차량 계산 (기기 안에서만 계산, 외부 전송 없음) */
+  const list51=p=>Array.isArray(p.moving51)?p.moving51:[];
+  const statuses51={take:'가져가기',discard:'폐기',sell:'중고판매'};
+  const own51=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+  /* 가구 종류별 기본 높이(cm, 임시값) */
+  const H51={sofa3:85,sofa2:85,chair:80,ctable:45,tv:50,rug:5,bedQ:45,bedK:45,bedS:45,night:55,ward:200,dresser:75,desk:75,dchair:90,shelf:180,dine4:75,dine6:75,fridge:180,island:90,washer:85,cab:90,plant:80};
+  const BOX51={b4:{n:'우체국 4호',w:41,d:31,h:28},b5:{n:'우체국 5호',w:48,d:38,h:34},b6:{n:'우체국 6호',w:52,d:48,h:40}};
+  const valid51=p=>(p.moving51===undefined||Array.isArray(p.moving51)&&p.moving51.every(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&own51(statuses51,x.status)&&[x.w,x.d,x.h,x.qty].every(n=>Number.isFinite(n)&&n>0)&&Number.isInteger(x.qty)&&(x.kg===null||x.kg===undefined||Number.isFinite(x.kg)&&x.kg>=0)))&&(p.truck51==null||typeof p.truck51==='object'&&['cw','cd','ch','ck'].every(k=>p.truck51[k]==null||Number.isFinite(p.truck51[k])&&p.truck51[k]>0)&&Number.isFinite(p.truck51.mg)&&p.truck51.mg>=0&&p.truck51.mg<=100);
+  const r51=n=>Math.round(n*10)/10;
+  const margin51=p=>p.truck51&&Number.isFinite(p.truck51.mg)?p.truck51.mg:25;
+  const moveButton51=()=>'<button type="button" class="op move51" data-move51="list"><b>이삿짐 관리 · 차량 계산</b><span>물품 분류 · 예상 부피 · 상담 자료</span></button>';
+  const b51=(a,t,id='')=>`<button type="button" class="sec" data-move51="${a}" data-mid51="${esc(id)}">${t}</button>`;
+  const x51=(id,title)=>`<button type="button" class="ib del" data-move51="delete" data-mid51="${esc(id)}" aria-label="${esc(title)} 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  function calc51(items,margin=25){const take=items.filter(x=>x.status==='take');const volume=take.reduce((a,x)=>a+x.w*x.d*x.h*x.qty/1e6,0);return {volume,packed:volume*(1+margin/100),weight:take.reduce((a,x)=>a+(x.kg||0)*x.qty,0),unknown:take.some(x=>x.kg==null),count:take.reduce((a,x)=>a+x.qty,0)};}
+  function counts51(L){const c={take:0,discard:0,sell:0};L.forEach(x=>{if(own51(c,x.status))c[x.status]+=x.qty;});return c;}
+  function save51(q,y){const L=list51(q),k=L.findIndex(z=>z.id===y.id);q.moving51=k<0?[...L,y]:L.map(z=>z.id===y.id?y:z);}
+  function undo51(msg,view){toast(msg,'되돌리기',()=>{swap(undo,redo);if(!$('projectHome').hidden)projectHome();if($('dlg').open)move51(view);});}
+  function report51(p){
+    const L=list51(p),m=margin51(p),c=calc51(L,m),n=counts51(L);
+    const line=x=>`- ${x.room||'미분류'} / ${x.title} × ${x.qty} / ${x.w}×${x.d}×${x.h}cm / 개당 ${x.kg??'미정'}kg${x.estimated?' (높이 임시값)':''}`;
+    const sec=k=>{const A=L.filter(x=>x.status===k);return A.length?['',`[${statuses51[k]}] ${n[k]}개`,...A.map(line)]:[];};
+    return ['이사 상담 자료',p.name,'이사일: '+(p.move||'미정'),...sec('take'),...sec('discard'),...sec('sell'),'',`가져갈 물품 ${c.count}개 · 예상 부피 ${f1(c.volume)}m³ (포장 여유 ${m}% 포함 ${f1(c.packed)}m³)`,`확인된 무게 ${f1(c.weight)}kg${c.unknown?' (무게 미입력 물품 있음)':''}`,'차량은 업체 확인이 필요해요.'].join('\n');
+  }
+  function move51(a,id=''){
+    const p=P(),L=list51(p);if(p.sample){toast('먼저 내 평면도를 만들어 주세요.');return;}
+    const back=b51('list','이삿짐 목록');
+    if(a==='list'){const m=margin51(p),c=calc51(L,m),n=counts51(L);dlg('이삿짐 관리',`<div class="sum51"><span><b>${n.take}</b>가져가기</span><span><b>${n.discard}</b>폐기</span><span><b>${n.sell}</b>중고판매</span></div><p class="note">가져갈 짐 예상 부피 ${f1(c.volume)}m³ · 포장 여유 ${m}% 포함 ${f1(c.packed)}m³</p><div class="lst">${L.map(x=>`<div class="li"><button type="button" class="row41" data-move51="edit" data-mid51="${esc(x.id)}"><b>${esc(x.title)} × ${x.qty}</b><small>${esc(x.room||'미분류')} · <em class="st51 s-${x.status}">${statuses51[x.status]}</em> · ${x.w}×${x.d}×${x.h}cm${x.estimated?' · 높이 확인 필요':''}</small></button>${x51(x.id,x.title)}</div>`).join('')||'<p class="note">물품을 추가해 주세요. 도면 가구를 가져오거나 박스를 한 번에 넣을 수 있어요.</p>'}</div><div class="ops51">${b51('edit','+ 물품')}${b51('box','+ 박스')}${b51('plan','도면 가구')}${b51('calc','차량 계산')}${b51('report','상담 자료')}</div>${btn41('main','프로젝트 관리')}`,null);return;}
+    if(a==='delete'){const x=L.find(y=>y.id===id);if(!x)return;change41(q=>q.moving51=list51(q).filter(y=>y.id!==id));move51('list');undo51('지웠어요.','list');return;}
+    if(a==='plan'){const fresh=p.items.filter(i=>!L.some(x=>x.itemId===i.id));dlg('도면 가구 가져오기',`<p class="note">도면이 새 집 기준이라면, 지금 가진 가구 중 실제로 가져갈 것만 고르세요. 높이는 가구 종류별 기본값이라 실제 치수로 고쳐 주세요.</p><div class="lst">${fresh.map((i,k)=>`<label class="chk"><input type="checkbox" name="i${k}"><span>${esc(i.n)}<small> · ${Math.round(i.w)}×${Math.round(i.d)}×${H51[i.k]||80}cm</small></span></label>`).join('')||'<p class="note">가져올 가구가 없어요.</p>'}</div>${fresh.length?'<button class="pri" value="ok">고른 가구 가져오기</button>':''}${back}`,f=>{const selected=fresh.filter((i,k)=>f['i'+k]&&f['i'+k].checked);if(!selected.length){toast('가구를 하나 이상 골라 주세요.');return false;}change41(q=>q.moving51=[...list51(q),...selected.map(i=>({id:uid(),title:String(i.n).slice(0,80),room:roomAt(q,i.x,i.y)?.n||'',w:Math.max(1,Math.round(i.w)),d:Math.max(1,Math.round(i.d)),h:H51[i.k]||80,qty:1,kg:null,status:'take',itemId:i.id,source:'plan',estimated:true}))]);setTimeout(()=>{move51('list');toast(selected.length+'개를 가져왔어요.');},50);});return;}
+    if(a==='box'){dlg('박스 한 번에 넣기',`<label class="f">박스 크기<select name="bx">${Object.entries(BOX51).map(([k,b])=>`<option value="${k}" ${k==='b5'?'selected':''}>${b.n} · ${b.w}×${b.d}×${b.h}cm</option>`).join('')}</select></label><div class="row"><label class="f">개수<input name="qty" inputmode="numeric" placeholder="30"></label><label class="f">개당 무게(kg, 선택)<input name="kg" inputmode="decimal" placeholder="10"></label></div><label class="f">현재 집 공간(선택)<input name="rm" maxlength="60" placeholder="거실"></label><p class="note">같은 크기·같은 공간의 박스가 이미 있으면 개수에 더해요.</p><button class="pri" value="ok">넣기</button>${back}`,f=>{const k=f.bx.value,b=own51(BOX51,k)?BOX51[k]:null,qty=Math.round(num(f.qty.value.replace(/[^0-9]/g,''),0)),kg=f.kg.value.trim()===''?null:r51(num(f.kg.value,NaN)),rm=f.rm.value.trim().slice(0,60);if(!b||!(qty>0)||qty>10000){toast('박스 개수를 적어 주세요.');return false;}if(kg!==null&&!(kg>=0)){toast('무게는 숫자로 적어 주세요.');return false;}change41(q=>{const ex=list51(q).find(x=>x.box===k&&(x.room||'')===rm&&x.status==='take');if(ex){ex.qty=Math.min(10000,ex.qty+qty);if(kg!==null)ex.kg=kg;}else q.moving51=[...list51(q),{id:uid(),title:'이삿짐 박스 ('+b.n+')',room:rm,w:b.w,d:b.d,h:b.h,qty,kg,status:'take',box:k,source:'box',estimated:false}];});setTimeout(()=>{move51('list');toast('박스 '+qty+'개를 넣었어요.');},50);});return;}
+    if(a==='edit'){const x=L.find(y=>y.id===id)||{};const nf=(k,t)=>`<label class="f">${t}<input type="number" name="${k}" step="${k==='qty'?1:'any'}" inputmode="${k==='qty'?'numeric':'decimal'}" value="${x[k]??(k==='qty'?1:'')}"></label>`;dlg(x.id?'이삿짐 물품':'새 물품',`<label class="f">품목<input name="ti" maxlength="80" value="${esc(x.title||'')}" placeholder="세탁기"></label><label class="f">현재 집 공간<input name="rm" maxlength="60" value="${esc(x.room||'')}" placeholder="거실"></label><div class="row">${nf('w','가로(cm)')}${nf('d','깊이(cm)')}</div><div class="row">${nf('h','높이(cm)')}${nf('qty','수량')}</div><label class="f">개당 무게(kg, 모르면 비워 두기)<input type="number" name="kg" step="any" inputmode="decimal" value="${x.kg??''}"></label><label class="f">분류<select name="st">${Object.entries(statuses51).map(([k,v])=>`<option value="${k}" ${(x.status||'take')===k?'selected':''}>${v}</option>`).join('')}</select></label>${x.estimated?'<p class="note">높이는 가구 종류별 기본값이에요. 실제 높이를 확인하고 저장해 주세요.</p>':''}<button class="pri" value="ok">저장</button>${back}`,f=>{const v=k=>r51(num(f[k].value,NaN));const y={...x,id:x.id||uid(),title:f.ti.value.trim().slice(0,80),room:f.rm.value.trim().slice(0,60),w:v('w'),d:v('d'),h:v('h'),qty:Math.round(num(f.qty.value,NaN)),kg:f.kg.value===''?null:v('kg'),status:own51(statuses51,f.st.value)?f.st.value:'take',source:x.source||'manual',estimated:false};if(!y.title){toast('품목 이름을 적어 주세요.');return false;}if(!valid51({moving51:[y]})||y.w>2000||y.d>2000||y.h>2000||y.qty>10000){toast('치수와 수량을 숫자로 확인해 주세요.');return false;}change41(q=>save51(q,y));setTimeout(()=>move51('list'),50);});return;}
+    if(a==='calc'){const t=p.truck51||{};const fld=([k,lab])=>`<label class="f">${lab}<input name="${k}" type="number" step="any" inputmode="numeric" value="${t[k]??''}"></label>`;dlg('차량 용량 계산',`<p class="note">업체에 확인한 적재함 안쪽 크기와 허용 적재 무게를 넣어 주세요. 톤수만으로는 부피를 알 수 없어요. 넣은 값은 다음에도 남아 있어요.</p><div class="row">${[['cw','적재함 길이(cm)'],['cd','폭(cm)']].map(fld).join('')}</div><div class="row">${[['ch','높이(cm)'],['ck','허용 무게(kg)']].map(fld).join('')}</div><label class="f">포장 여유(%)<input name="mg" type="number" step="any" inputmode="numeric" value="${margin51(p)}"></label><button class="pri" value="ok">계산</button>${back}`,f=>{const g=k=>num(f[k].value,NaN);const T={cw:g('cw'),cd:g('cd'),ch:g('ch'),ck:g('ck'),mg:g('mg')};if(!['cw','cd','ch','ck'].every(k=>T[k]>0)||!(T.mg>=0&&T.mg<=100)){toast('차량 크기, 무게, 여유를 숫자로 적어 주세요.');return false;}change41(q=>q.truck51=T);const c=calc51(L,T.mg),cap=T.cw*T.cd*T.ch/1e6,box=[T.cw,T.cd,T.ch].sort((a,b)=>a-b),big=L.filter(x=>x.status==='take'&&[x.w,x.d,x.h].sort((a,b)=>a-b).some((n,i)=>n>box[i])),est=L.some(x=>x.status==='take'&&x.estimated),result=!c.count?'가져갈 물품이 없어요':c.packed>cap||c.weight>T.ck||big.length?'이 차량은 부족할 수 있어요':c.unknown||est?'추가 확인이 필요해요':'이 차량으로 검토해 볼 수 있어요',pct=cap?Math.round(c.packed/cap*100):0;setTimeout(()=>dlg('계산 결과',`<h3>${result}</h3><p>예상 짐 부피 ${f1(c.packed)}m³ / 적재함 ${f1(cap)}m³ (${pct}%)</p><p>확인된 무게 ${f1(c.weight)}kg / 허용 ${f1(T.ck)}kg${c.unknown?' · 무게 미입력 물품 있음':''}</p>${big.length?`<p class="note over41">적재함보다 큰 물품 · ${big.map(x=>esc(x.title)).join(', ')}</p>`:''}${est?'<p class="note">높이를 아직 확인하지 않은 가구가 있어요.</p>':''}<p class="note">실제 적재는 배치, 분해, 포장, 무게에 따라 달라져요. 적재 가능을 보장하는 결과가 아니에요.</p>${b51('calc','다른 차량 비교')}${back}`,null),50);});return;}
+    if(a==='report'){dlg('이사 상담 자료',`<label class="f">업체에 보낼 내용<textarea readonly rows="12">${esc(report51(p))}</textarea></label><button type="button" class="pri" data-copy51>복사하기</button>${back}`,null);}
+  }
+  $('dlgB').addEventListener('click',e=>{const b=e.target.closest('[data-move51]');if(b)move51(b.dataset.move51,b.dataset.mid51||'');});
+  $('dlgB').addEventListener('click',async e=>{if(!e.target.closest('[data-copy51]'))return;const ta=$('dlgB').querySelector('textarea');if(!ta)return;let ok=false;try{await navigator.clipboard.writeText(ta.value);ok=true;}catch(_){try{ta.focus();ta.select();ok=document.execCommand('copy');}catch(_){}}toast(ok?'복사했어요. 문자나 카톡에 붙여 넣으세요.':'복사가 안 됐어요. 글을 길게 눌러 복사해 주세요.');});
 
   /* ---------- 시작 ---------- */
   load();

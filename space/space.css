@@ -158,3 +158,8 @@ label.chk small{color:var(--sub);font-size:12px}
 .over41{color:var(--danger)!important}.over41 input{border-color:var(--danger)!important}
 #toast{width:max-content;max-width:calc(100vw - 32px)}#toast button{white-space:nowrap;flex-shrink:0}
 #dlgB [data-imp43],#dlgB .imp43x{width:100%;justify-content:center}
+
+.move51{width:100%;margin-top:8px;background:var(--oakbg);border-color:var(--oak)}
+.sum51{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sum51 span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:12px;color:var(--sub)}.sum51 b{font-size:20px;color:var(--ink)}
+.ops51{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ops51 .sec{width:100%}.ops51 .sec:last-child{grid-column:1/-1}
+.st51{font-style:normal;font-weight:700}.st51.s-take{color:var(--oak2)}.st51.s-discard{color:var(--danger)}.st51.s-sell{color:#2f6f4f}
