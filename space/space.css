@@ -163,3 +163,7 @@ label.chk small{color:var(--sub);font-size:12px}
 .sum51{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sum51 span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:12px;color:var(--sub)}.sum51 b{font-size:20px;color:var(--ink)}
 .ops51{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ops51 .sec{width:100%}.ops51 .sec:last-child{grid-column:1/-1}
 .st51{font-style:normal;font-weight:700}.st51.s-take{color:var(--oak2)}.st51.s-discard{color:var(--danger)}.st51.s-sell{color:#2f6f4f}
+
+/* V0.5.2 */
+#dlgB .op span{overflow-wrap:anywhere} #dlgB .hero41 h2{font-size:23px} #dlgB .note a{color:var(--oak2)}
+.bad52{color:var(--danger)!important;background:#fdecea!important}.chk52{color:#8a5a00!important;background:#fff4dc!important}#dlgB h3{margin-top:10px}
