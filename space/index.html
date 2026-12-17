@@ -22,6 +22,8 @@
 </div>
 </header>
 
+<main id="projectHome" class="home31" hidden tabindex="-1"></main>
+<div id="editor31" class="editor31">
 <section class="stage" id="stage" aria-label="평면도">
 <div class="stagebar">
 <button type="button" class="proj" id="bProj" aria-haspopup="dialog"><b id="pName">우리 집</b><span id="pArea"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -51,6 +53,7 @@
 </div>
 </section>
 
+<section class="panel31" aria-label="편집 도구"><button type="button" id="panelToggle" class="panelToggle" aria-controls="tray" aria-expanded="true"><span>편집 도구</span><span id="panelLabel">접기 ▾</span></button>
 <nav class="tools" role="tablist" aria-label="배치 도구">
 <button type="button" role="tab" data-tab="room" aria-selected="false">방</button>
 <button type="button" role="tab" data-tab="open" aria-selected="false">문·창</button>
@@ -58,7 +61,7 @@
 <button type="button" role="tab" data-tab="mat" aria-selected="false">바닥·벽</button>
 <button type="button" role="tab" data-tab="light" aria-selected="false">조명·에어컨</button>
 </nav>
-<section class="tray" id="tray" role="tabpanel"></section>
+<section class="tray" id="tray" role="tabpanel"></section></section></div>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlgT"><form method="dialog" id="dlgF"><div class="dh"><h2 id="dlgT"></h2><button type="button" class="ib" data-x aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="dlgB"></div></form></dialog>

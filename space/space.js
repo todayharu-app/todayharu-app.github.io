@@ -143,10 +143,12 @@
   /* ---------- 저장 ---------- */
   let D = { v: 1, current: "", projects: [] },
     sample = null;
+  /* 처음 열 때 보여 주는 예시 평면도: 손대기 전까지 sample 표시가 붙어 있다 */
   const dropSample = () => {
-    if (sample && !undo.length) D.projects = D.projects.filter((x) => x.id !== sample);
+    D.projects = D.projects.filter((x) => !x.sample);
     sample = null;
   };
+  const hasSample = () => D.projects.some((x) => x.sample);
   const blankP = (name) => ({ id: uid(), name: name || "우리 집", rooms: [], ops: [], items: [], lts: [], bg: null, move: "", budget: 0, events: [], exps: [], logs: [], created: Date.now() });
   function load() {
     try {
@@ -159,7 +161,8 @@
   function persist() {
     try {
       localStorage.setItem(DKEY, JSON.stringify(D));
-      localStorage.setItem(SKEY, JSON.stringify(summary()));
+      if (D.projects.some((p) => !p.sample)) localStorage.setItem(SKEY, JSON.stringify(summary()));
+      else localStorage.removeItem(SKEY);
       $("saveState").textContent = "저장됨";
     } catch (e) {
       $("saveState").textContent = "저장 확인 필요";
@@ -168,11 +171,13 @@
   }
   /* 오늘 하루가 읽는 요약 (하루공간_연계_규격 v1) */
   function summary() {
+    const L = D.projects.filter((p) => !p.sample),
+      cur = L.find((p) => p.id === D.current) || L[0];
     return {
       v: 1,
       updatedAt: new Date().toISOString(),
-      current: P() ? P().id : "",
-      projects: D.projects.map((p) => {
+      current: cur ? cur.id : "",
+      projects: L.map((p) => {
         const b = bounds(p, true);
         return {
           id: p.id,
@@ -194,9 +199,9 @@
           },
         };
       }),
-      events: D.projects.flatMap((p) => p.events.map((e) => ({ id: e.id, date: e.date, time: e.time || "", title: String(e.title).slice(0, 40), projectId: p.id }))),
-      expenses: D.projects.flatMap((p) => p.exps.map((e) => ({ id: e.id, date: e.date, amount: Math.round(num(e.amount)), title: String(e.title).slice(0, 40), projectId: p.id }))),
-      logs: D.projects.flatMap((p) => p.logs.map((e) => ({ id: e.id, date: e.date, note: String(e.note).slice(0, 120), projectId: p.id }))),
+      events: L.flatMap((p) => p.events.map((e) => ({ id: e.id, date: e.date, time: e.time || "", title: String(e.title).slice(0, 40), projectId: p.id }))),
+      expenses: L.flatMap((p) => p.exps.map((e) => ({ id: e.id, date: e.date, amount: Math.round(num(e.amount)), title: String(e.title).slice(0, 40), projectId: p.id }))),
+      logs: L.flatMap((p) => p.logs.map((e) => ({ id: e.id, date: e.date, note: String(e.note).slice(0, 120), projectId: p.id }))),
     };
   }
   /* 사진(밑그림)은 IndexedDB에 둔다 */
@@ -246,6 +251,7 @@
   function commit(fn, keepRedo) {
     const p = P();
     undo.push(JSON.stringify(p));
+    delete p.sample;
     if (undo.length > 60) undo.shift();
     if (!keepRedo) redo = [];
     fn(p);
@@ -657,6 +663,7 @@
     }
     if (d.t === "move" && d.moved) {
       if (d.k === "op") snapOp(p, p.ops.find((x) => x.id === d.id));
+      delete p.sample;
       undo.push(d.before);
       redo = [];
       persist();
@@ -711,6 +718,7 @@
     tab = t;
     if (!keep && mode) endMode();
     document.querySelectorAll(".tools [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+    setPanel(true);
     rTray();
   }
   const miniSvg = (k, w, h) => {
@@ -1056,6 +1064,7 @@
     if (!b) return;
     const d = b.dataset;
     if (d.pid) {
+      showEditor();
       D.current = d.pid;
       undo = [];
       redo = [];
@@ -1068,6 +1077,7 @@
       const f = $("dlgF").elements,
         name = (f.pn && f.pn.value.trim()) || "우리 집";
       const p = { ...blankP(name), ...(d.tpl === "blank" ? {} : TPL[d.tpl].make()) };
+      showEditor();
       dropSample();
       D.projects.push(p);
       D.current = p.id;
@@ -1085,6 +1095,7 @@
     } else if (d.photo) {
       const f = $("dlgF").elements,
         p = blankP((f.pn && f.pn.value.trim()) || "우리 집");
+      showEditor();
       dropSample();
       D.projects.push(p);
       D.current = p.id;
@@ -1107,10 +1118,10 @@
     dlg(
       first ? "하루공간에 오신 걸 환영해요" : "새 평면도",
       (first ? `<p class="note">평면도에 가구와 바닥·벽지를 배치해 보고, 매장 상담에 쓸 도면으로 뽑을 수 있어요. 기록은 이 휴대폰에만 저장돼요.</p>` : "") +
-        `<label class="f">이름<input name="pn" maxlength="20" value="${D.projects.length && !sample ? "이사 갈 집" : "우리 집"}"></label>` +
+        `<label class="f">이름<input name="pn" maxlength="20" value="${D.projects.some((x) => !x.sample) ? "이사 갈 집" : "우리 집"}"></label>` +
         `<div class="ops"><button type="button" class="op big" data-photo="1"><b>평면도 사진으로 따라 그리기</b><span>내 평면도 사진을 깔고 길이를 맞춘 뒤 그려요</span></button>${Object.entries(TPL)
-          .map(([k, t]) => `<button type="button" class="op" data-tpl="${k}"><b>${t.n.split(" (")[0]}</b><span>${t.n.includes("(") ? t.n.split("(")[1].replace(")", "") : ""}</span></button>`)
-          .join("")}<button type="button" class="op" data-tpl="blank"><b>빈 도면</b><span>방을 직접 그려요</span></button></div>`,
+          .map(([k, t]) => `<button type="button" class="op" data-tpl="${k}">${preview31(t.make())}<b>${t.n.split(" (")[0]}</b><span>${t.n.includes("(") ? t.n.split("(")[1].replace(")", "") : ""}</span></button>`)
+          .join("")}<button type="button" class="op" data-tpl="blank">${preview31({rooms:[],ops:[]})}<b>빈 도면</b><span>방을 직접 그려요</span></button></div>`,
       null,
     );
   }
@@ -1122,10 +1133,47 @@
   }
 
   /* ---------- 관리 메뉴 ---------- */
-  function projectHome() {
-    const c = P();
-    dlg("내 공간", `<p class="note">나의 하루가 머무는 공간</p><button type="button" class="pri" data-pid="${esc(c.id)}">마지막 편집 이어가기 · ${esc(c.name)}</button><div class="hr"></div><div class="plist">${D.projects.map(p => `<button type="button" class="pi" data-pid="${esc(p.id)}"><b>${esc(p.name)}</b><span>${f1(area(p))}㎡ · ${p.move ? esc(p.move) : "이사일 미정"} · 지출 ${won(p.exps.reduce((a,e)=>a+num(e.amount),0))}</span></button>`).join("")}</div><button type="button" class="sec" data-newp>+ 새 평면도</button> <a class="sec" href="../">오늘 하루 열기</a>`, null);
+  function preview31(p) {
+    if (!p.rooms.length) return `<svg class="preview31" viewBox="0 0 160 100" aria-hidden="true"><rect x="30" y="15" width="100" height="70" rx="4" fill="none" stroke="#9a6738" stroke-dasharray="5 4"/><path d="M80 39v22M69 50h22" stroke="#9a6738" stroke-width="2"/></svg>`;
+    const x=Math.min(...p.rooms.map(r=>r.x)), y=Math.min(...p.rooms.map(r=>r.y)), w=Math.max(...p.rooms.map(r=>r.x+r.w))-x, h=Math.max(...p.rooms.map(r=>r.y+r.h))-y;
+    return `<svg class="preview31" viewBox="${x-30} ${y-30} ${w+60} ${h+60}" aria-hidden="true">${p.rooms.map(r=>`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fl(r.fl).c}" stroke="#51463b" stroke-width="7"/>`).join("")}${(p.ops||[]).filter(o=>o.t==="win").map(o=>`<path d="M${o.x} ${o.y}l${o.o==="h"?o.len:0} ${o.o==="v"?o.len:0}" stroke="#6896b7" stroke-width="10"/>`).join("")}</svg>`;
   }
+  function setPanel(open) {
+    const was = $("editor31").classList.contains("panelClosed");
+    $("tray").hidden=!open;
+    $("editor31").classList.toggle("panelClosed", !open);
+    if (was === open) setTimeout(fit, 60);
+    $("panelToggle").setAttribute("aria-expanded",String(open));
+    $("panelLabel").textContent=open?"접기 ▾":"펼치기 ▴";
+  }
+  $("panelToggle").onclick=()=>setPanel($("tray").hidden);
+  function showEditor() {
+    $("projectHome").hidden=true; $("editor31").hidden=false;
+    $("bMenu").hidden=false; $("bSheet").hidden=false;
+  }
+  function projectHome() {
+    if (mode) endMode();
+    const c=P();
+    $("editor31").hidden=true; $("bMenu").hidden=true; $("bSheet").hidden=true;
+    const home=$("projectHome"); home.hidden=false;
+    const ex=!!c.sample, spent=c.exps.reduce((a,e)=>a+num(e.amount),0);
+    home.innerHTML=`<div class="homeIntro"><span class="eyebrow31">MY SPACE</span><h2>나의 하루가 머무는 공간</h2><p>우리 집의 설계부터 입주까지</p></div>`+
+      (ex
+        ? `<div class="homeHero">${preview31(c)}<div><span class="eyebrow31">예시 평면도</span><h3>내 집 평면도를 만들어 보세요</h3><p>사진으로 따라 그리거나 기본 구조에서 시작할 수 있어요. 예시는 둘러보기용이에요.</p><button type="button" class="pri" data-newhome>새 평면도 시작 →</button><button type="button" class="sec homeSub" data-resume>예시 둘러보기</button></div></div>`
+        : `<div class="homeHero">${preview31(c)}<div><span class="eyebrow31">마지막 작업</span><h3>${esc(c.name)}</h3><p>${f1(area(c))}㎡ · 약 ${f1(area(c)/3.305785)}평 (도면 합산)</p><button type="button" class="pri" data-resume>마지막 편집 이어가기 →</button></div></div><div class="homeStats"><div><small>이사 예정일</small><b>${esc(c.move||"미정")}</b></div><div><small>지출 / 예산</small><b>${won(spent)}</b><small>${c.budget?won(c.budget):"예산 미설정"}</small></div><div><small>일정</small><b>${c.events.length}건</b></div><div><small>배치 기록</small><b>${c.logs.length}건</b></div></div>`)+
+      `<div class="row sp"><h3>내 평면도</h3><button type="button" class="sec" data-newhome>+ 새 평면도</button></div><div class="homeList">${D.projects.map(p=>`<button type="button" class="homeProject" data-homepid="${esc(p.id)}">${preview31(p)}<b>${esc(p.name)}</b><small>${p.sample?"예시 · 둘러보기용":f1(area(p))+"㎡"+(p.id===c.id?" · 최근 작업":"")}</small></button>`).join("")}</div><a class="sec homeLink" href="../">오늘 하루 열기 →</a><p class="note">기록은 이 기기의 브라우저에 저장돼요. 평면도 관리에서 백업할 수 있어요.</p>`;
+    home.focus({preventScroll:true});
+  }
+  $("projectHome").addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b)return;
+    if(b.hasAttribute("data-newhome")){newDlg(hasSample());return;}
+    if(b.hasAttribute("data-resume")||b.dataset.homepid){
+      const id=b.dataset.homepid||P().id;
+      if(!D.projects.some(p=>p.id===id))return;
+      if(id!==P().id){D.current=id;undo=[];redo=[];sel=null;persist();}
+      showEditor();openP();
+    }
+  });
   $("bHome").onclick = projectHome;
   $("bMenu").onclick = () => menuAct("main");
   function menuAct(a) {
@@ -1385,7 +1433,7 @@
     lastW = r.width;
   }).observe(cv);
   addEventListener("keydown", (e) => {
-    if ($("dlg").open || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if (!$("projectHome").hidden || $("dlg").open || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
     if ((e.key === "Delete" || e.key === "Backspace") && sel) $("sDel").click();
     if (e.key === "Escape") {
       sel = null;
@@ -1398,7 +1446,7 @@
   load();
   const first = !D.projects.length;
   if (first) {
-    const p = { ...blankP("예시 평면도"), ...TPL.two.make() };
+    const p = { ...blankP("예시 평면도"), ...TPL.two.make(), sample: true };
     D.projects.push(p);
     D.current = p.id;
     sample = p.id;
@@ -1410,8 +1458,7 @@
   const requested = new URLSearchParams(location.search).get("project");
   if (requested && D.projects.some(p => p.id === requested)) {
     D.current = requested; persist(); openP();
-  } else if (first) setTimeout(() => newDlg(true), 300);
-  else setTimeout(projectHome, 300);
+  } else projectHome();
   if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname)))
     addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {}));
 })();
