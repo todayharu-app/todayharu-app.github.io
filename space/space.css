@@ -167,3 +167,6 @@ label.chk small{color:var(--sub);font-size:12px}
 /* V0.5.2 */
 #dlgB .op span{overflow-wrap:anywhere} #dlgB .hero41 h2{font-size:23px} #dlgB .note a{color:var(--oak2)}
 .bad52{color:var(--danger)!important;background:#fdecea!important}.chk52{color:#8a5a00!important;background:#fff4dc!important}#dlgB h3{margin-top:10px}
+
+.geo531entry{width:100%;margin-bottom:8px}.geo531bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.geo531bar button{padding:8px;border:1px solid #c9ad8b;border-radius:8px;background:#faf7f2;color:#65452d}.geo531bar button:disabled{opacity:.4}#geo531cv{display:block;width:100%;height:260px;background:#faf7f2;border:1px solid #c9ad8b;border-radius:10px}
+.geo531bar button{min-height:44px;padding:0 12px;font-size:14px}#geo531cv text{font-weight:700}

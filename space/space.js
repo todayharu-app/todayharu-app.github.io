@@ -265,7 +265,7 @@
     if (!from.length) return;
     to.push(JSON.stringify(p));
     const o = JSON.parse(from.pop());
-    for(const k of ["moving51","truck51","settings52"]) {if(k in p)o[k]=p[k];else delete o[k];}
+    for(const k of ["moving51","truck51","settings52","geometry531"]) {if(k in p)o[k]=p[k];else delete o[k];}
     D.projects[D.projects.indexOf(p)] = o;
     sel = null;
     persist();
@@ -1259,11 +1259,12 @@
   function menuAct(a) {
     const p = P();
     if (a === "m41") { manage41("main"); return; }
+    if (a === "geo531") { precision531(); return; }
     if (a === "main")
       dlg(
         "평면도 관리",
         `<div class="row add41"><label class="f">평면도 이름<input name="pn" maxlength="20" value="${esc(p.name)}"></label><button class="pri" value="ok">저장</button></div>` +
-          `<div class="hr"></div><div class="ops"><button type="button" class="op big" data-act="m41"><b>인테리어 프로젝트 관리</b><span>이사일·예산 · 체크리스트 · 구매 배송</span></button><button type="button" class="op" data-act="ev"><b>일정</b><span>배송·시공·상담 ${p.events.length + deliveries41(p).length}건</span></button><button type="button" class="op" data-act="ex"><b>지출</b><span>${won(p.exps.reduce((a, e) => a + num(e.amount), 0))}</span></button><button type="button" class="op" data-act="lg"><b>오늘 배치 기록</b><span>오늘 하루에도 보여요</span></button><button type="button" class="op" data-act="bak"><b>백업</b><span>받기·불러오기</span></button></div>` +
+          `<div class="hr"></div><div class="ops"><button type="button" class="op big" data-act="m41"><b>인테리어 프로젝트 관리</b><span>이사일·예산 · 체크리스트 · 구매 배송</span></button><button type="button" class="op" data-act="ev"><b>일정</b><span>배송·시공·상담 ${p.events.length + deliveries41(p).length}건</span></button><button type="button" class="op" data-act="ex"><b>지출</b><span>${won(p.exps.reduce((a, e) => a + num(e.amount), 0))}</span></button><button type="button" class="op" data-act="lg"><b>오늘 배치 기록</b><span>오늘 하루에도 보여요</span></button><button type="button" class="op" data-act="geo531"><b>정밀 설계 (베타)</b><span>비정형 방 초안</span></button><button type="button" class="op" data-act="bak"><b>백업</b><span>받기·불러오기</span></button></div>` +
           `<div class="hr"></div><div class="row sp"><a class="sec" href="../">오늘 하루 열기</a><button type="button" class="sec dz" data-act="delp">이 평면도 지우기</button></div><p class="note">하루공간 오픈 베타 · 기록은 이 휴대폰에만 저장돼요. <a href="./privacy.html">개인정보 처리방침</a></p>`,
         (f) =>
           commit((p) => {
@@ -1418,7 +1419,7 @@
       if (!o || o.app !== "haruSpace" || o.v !== 1 || !o.data || !Array.isArray(o.data.projects) || !o.data.projects.length) throw 0;
       const keys = ["rooms", "ops", "items", "lts", "events", "exps", "logs"];
       if (!o.data.projects.every(p => p && typeof p.id === "string" && typeof p.name === "string" && keys.every(k => Array.isArray(p[k]) && p[k].every(x => x && typeof x === "object" && typeof x.id === "string")))) throw 0;
-      if (!o.data.projects.every(p=>valid41(p)&&valid51(p))) throw 0;
+      if (!o.data.projects.every(p=>valid41(p)&&valid51(p)&&valid531(p))) throw 0;
       const real = o.data.projects.filter(p => !p.sample);
       const incoming = real.filter(p=>!D.projects.some(q=>!q.sample&&(q.id===p.id||(q.origin43||q.id)===(p.origin43||p.id))));
       if (!real.length) { toast("불러올 평면도가 없는 백업이에요."); return; }
@@ -1691,6 +1692,65 @@
   }
   $('dlgB').addEventListener('click',e=>{const b=e.target.closest('[data-move51]');if(b)move51(b.dataset.move51,b.dataset.mid51||'');});
   $('dlgB').addEventListener('click',async e=>{if(!e.target.closest('[data-copy51]'))return;const ta=$('dlgB').querySelector('textarea');if(!ta)return;let ok=false;try{await navigator.clipboard.writeText(ta.value);ok=true;}catch(_){try{ta.focus();ta.select();ok=document.execCommand('copy');}catch(_){}}toast(ok?'복사했어요. 문자나 카톡에 붙여 넣으세요.':'복사가 안 됐어요. 글을 길게 눌러 복사해 주세요.');});
+
+  /* V0.5.3.1: isolated precision draft, legacy plan remains authoritative. */
+  const copy531=x=>JSON.parse(JSON.stringify(x));
+  const cross531=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  const area531=a=>Math.abs(a.reduce((s,p,i)=>{const q=a[(i+1)%a.length];return s+p.x*q.y-q.x*p.y;},0))/20000;
+  function hit531(a,b,c,d){const on=(p,q,r)=>cross531(p,q,r)===0&&r.x>=Math.min(p.x,q.x)&&r.x<=Math.max(p.x,q.x)&&r.y>=Math.min(p.y,q.y)&&r.y<=Math.max(p.y,q.y);return on(a,b,c)||on(a,b,d)||on(c,d,a)||on(c,d,b)||(cross531(a,b,c)*cross531(a,b,d)<0&&cross531(c,d,a)*cross531(c,d,b)<0);}
+  function polygon531(a){if(!Array.isArray(a)||a.length<3||a.length>80||!a.every(p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&Math.abs(p.x)<=100000&&Math.abs(p.y)<=100000)||new Set(a.map(p=>p.x+','+p.y)).size!==a.length||area531(a)<.01)return false;for(let i=0;i<a.length;i++){const b=a[(i+1)%a.length],c=a[(i+2)%a.length];if(cross531(a[i],b,c)===0&&(b.x-a[i].x)*(c.x-b.x)+(b.y-a[i].y)*(c.y-b.y)<0)return false;for(let j=i+2;j<a.length;j++){if(i===0&&j===a.length-1)continue;if(hit531(a[i],b,a[j],a[(j+1)%a.length]))return false;}}return true;}
+  function shape531(k,x=0,y=0){const shapes={rect:[[0,0],[400,0],[400,350],[0,350]],L:[[0,0],[600,0],[600,300],[400,300],[400,500],[0,500]],U:[[0,0],[600,0],[600,500],[400,500],[400,200],[200,200],[200,500],[0,500]],angle:[[0,0],[400,0],[600,200],[600,500],[0,500]]};return shapes[k].map(([a,b])=>({x:x+a,y:y+b}));}
+  function migrate531(p){return {version:2,unit:'cm',rooms:p.rooms.map(r=>({id:r.id,name:r.n,points:[{x:r.x,y:r.y},{x:r.x+r.w,y:r.y},{x:r.x+r.w,y:r.y+r.h},{x:r.x,y:r.y+r.h}].map(q=>({x:Math.round(q.x),y:Math.round(q.y)})),thickness:10,height:230,floor:r.fl,wallFinish:r.wl,elevation:0})),sourceRooms:copy531(p.rooms),sourceOps:copy531(p.ops)};}
+  function valid531(p){const g=p.geometry531;if(g===undefined)return true;return !!g&&g.version===2&&g.unit==='cm'&&Array.isArray(g.sourceRooms)&&Array.isArray(g.sourceOps)&&Array.isArray(g.rooms)&&g.rooms.length<=100&&new Set(g.rooms.map(r=>r&&r.id)).size===g.rooms.length&&g.rooms.every(r=>r&&typeof r.id==='string'&&typeof r.name==='string'&&polygon531(r.points)&&Number.isFinite(r.thickness)&&r.thickness>=1&&r.thickness<=100&&Number.isFinite(r.height)&&r.height>=50&&r.height<=1000);}
+  function graph531(g){const nodes=[],walls=[],rooms=[],map=new Map(),edges=new Map();for(const r of g.rooms){const ids=r.points.map(p=>{const k=p.x+','+p.y;if(!map.has(k)){const id='n:'+k;map.set(k,id);nodes.push({id,...p});}return map.get(k);});const boundary=ids.map((a,i)=>{const b=ids[(i+1)%ids.length],k=[a,b].sort().join('|');if(!edges.has(k)){const id='w:'+k;edges.set(k,id);walls.push({id,start:a,end:b,thickness:r.thickness,height:r.height});}return edges.get(k);});rooms.push({id:r.id,name:r.name,nodes:ids,boundary,height:r.height,elevation:0});}return {version:2,unit:'cm',nodes,walls,rooms};}
+  function save531(p,g){const old=p.geometry531;p.geometry531={...copy531(g),graph:graph531(g)};try{localStorage.setItem(DKEY,JSON.stringify(D));return true;}catch(e){if(old===undefined)delete p.geometry531;else p.geometry531=old;toast('저장 공간이 부족해 초안을 저장하지 못했어요.');return false;}}
+  function precision531(start){const p=P();if(p.sample){toast('먼저 내 평면도를 만들어 주세요.');return;}if(p.geometry531&&!valid531(p)){toast('정밀 초안 데이터를 확인할 수 없어요. 기존 도면은 그대로예요.');return;}
+    if(!p.geometry531&&!start){dlg('정밀 설계 (베타)',`<p class="note">지금 도면의 방 구조를 복사해서 ㄱ자·ㄷ자·사선처럼 반듯하지 않은 방을 꼭짓점 단위로 그려 볼 수 있어요.</p><p class="note">베타 기능이에요. 초안은 기존 도면과 따로 저장되고, 아직 가구·문·창·상담 자료·오늘 하루 면적에는 반영되지 않아요.</p><button type="button" class="pri" data-g531start>초안 만들기</button><button type="button" class="sec" data-x>닫기</button>`,null);return;}
+    let g=copy531(p.geometry531||migrate531(p)),history=[],future=[],selected=g.rooms[0]?.id||'',vertex=0,free=null,linked=true;
+    if(!valid531({geometry531:g})){toast('기존 좌표를 변환할 수 없어요. 기존 도면은 그대로예요.');return;}
+    if(!p.geometry531&&!save531(p,g))return;
+    const room=()=>g.rooms.find(r=>r.id===selected),same=(a,b)=>a.x===b.x&&a.y===b.y;
+    const push=()=>{history.push(copy531(g));if(history.length>40)history.shift();future=[];};
+    const keepSel=()=>{if(!room())selected=g.rooms[0]?.id||'';vertex=Math.min(vertex,Math.max(0,(room()?.points.length||1)-1));};
+    const undoG=()=>{if(!history.length)return;future.push(copy531(g));g=history.pop();save531(p,g);keepSel();if($('dlg').open&&$('geo531cv'))render();};
+    const bad=()=>{toast('선이 겹치거나 면적이 없는 모양이 돼요. 다른 위치로 옮겨 주세요.');return false;};
+    const apply=pts=>{if(!polygon531(pts))return bad();push();room().points=pts;save531(p,g);return true;};
+    function movePoint(i,q){const r=room(),old=r.points[i];q={x:Math.round(q.x),y:Math.round(q.y)};if(same(old,q))return true;const next=g.rooms.map(z=>z===r?z.points.map((v,k)=>k===i?q:v):linked?z.points.map(v=>same(v,old)?q:v):z.points);if(!next.every(a=>polygon531(a)))return bad();push();g.rooms.forEach((z,k)=>z.points=next[k]);save531(p,g);return true;}
+    function render(){const keep=$('dlg').open?$('dlgF').scrollTop:0,r=room(),all=g.rooms.flatMap(q=>q.points),xs=all.map(q=>q.x),ys=all.map(q=>q.y),x=Math.min(0,...xs)-80,y=Math.min(0,...ys)-80,w=Math.max(400,...xs)-x+80,h=Math.max(350,...ys)-y+80;
+      const cvW=Math.max(200,Math.min(innerWidth*0.92,460)-40),u=Math.max(w/cvW,h/260);
+      const pts=a=>a.map(q=>q.x+','+q.y).join(' '),mid=a=>({x:a.reduce((s,q)=>s+q.x,0)/a.length,y:a.reduce((s,q)=>s+q.y,0)/a.length});
+      const bb=(k,t,dis)=>`<button type="button" data-g531="${k}" ${dis?'disabled':''}>${t}</button>`;
+      dlg('정밀 설계 (베타)',`<p class="note">초안은 기존 도면과 따로 저장돼요. 아직 가구·문·창·상담 자료·오늘 하루 면적에는 반영되지 않아요. <b>바꿀 때마다 자동으로 저장돼요.</b></p><div class="geo531bar">${bb('undo','↶ 되돌리기',!history.length)}${bb('redo','↷ 다시',!future.length)}${bb('rect','+ 직사각')}${bb('L','+ ㄱ자')}${bb('U','+ ㄷ자')}${bb('angle','+ 사선')}${bb('free',free?'자유형 취소':'+ 자유형')}</div>`+
+        `<svg id="geo531cv" viewBox="${x} ${y} ${w} ${h}" aria-label="정밀 도면" style="touch-action:none">${g.rooms.map(q=>`<polygon data-r531="${esc(q.id)}" points="${pts(q.points)}" fill="${q.id===selected?'#e7d5bc':'#f5ede3'}" stroke="#9a6738" stroke-width="${q.thickness}"/>`).join('')}${g.rooms.map(q=>{const m=mid(q.points);return `<text x="${m.x}" y="${m.y}" font-size="${12*u}" text-anchor="middle" dominant-baseline="middle" fill="#5b4636" pointer-events="none">${esc(q.name)}</text>`;}).join('')}${r?r.points.map((q,i)=>`<circle data-vis531="${i}" cx="${q.x}" cy="${q.y}" r="${9*u}" fill="${i===vertex?'#9a6738':'white'}" stroke="#9a6738" stroke-width="${2*u}" pointer-events="none"/><circle data-v531="${i}" cx="${q.x}" cy="${q.y}" r="${22*u}" fill="transparent"/>`).join(''):''}${free?`<polyline points="${pts(free)}" fill="none" stroke="#176a9b" stroke-width="${3*u}"/>${free.map(q=>`<circle cx="${q.x}" cy="${q.y}" r="${5*u}" fill="#176a9b"/>`).join('')}`:''}</svg>`+
+        (free?`<p class="note">도면을 눌러 꼭짓점을 차례로 찍어 주세요 (5cm 단위). 지금 ${free.length}개</p><button type="button" class="sec" data-g531="finish">자유형 완성</button>`:`<p class="note">꼭짓점을 끌어서 옮기거나, 아래에서 좌표를 직접 넣을 수 있어요.</p>`)+
+        `<label class="f">공간 선택<select id="geo531room">${g.rooms.map(q=>`<option value="${esc(q.id)}" ${q.id===selected?'selected':''}>${esc(q.name)} · ${area531(q.points).toFixed(2)}㎡</option>`).join('')}</select></label>`+
+        (r?`<label class="f">꼭짓점<select id="geo531vertex">${r.points.map((q,i)=>`<option value="${i}" ${i===vertex?'selected':''}>${i+1}번: ${q.x}, ${q.y} cm</option>`).join('')}</select></label><div class="row"><label class="f">X(cm)<input id="geo531x" type="number" step="any" inputmode="numeric" value="${r.points[vertex]?.x??0}"></label><label class="f">Y(cm)<input id="geo531y" type="number" step="any" inputmode="numeric" value="${r.points[vertex]?.y??0}"></label></div><label class="chk"><input type="checkbox" id="geo531link" ${linked?'checked':''}><span>붙어 있는 방의 같은 꼭짓점도 함께 옮기기</span></label><div class="geo531bar">${bb('point','좌표 적용')}${bb('insert','다음 변에 점 추가')}${bb('remove','점 삭제')}${bb('delete','공간 삭제')}</div><div class="row"><label class="f">이름<input id="geo531name" maxlength="30" value="${esc(r.name)}"></label><label class="f">벽 두께(cm)<input id="geo531th" type="number" step="any" inputmode="numeric" value="${r.thickness}"></label><label class="f">천장 높이(cm)<input id="geo531ht" type="number" step="any" inputmode="numeric" value="${r.height}"></label></div><div class="geo531bar">${bb('props','이름·두께·높이 적용')}</div>`:'')+
+        `<p class="note">면적은 벽 중심선 기준이고, 방끼리 겹친 부분은 따로 빼지 않아요.</p><div class="geo531bar">${bb('reset','기존 도면에서 다시 복사')}</div><button type="button" class="sec" data-x>닫기</button>`,null);
+      $('dlgF').scrollTop=keep;
+      const root=$('dlgB'),cv2=$('geo531cv');let drag=null;
+      const coord=e=>{const q=cv2.createSVGPoint();q.x=e.clientX;q.y=e.clientY;const z=q.matrixTransform(cv2.getScreenCTM().inverse());return {x:Math.round(z.x/5)*5,y:Math.round(z.y/5)*5};};
+      cv2.onpointerdown=e=>{const t=e.target;if(free){drag={free:true};return;}if(t.dataset.v531!==undefined){drag={i:+t.dataset.v531,x:e.clientX,y:e.clientY,moved:false};try{cv2.setPointerCapture(e.pointerId);}catch(_){}}else if(t.dataset.r531){selected=t.dataset.r531;vertex=0;render();}};
+      cv2.onpointermove=e=>{if(!drag||drag.free)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;if(!drag.moved)return;const z=coord(e),a=room().points.map((v,k)=>k===drag.i?z:v);const poly=[...cv2.querySelectorAll('polygon')].find(n=>n.dataset.r531===selected);if(poly)poly.setAttribute('points',pts(a));cv2.querySelectorAll(`[data-v531="${drag.i}"],[data-vis531="${drag.i}"]`).forEach(c=>{c.setAttribute('cx',z.x);c.setAttribute('cy',z.y);});};
+      cv2.onpointerup=e=>{const d=drag;drag=null;if(!d)return;if(d.free){if(free.length<80)free.push(coord(e));render();return;}vertex=d.i;if(d.moved)movePoint(d.i,coord(e));render();};
+      cv2.onpointercancel=()=>{drag=null;render();};
+      $('geo531room').onchange=e=>{selected=e.target.value;vertex=0;render();};
+      if(r){$('geo531vertex').onchange=e=>{vertex=Number(e.target.value);render();};$('geo531link').onchange=e=>{linked=e.target.checked;};}
+      root.querySelectorAll('[data-g531]').forEach(b=>b.onclick=()=>{const k=b.dataset.g531,a=r&&copy531(r.points);
+        if(k==='undo')return undoG();
+        if(k==='redo'&&future.length){history.push(copy531(g));g=future.pop();save531(p,g);}
+        else if(['rect','L','U','angle'].includes(k)){if(g.rooms.length>=100)return toast('공간은 100개까지 만들 수 있어요.');push();selected=uid();g.rooms.push({id:selected,name:'새 공간',points:shape531(k,Math.round((Math.max(0,...xs)+100)/5)*5,0),thickness:10,height:230,elevation:0});vertex=0;save531(p,g);}
+        else if(k==='free'){free=free?null:[];}
+        else if(k==='finish'){if(!polygon531(free)||g.rooms.length>=100){toast('꼭짓점을 3개 이상, 선이 겹치지 않게 찍어 주세요.');return;}push();selected=uid();g.rooms.push({id:selected,name:'자유 공간',points:free,thickness:10,height:230,elevation:0});free=null;vertex=0;save531(p,g);}
+        else if(k==='point'){const X=num($('geo531x').value,NaN),Y=num($('geo531y').value,NaN);if(!Number.isFinite(X)||!Number.isFinite(Y))return toast('좌표를 숫자로 적어 주세요.');movePoint(vertex,{x:X,y:Y});}
+        else if(k==='insert'){const q=a[(vertex+1)%a.length],v=a[vertex];a.splice(vertex+1,0,{x:Math.round((q.x+v.x)/2),y:Math.round((q.y+v.y)/2)});if(apply(a))vertex++;}
+        else if(k==='remove'){if(a.length<=3)return toast('꼭짓점은 3개 이상 있어야 해요.');a.splice(vertex,1);if(apply(a))vertex=0;}
+        else if(k==='delete'){const nm=r.name;push();g.rooms=g.rooms.filter(q=>q.id!==selected);selected=g.rooms[0]?.id||'';vertex=0;save531(p,g);render();toast(`'${nm}' 공간을 지웠어요.`,'되돌리기',undoG);return;}
+        else if(k==='props'){const t=Math.round(num($('geo531th').value,NaN)),hh=Math.round(num($('geo531ht').value,NaN));if(!(t>=1&&t<=100&&hh>=50&&hh<=1000))return toast('벽 두께는 1~100cm, 높이는 50~1000cm로 적어 주세요.');push();r.name=$('geo531name').value.trim().slice(0,30)||'공간';r.thickness=t;r.height=hh;save531(p,g);toast('적용했어요.');}
+        else if(k==='reset'){push();g=migrate531(p);selected=g.rooms[0]?.id||'';vertex=0;save531(p,g);render();toast('기존 도면에서 다시 복사했어요.','되돌리기',undoG);return;}
+        keepSel();render();});
+    }render();
+  }
+  $('dlgB').addEventListener('click',e=>{if(e.target.closest('[data-g531start]'))precision531(true);});
 
   /* ---------- 시작 ---------- */
   load();
