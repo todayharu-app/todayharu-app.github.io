@@ -1,0 +1,1 @@
+{"name": "하루 머니", "short_name": "하루 머니", "start_url": "./", "scope": "./", "id": "./", "display": "standalone", "theme_color": "#427c68", "background_color": "#faf9f6", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}
