@@ -1,5 +1,5 @@
 // 오늘 하루 - 오프라인에서도 열리도록 화면 파일을 보관합니다. 기록 자체는 휴대폰 저장소(IndexedDB)에 있습니다.
-const C = "haru-journal-20261218-v050a";
+const C = "haru-journal-20261218-v050b";
 const CORE = [
   "./",
   "./index.html",
@@ -51,7 +51,7 @@ self.addEventListener("fetch", (e) => {
           return r;
         })
         .catch(() =>
-          caches.match(q).then((r) => r || (q.mode === "navigate" ? caches.match("./") : Response.error())),
+          caches.open(C).then(c => c.match(q).then(r => r || (q.mode === "navigate" ? c.match("./").then(x => x || Response.error()) : Response.error()))),
         ),
     );
     return;
