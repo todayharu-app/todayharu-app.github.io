@@ -7,7 +7,9 @@ const PRESET=['결혼 날짜 정하기','예산 협의','웨딩홀 상담','스�
 const blank=()=>({version:1,profile:{me:'',partner:'',wedding:'',start:'',mode:'wedding'},theme:'system',goal:0,tasks:[],events:[],costs:[],logs:[]});
 const dateOK=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
 const str=x=>typeof x==='string'&&x.length<=2000,money=x=>Number.isSafeInteger(x)&&x>=0&&x<=1e12;
-function valid(d){return !!(d&&d.version===1&&d.profile&&['me','partner'].every(k=>str(d.profile[k]))&&['wedding','start'].every(k=>d.profile[k]===''||dateOK(d.profile[k]))&&Object.keys(modes).includes(d.profile.mode)&&themes.includes(d.theme)&&money(d.goal)&&['tasks','events','costs','logs'].every(k=>Array.isArray(d[k])&&d[k].length<=5000&&new Set(d[k].map(x=>x?.id)).size===d[k].length&&d[k].every(x=>x&&str(x.id)&&str(x.title)&&(k==='tasks'?typeof x.done==='boolean'&&OWN.includes(x.owner)&&(!x.date||dateOK(x.date)):dateOK(x.date))&&(k!=='costs'||money(x.plan)&&money(x.paid)&&(x.cat===undefined||CATS.includes(x.cat))&&(!x.due||dateOK(x.due))))));}
+const payKinds=["계약금","중도금","잔금","기타"];
+function validPay(c){return c.payments===undefined||(Array.isArray(c.payments)&&c.payments.length<=300&&new Set(c.payments.map(x=>x?.id)).size===c.payments.length&&c.payments.every(x=>x&&/^[a-zA-Z0-9-]{1,80}$/.test(x.id)&&dateOK(x.date)&&money(x.amount)&&x.amount>0&&payKinds.includes(x.kind))&&money(c.legacyPaid)&&c.paid===c.legacyPaid+c.payments.reduce((a,x)=>a+x.amount,0));}
+function valid(d){return !!(d&&d.version===1&&d.profile&&['me','partner'].every(k=>str(d.profile[k]))&&['wedding','start'].every(k=>d.profile[k]===''||dateOK(d.profile[k]))&&Object.keys(modes).includes(d.profile.mode)&&themes.includes(d.theme)&&money(d.goal)&&['tasks','events','costs','logs'].every(k=>Array.isArray(d[k])&&d[k].length<=5000&&new Set(d[k].map(x=>x?.id)).size===d[k].length&&d[k].every(x=>x&&str(x.id)&&str(x.title)&&(k==='tasks'?typeof x.done==='boolean'&&OWN.includes(x.owner)&&(!x.date||dateOK(x.date)):dateOK(x.date))&&(k!=='costs'||money(x.plan)&&money(x.paid)&&validPay(x)&&(x.cat===undefined||CATS.includes(x.cat))&&(!x.due||dateOK(x.due))))));}
 let d=blank(),blocked=false,page='홈';
 try{const raw=localStorage.getItem(KEY);if(raw){const x=JSON.parse(raw);if(!valid(x))throw Error();d=x}}catch(e){blocked=true}
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -27,7 +29,7 @@ const restore=prev=>save(n=>{for(const k of Object.keys(n))delete n[k];Object.as
 function dues(x=d){return x.costs.filter(c=>c.due&&c.plan>c.paid).map(c=>({id:'due_'+c.id,date:c.due,title:'잔금 · '+c.title,amt:c.plan-c.paid,due:true}))}
 function upcoming(n=5){const t=today();return [...d.events.map(e=>({id:e.id,date:e.date,title:e.title})),...dues()].filter(e=>e.date>=t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,n)}
 const keyDate=()=>d.profile.mode==='dating'?d.profile.start:d.profile.wedding;
-function writeSummary(){if(blocked)return;try{const has=d.profile.wedding||d.profile.start||d.tasks.length||d.events.length||d.costs.length;if(!has){localStorage.removeItem(SKEY);return}const [plan,paid]=totals();localStorage.setItem(SKEY,JSON.stringify({v:1,updatedAt:new Date().toISOString(),mode:d.profile.mode,modeLabel:modes[d.profile.mode],date:keyDate()||'',tasks:{done:d.tasks.filter(x=>x.done).length,total:d.tasks.length},budget:{goal:d.goal,plan,paid},events:upcoming(20).map(e=>({id:e.id,date:e.date,title:String(e.title).slice(0,40),due:!!e.due})),costs:d.costs.filter(c=>c.paid>0).slice(0,300).map(c=>({id:c.id,title:String(c.title).slice(0,40),paid:c.paid}))}))}catch(_){}}
+function writeSummary(){if(blocked)return;try{const has=d.profile.wedding||d.profile.start||d.tasks.length||d.events.length||d.costs.length;if(!has){localStorage.removeItem(SKEY);return}const [plan,paid]=totals();localStorage.setItem(SKEY,JSON.stringify({v:1,updatedAt:new Date().toISOString(),mode:d.profile.mode,modeLabel:modes[d.profile.mode],date:keyDate()||'',tasks:{done:d.tasks.filter(x=>x.done).length,total:d.tasks.length},budget:{goal:d.goal,plan,paid},events:upcoming(20).map(e=>({id:e.id,date:e.date,title:String(e.title).slice(0,40),due:!!e.due})),costs:d.costs.flatMap(c=>[{id:c.id,title:String(c.title).slice(0,40),paid:c.legacyPaid??c.paid},...(c.payments||[]).map(x=>({id:x.id,title:(c.title+" · "+x.kind).slice(0,40),paid:x.amount,date:x.date}))]).filter(c=>c.paid>0).slice(0,300)}))}catch(_){}}
 
 function save(fn){if(blocked){toast('저장이 멈춰 있어요. 우리 탭에서 원본을 먼저 백업해 주세요.');return false}const n=clone(d);fn(n);if(!valid(n)){toast('입력한 내용을 다시 확인해 주세요.');return false}try{localStorage.setItem(KEY,JSON.stringify(n));d=n;$('status').textContent='기기에 저장됨';writeSummary();render();return true}catch(e){toast('저장하지 못했어요. 기기 저장 공간을 확인해 주세요.');return false}}
 const btn=(label,action,cls='')=>`<button type="button" ${cls?`class="${cls}"`:''} data-action="${esc(action)}">${esc(label)}</button>`;
@@ -38,7 +40,7 @@ const upList=L=>L.map(e=>`<div class="up"><b>${md(e.date)}</b><span>${e.due?'<sp
 function item(k,x){
   if(k==='tasks')return `<div class="task"><button type="button" class="chk" data-action="toggle:${esc(x.id)}" aria-pressed="${x.done}" aria-label="${esc(x.title)} ${x.done?'완료 취소':'완료 표시'}"><i aria-hidden="true"></i><span><strong>${esc(x.title)}</strong><small>${esc(x.owner)}${x.date?' · '+esc(x.date):''}</small></span></button>${btn('수정','edit:tasks:'+x.id)}${btn('삭제','del:tasks:'+x.id)}</div>`;
   const sub=k==='costs'?`${x.cat?`<span class="tag">${esc(x.cat)}</span>`:''}${esc(x.date)} · 예상 ${won(x.plan)} · 낸 돈 ${won(x.paid)}${x.due&&x.plan>x.paid?` · 잔금 ${won(x.plan-x.paid)} (${md(x.due)})`:''}`:esc(x.date);
-  return `<div class="item"><strong>${esc(x.title)}</strong><small>${sub}</small><div class="row">${btn('수정','edit:'+k+':'+x.id)}${btn('삭제','del:'+k+':'+x.id)}${k==='logs'?btn('오늘 하루로 복사','copy:'+k+':'+x.id):''}</div></div>`;
+  return `<div class="item"><strong>${esc(x.title)}</strong><small>${sub}</small><div class="row">${btn('수정','edit:'+k+':'+x.id)}${btn('삭제','del:'+k+':'+x.id)}${k==='costs'?btn('납부 내역','payments:'+x.id):''}${k==='logs'?btn('오늘 하루로 복사','copy:'+k+':'+x.id):''}</div></div>`;
 }
 const list=(k,arr=d[k])=>arr.map(x=>item(k,x)).join('')||'<p class="muted">아직 등록한 내용이 없어요.</p>';
 function render(){
@@ -64,13 +66,13 @@ function edit(k,id){
   const names={tasks:'할 일',events:'일정',costs:'비용',logs:'기록'};
   let f=field('내용','title',x.title,'text',k==='costs'?'웨딩홀 계약금':k==='events'?'웨딩홀 투어':'');
   if(k==='tasks')f+=field('날짜 (선택)','date',x.date,'date')+select('담당','owner',{'나':'나','파트너':'파트너','함께':'함께'},x.owner);
-  else if(k==='costs')f+=select('분류','cat',Object.fromEntries(CATS.map(c=>[c,c])),x.cat||'기타')+field('계약·결제일','date',x.date,'date')+numField('예상 비용 (원)','plan',x.plan)+numField('지금까지 낸 돈 (원)','paid',x.paid)+field('잔금일 (선택)','due',x.due||'','date')+'<p class="muted">잔금일을 적으면 일정과 오늘 하루에 자동으로 보여요.</p>';
+  else if(k==='costs')f+=select('분류','cat',Object.fromEntries(CATS.map(c=>[c,c])),x.cat||'기타')+field('계약·결제일','date',x.date,'date')+numField('예상 비용 (원)','plan',x.plan)+(x.payments?`<p>기존 및 상세 납부 합계 ${won(x.paid)} · 납부 내역에서 추가하세요.</p>`:numField('지금까지 낸 돈 (원)','paid',x.paid))+field('잔금일 (선택)','due',x.due||'','date')+'<p class="muted">잔금일을 적으면 일정과 오늘 하루에 자동으로 보여요.</p>';
   else f+=field('날짜','date',x.date,'date');
   modal((d[k].some(y=>y.id===id)?names[k]+' 수정':names[k]+' 추가'),f,o=>{
     const title=String(o.title||'').trim();if(!title){toast('내용을 적어 주세요.');return false}
     if(k!=='tasks'&&!dateOK(o.date)){toast('날짜를 골라 주세요.');return false}
     const y={...x,title,date:o.date||''};if(k==='tasks'){y.owner=OWN.includes(o.owner)?o.owner:'함께'}
-    if(k==='costs'){y.plan=toNum(o.plan);y.paid=toNum(o.paid);y.cat=CATS.includes(o.cat)?o.cat:'기타';y.due=dateOK(o.due)?o.due:''}
+    if(k==='costs'){y.plan=toNum(o.plan);y.paid=x.payments?x.paid:toNum(o.paid);y.cat=CATS.includes(o.cat)?o.cat:'기타';y.due=dateOK(o.due)?o.due:''}
     else{delete y.plan;delete y.paid;delete y.cat;delete y.due}
     if(k!=='tasks'){delete y.owner;delete y.done}
     return save(n=>{const i=n[k].findIndex(z=>z.id===x.id);if(i<0)n[k].push(y);else n[k][i]=y})});
@@ -87,6 +89,8 @@ document.addEventListener('click',async e=>{
   if(op==='page'){page=k;render();scrollTo(0,0)}
   if(op==='profile')modal('우리 프로필',field('나','me',d.profile.me)+field('파트너','partner',d.profile.partner)+field('결혼 예정일','wedding',d.profile.wedding,'date')+field('연애 시작일','start',d.profile.start,'date')+select('모드','mode',modes,d.profile.mode),o=>save(n=>n.profile={me:String(o.me||'').trim().slice(0,30),partner:String(o.partner||'').trim().slice(0,30),wedding:dateOK(o.wedding)?o.wedding:'',start:dateOK(o.start)?o.start:'',mode:modes[o.mode]?o.mode:'wedding'}));
   if(op==='goal')modal('목표 예산',numField('금액 (원)','goal',d.goal),o=>save(n=>n.goal=toNum(o.goal)));
+  if(op==='paydel'){const prev=clone(d);if(save(n=>{const c=n.costs.find(z=>z.id===k),x=c&&c.payments.find(z=>z.id===id);if(!x)return;c.payments=c.payments.filter(z=>z.id!==id);c.paid-=x.amount})){$('editor').close();toast('납부 내역을 지웠어요. 이미 쓴 돈에 넣었다면 오늘 하루에서도 지워 주세요.','되돌리기',()=>restore(prev))}return}
+  if(op==='payments'){const c=d.costs.find(x=>x.id===k);if(!c)return;modal('납부 내역 · '+c.title,`<p>처음에 적은 낸 돈 ${won(c.legacyPaid??c.paid)}</p>${(c.payments||[]).map(x=>`<div class="task"><span class="chk"><span><strong>${esc(x.kind)} · ${won(x.amount)}</strong><small>${esc(x.date)}</small></span></span>${btn('삭제','paydel:'+c.id+':'+x.id)}</div>`).join('')}<p class="muted">새로 낸 돈만 추가하세요. 추가한 납부는 오늘 하루 카드에서 결제일 그대로 쓴 돈에 넣을 수 있어요.</p>`+select('납부 종류','kind',Object.fromEntries(payKinds.map(x=>[x,x])),'계약금')+field('실제 결제일','date',today(),'date')+numField('실제 결제액','amount',0),o=>{const amount=toNum(o.amount);if(!amount||!dateOK(o.date)||!payKinds.includes(o.kind)){toast('결제일과 결제액을 확인해 주세요.');return false};return save(n=>{const x=n.costs.find(z=>z.id===k);if(!x.payments){x.legacyPaid=x.paid;x.payments=[]}x.payments.push({id:uid(),kind:o.kind,date:o.date,amount});x.paid+=amount})},'납부 추가')}
   if(op==='add'||op==='edit')edit(k,id);
   if(op==='del'){const prev=clone(d);if(save(n=>n[k]=n[k].filter(x=>x.id!==id)))toast('지웠어요.','되돌리기',()=>restore(prev))}
   if(op==='toggle')save(n=>{const x=n.tasks.find(x=>x.id===k);if(x)x.done=!x.done});
