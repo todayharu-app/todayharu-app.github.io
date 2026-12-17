@@ -8662,7 +8662,7 @@ if (
       b.textContent = name; s2.className = "sub"; s2.textContent = sub; a.append(b, s2); g.append(a);
     }
     p.className = "sub"; p.textContent = "같은 기기에서 함께 쓰는 하루 시리즈예요. 앱별 저장 방식이 다를 수 있어요. 각 앱에서 백업과 연동 상태를 확인해 주세요.";
-    c.append(h, g, p); col.append(c);
+    const refresh = () => { for (const a of g.querySelectorAll('a')) { const key = {'./money/':'money','./move/':'move','./meal/':'meal'}[a.getAttribute('href')]; if (!key) continue; try { const raw=localStorage.getItem('haru:'+key+':v1'); const rows=raw?JSON.parse(raw):[]; a.querySelector('span').textContent=Array.isArray(rows)?'기기 기록 '+rows.length+'건':'기록 확인 필요'; } catch (_) { a.querySelector('span').textContent='기록 확인 필요'; } } }; c.append(h, g, p); col.append(c); refresh(); addEventListener('storage',refresh); addEventListener('pageshow',refresh);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
 })();
