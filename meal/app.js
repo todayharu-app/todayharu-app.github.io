@@ -5,3 +5,14 @@ const day=document.createElement('input');day.type='date';const now=new Date();d
 
 const mealRender=render;render=function(){mealRender();day.hidden=!['식단','냉장고'].includes(tab);report.hidden=day.hidden};render();
 
+
+
+/* 탭별 추가 입력 칸: 휴대폰 기본 입력창 대신 저장 폼 안에서 함께 입력 */
+function extraFields(onTab,html,read,fill){const box=document.createElement('div');box.className='extra';box.innerHTML=html;$('memo').closest('label').after(box);let pending=null;
+const baseSave=save;save=function(a){if(pending&&Array.isArray(a)&&a.length){const i=editingId?a.findIndex(r=>r.id===editingId):a.length-1;if(i>=0)a=a.map((r,k)=>k===i?{...r,...pending}:r)}pending=null;return baseSave(a)};
+let editingId=null;const baseReset=reset;reset=function(){baseReset();editingId=null;fill(box,null)};
+$('name').addEventListener('focus',()=>{if(editing&&editing!==editingId){editingId=editing;fill(box,rows.find(r=>r.id===editing)||null)}});
+const baseSubmit=$('entry').onsubmit;$('entry').onsubmit=e=>{e.preventDefault();pending=null;if(tab===onTab){const v=read(box,rows.find(r=>r.id===editing)||null);if(v===false)return;pending=v}editingId=editing;baseSubmit(e)};
+const baseRender=render;render=function(){baseRender();box.hidden=tab!==onTab};render()}
+extraFields('냉장고','<label>수량·단위 (선택)<input id="stock" maxlength="60" placeholder="2개, 300g"></label>',(box)=>({stock:box.querySelector('#stock').value.trim().slice(0,60)}),(box,r)=>{box.querySelector('#stock').value=r?.stock||''});
+const stock=document.createElement('section');report.after(stock);const sr=render;render=function(){sr();stock.replaceChildren();stock.hidden=tab!=='냉장고';if(stock.hidden)return;for(const r of rows.filter(x=>x.tab==='냉장고')){const p=document.createElement('p');p.textContent=r.name+' · '+(r.stock||'수량 미등록');stock.append(p)}};render();
