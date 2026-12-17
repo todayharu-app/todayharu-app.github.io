@@ -8302,7 +8302,7 @@ function ohData() {
   const mode = ["wedding", "dating", "newly"].includes(o.mode) ? o.mode : "wedding";
   const t = o.tasks && typeof o.tasks === "object" ? o.tasks : {}, b = o.budget && typeof o.budget === "object" ? o.budget : {};
   const ev = (Array.isArray(o.events) ? o.events.slice(0, 50) : []).map((e) => e && { id: Sx(e.id, 60), date: D(e.date), title: Sx(e.title, 40), due: !!e.due }).filter((e) => e && e.id && e.date && e.title);
-  const costs = (Array.isArray(o.costs) ? o.costs.slice(0, 300) : []).map((c) => c && { id: Sx(c.id, 80), title: Sx(c.title, 40), paid: N(c.paid) }).filter((c) => c && /^[a-zA-Z0-9-]{1,80}$/.test(c.id) && c.title && Number.isSafeInteger(c.paid) && c.paid > 0);
+  const costs = (Array.isArray(o.costs) ? o.costs.slice(0, 300) : []).map((c) => c && { id: Sx(c.id, 80), title: Sx(c.title, 40), paid: N(c.paid), date: D(c.date) }).filter((c) => c && /^[a-zA-Z0-9-]{1,80}$/.test(c.id) && c.title && Number.isSafeInteger(c.paid) && c.paid > 0);
   return { mode, label: Sx(o.modeLabel, 10) || "결혼 준비", date: D(o.date), done: N(t.done), total: N(t.total), goal: N(b.goal), plan: N(b.plan), paid: N(b.paid), ev, costs };
 }
 const ohEv = (d) => { const h = ohData(); return h ? h.ev.filter((e) => e.date === d) : []; };
@@ -8340,7 +8340,7 @@ document.addEventListener("click", async (e) => {
   if (!x) return;
   b.disabled = true;
   try {
-    if (await put("spend", "oh_" + x.id + "_" + x.paid, { date: today, at: Date.now(), amt: x.left, memo: ("우리 하루 · " + x.title + (x.sent ? " 추가 납부" : "")).slice(0, 40) })) { toast("쓴 돈에 넣었습니다."); rZoh(); }
+    if (await put("spend", "oh_" + x.id + "_" + x.paid, { date: x.date || today, at: Date.now(), amt: x.left, memo: ("우리 하루 · " + x.title + (x.sent ? " 추가 납부" : "")).slice(0, 40) })) { toast("쓴 돈에 넣었습니다."); rZoh(); }
   } finally { b.disabled = false; }
 });
 addEventListener("storage", (e) => { if (e.key === OHK && typeof rToday === "function") rToday(); });
