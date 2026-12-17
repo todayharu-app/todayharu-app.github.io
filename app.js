@@ -8204,7 +8204,7 @@ function hsData() {
 }
 const hsEv = (d) => { const h = hsData(); return h ? h.ev.filter((e) => e.date === d) : []; };
 const hsH = (e, h) =>
-  `<div class="plan"><i class="dot s"></i><b>${esc(e.time || "하루")}</b><span>${esc(e.title)}<small>하루공간, ${esc(h.pn(e.pid))}</small></span><a href="./space/">열기</a></div>`;
+  `<div class="plan"><i class="dot s"></i><b>${esc(e.time || "하루")}</b><span>${esc(e.title)}<small>하루공간, ${esc(h.pn(e.pid))}</small></span><a href="./space/?project=${encodeURIComponent(e.pid)}">열기</a></div>`;
 function hsPlan(p) {
   const pl = p.plan, W = 132, H = 92;
   if (!pl || !pl.w || !pl.h || !pl.rooms.length)
@@ -8223,21 +8223,21 @@ function rZhs() {
   const p = h.cur, n = h.projects.length;
   const dd = p.move ? Math.round((pd(p.move) - pd(today)) / 864e5) : null;
   const chip = dd == null || dd < 0 ? "" : `<span class="hschip">${dd === 0 ? "오늘 이사" : "이사 D-" + dd}</span>`;
-  const pct = p.budget > 0 ? Math.min(100, Math.round((p.spent / p.budget) * 100)) : 0;
+  const pct = p.budget > 0 ? Math.round((p.spent / p.budget) * 100) : 0;
   const up = h.ev.filter((e) => e.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 3);
-  const m = today.slice(0, 7), mx = h.ex.filter((e) => e.date.slice(0, 7) === m).sort((a, b) => b.date.localeCompare(a.date));
+  const m = today.slice(0, 7), mx = h.ex.filter((e) => e.date.slice(0, 7) === m && (!e.pid || e.pid === p.id)).sort((a, b) => b.date.localeCompare(a.date));
   const tl = h.lg.filter((e) => e.date === today).slice(-1)[0];
   const md = (d) => { const x = pd(d); return x.getMonth() + 1 + "/" + x.getDate(); };
   el.innerHTML =
     `<div class="row sp"><h2>우리 집 꾸미기</h2>${chip}</div>` +
     `<div class="hstop">${hsPlan(p)}<div class="col hsinfo"><p><b>${esc(p.name)}</b>${p.area ? ` <span class="sub">${esc(String(Math.round(p.area * 10) / 10))}㎡</span>` : ""}${n > 1 ? ` <span class="sub">외 ${n - 1}곳</span>` : ""}</p>` +
     (p.total ? `<p class="sub">배치 ${p.placed} / ${p.total}</p>` : "") +
-    (p.budget ? `<p class="sub">예산 ${hsMan(p.spent)} / ${hsMan(p.budget)}</p><div class="hsbar" role="img" aria-label="예산 ${pct}% 사용"><i style="width:${pct}%"></i></div>` : "") +
+    (p.budget ? `<p class="sub">예산 ${hsMan(p.spent)} / ${hsMan(p.budget)} · ${pct}%${p.spent > p.budget ? ` · 초과 ${won(p.spent-p.budget)}` : ""}</p><div class="hsbar" role="img" aria-label="예산 ${pct}% 사용"><i style="width:${Math.min(100, pct)}%"></i></div>` : "") +
     `</div></div>` +
     (up.length ? `<div class="hsl"><p class="hst">다가오는 일정</p>${up.map((e) => `<p><b>${md(e.date)}</b> ${esc(e.title)}${e.time ? ` <span class="sub">${e.time}</span>` : ""}</p>`).join("")}</div>` : "") +
     (mx.length ? `<div class="hsl"><p class="hst">이달 인테리어 지출 <span class="sub">${won(mx.reduce((a, x) => a + x.amt, 0))}</span></p>${mx.slice(0, 3).map((e) => { const done = S.spend.some((x) => x.id === "hs_" + e.id); return `<div class="row sp"><span>${md(e.date)} ${esc(e.title)} <b>${won(e.amt)}</b></span>${done ? '<span class="sub">쓴 돈에 있음</span>' : `<button type="button" class="txt" data-hsimp="${esc(e.id)}">쓴 돈에 넣기</button>`}</div>`; }).join("")}</div>` : "") +
     (tl ? `<div class="hsl"><p class="hst">오늘 하루공간 기록</p><div class="row sp"><span>${esc(tl.note)}</span><button type="button" class="txt" data-hslog="${esc(tl.id)}">오늘 한 줄로</button></div></div>` : "") +
-    `<a class="hsgo" href="./space/">하루공간 열기</a>`;
+    `<a class="hsgo" href="./space/?project=${encodeURIComponent(p.id)}">하루공간 열기</a>`;
 }
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-hsimp],[data-hslog]");
@@ -8251,7 +8251,11 @@ document.addEventListener("click", async (e) => {
   } else {
     const x = h.lg.find((q) => q.id === b.dataset.hslog), t = $("text");
     if (!x || !t) return;
-    t.value = x.note;
+    const line = "[하루공간] " + x.note;
+    if (t.value.split("\n").includes(line)) { toast("이미 입력한 기록이에요."); return; }
+    const next = t.value ? t.value + "\n" + line : line;
+    if (next.length > t.maxLength && t.maxLength > 0) { toast("기록 길이 제한을 넘어요. 기존 글은 유지했어요."); return; }
+    t.value = next;
     t.dispatchEvent(new Event("input", { bubbles: true }));
     t.scrollIntoView({ block: "center" });
     t.focus();
