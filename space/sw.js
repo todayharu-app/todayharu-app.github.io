@@ -1,5 +1,5 @@
 // 하루공간 - 오프라인에서도 열리도록 화면 파일을 보관합니다. 평면도 기록은 이 기기 저장소에 있습니다.
-const C = "space-20261217-v0532b";
+const C = "space-20261217-v0532c";
 const CORE = ["./", "./index.html", "./space.css", "./space.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./maskable-512.png", "./apple-touch-icon.png", "./privacy.html", "../assets/PretendardVariable.woff2"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(C).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
