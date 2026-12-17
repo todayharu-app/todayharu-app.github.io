@@ -8661,7 +8661,7 @@ if (
       a.href = href; a.style.cssText = "display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;text-decoration:none;color:inherit";
       b.textContent = name; s2.className = "sub"; s2.textContent = sub; a.append(b, s2); g.append(a);
     }
-    p.className = "sub"; p.textContent = "같은 기기에서 함께 쓰는 하루 시리즈예요. 기록은 앱마다 이 기기에만 저장돼요.";
+    p.className = "sub"; p.textContent = "같은 기기에서 함께 쓰는 하루 시리즈예요. 앱별 저장 방식이 다를 수 있어요. 각 앱에서 백업과 연동 상태를 확인해 주세요.";
     c.append(h, g, p); col.append(c);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
