@@ -1664,7 +1664,7 @@
   const valid51=p=>(p.moving51===undefined||Array.isArray(p.moving51)&&p.moving51.every(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&own51(statuses51,x.status)&&[x.w,x.d,x.h,x.qty].every(n=>Number.isFinite(n)&&n>0)&&Number.isInteger(x.qty)&&(x.kg===null||x.kg===undefined||Number.isFinite(x.kg)&&x.kg>=0)))&&(p.truck51==null||typeof p.truck51==='object'&&['cw','cd','ch','ck'].every(k=>p.truck51[k]==null||Number.isFinite(p.truck51[k])&&p.truck51[k]>0)&&Number.isFinite(p.truck51.mg)&&p.truck51.mg>=0&&p.truck51.mg<=100);
   const r51=n=>Math.round(n*10)/10;
   const margin51=p=>p.truck51&&Number.isFinite(p.truck51.mg)?p.truck51.mg:25;
-  const moveButton51=()=>'<button type="button" class="op move51" data-move51="list"><b>이삿짐 관리 · 차량 추천</b><span>물품 분류 · 예상 부피 · 상담 자료</span></button>';
+  const moveButton51=()=>'<button type="button" class="op move51" data-move51="list"><b>이삿짐 관리 · 차량 추천</b><span>기존 물품 유지 · 하루 이사에서 복사 가능</span></button>';
   const b51=(a,t,id='')=>`<button type="button" class="sec" data-move51="${a}" data-mid51="${esc(id)}">${t}</button>`;
   const x51=(id,title)=>`<button type="button" class="ib del" data-move51="delete" data-mid51="${esc(id)}" aria-label="${esc(title)} 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
   function calc51(items,margin=25){const take=items.filter(x=>x.status==='take');const volume=take.reduce((a,x)=>a+x.w*x.d*x.h*x.qty/1e6,0);return {volume,packed:take.reduce((a,x)=>a+x.w*x.d*x.h*x.qty/1e6*(x.packed52?1:1+margin/100),0),weight:take.reduce((a,x)=>a+(x.kg||0)*x.qty,0),unknown:take.some(x=>x.kg==null),count:take.reduce((a,x)=>a+x.qty,0)};}
