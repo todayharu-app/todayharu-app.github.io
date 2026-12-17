@@ -2695,3 +2695,18 @@ dialog label {
 #zhs .hsgo{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--hs);color:#fff;font-weight:700;text-decoration:none}
 [data-theme="dark"] #zhs .hsgo{color:#1b1511}
 .plan .dot.s{background:var(--hs)}
+
+#zoh{--hs:#985d69;--hsbg:#f6e8ea}
+[data-theme="dark"] #zoh{--hs:#e6aeb9;--hsbg:#3a2a30}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #zoh{--hs:#e6aeb9;--hsbg:#3a2a30}}
+#zoh .hschip{background:var(--hsbg);color:var(--hs);font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+#zoh>p{margin:0}
+#zoh .hsbar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+#zoh .hsbar i{display:block;height:100%;background:var(--hs)}
+#zoh .hsl{border-top:1.5px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
+#zoh .hsl p{margin:0}
+#zoh .hst{font-weight:700}
+#zoh .hsgo{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--hs);color:#fff;font-weight:700;text-decoration:none}
+[data-theme="dark"] #zoh .hsgo{color:#1b1511}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #zoh .hsgo{color:#1b1511}}
+.plan .dot.o{background:#985d69}

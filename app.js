@@ -322,6 +322,7 @@
         const h = hsData();
         return h ? h.ev.filter((e) => e.date === d).map((e) => [e.time || "", hsH(e, h)]) : [];
       })(),
+      ...ohEv(d).map((e) => ["", ohH(e)]),
     ]
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map((x) => x[1])
@@ -737,6 +738,7 @@
     zAll();
     zpAll();
     rZhs();
+    rZoh();
     if ($("fxd") && $("fxd").open) rFx();
     if ($("nmt")) $("nmt").hidden = TH() !== "baby";
     const d = pd(today),
@@ -842,7 +844,7 @@
           q = dayMood(k),
           t = of(k).find((r) => okImg(r.thumb)),
           w = (d.getDay() + i) % 7;
-        return `<button data-day="${k}" aria-pressed="${k === sel}" aria-label="${nice(k)}" class="${t ? "p" : q != null ? "f" : w === 0 || isOff(k) ? "sun" : w === 6 ? "sat" : ""}" style="${t ? `background-image:url(${t.thumb});` : q != null ? "background-color:" + MOOD[q][1] : of(k).length ? "background-color:var(--line)" : ""}">${i + 1}${plansOf(k).length || gOf(k).length || hsEv(k).length ? "<em></em>" : ""}${spendOf(k).length ? '<i class="spentMark"></i>' : ""}</button>`;
+        return `<button data-day="${k}" aria-pressed="${k === sel}" aria-label="${nice(k)}" class="${t ? "p" : q != null ? "f" : w === 0 || isOff(k) ? "sun" : w === 6 ? "sat" : ""}" style="${t ? `background-image:url(${t.thumb});` : q != null ? "background-color:" + MOOD[q][1] : of(k).length ? "background-color:var(--line)" : ""}">${i + 1}${plansOf(k).length || gOf(k).length || hsEv(k).length || ohEv(k).length ? "<em></em>" : ""}${spendOf(k).length ? '<i class="spentMark"></i>' : ""}</button>`;
       }).join("");
     if (fkind !== "전체" && !kinds().includes(fkind)) fkind = "전체";
     press("fil", ["전체", ...kinds()], fkind, "fil");
@@ -4118,6 +4120,7 @@
     ["umb", "우산"],
     ["dd", "디데이"],
     ["zhs", "우리 집 꾸미기"],
+    ["zoh", "우리 하루"],
     ["menu", "메뉴 추천"],
     ["alm", "알람·모닝콜"],
     ["tm", "공부·타이머"],
@@ -4192,6 +4195,7 @@
       "umb",
       "dd",
       "zhs",
+      "zoh",
       "goal",
       "menu",
       "past",
@@ -4243,6 +4247,7 @@
       umb: "우산",
       dd: "디데이",
       zhs: "우리 집 꾸미기",
+      zoh: "우리 하루",
       plans: "오늘 일정",
       comp: "오늘 한 줄",
       menu: "메뉴 추천",
@@ -8281,6 +8286,52 @@ document.addEventListener("click", async (e) => {
   }
 });
 addEventListener("storage", (e) => { if (e.key === HSK && typeof rToday === "function") rToday(); });
+/* ===== 우리 하루 연계: 같은 사이트의 우리 하루(/couple/)가 남긴 요약을 읽기만 한다 ===== */
+const OHK = "ourHaru:v1";
+let ohRaw = null;
+function ohData() {
+  let s = null;
+  try { s = localStorage.getItem(OHK); } catch (_) { return null; }
+  ohRaw = s;
+  if (!s) return null;
+  let o;
+  try { o = JSON.parse(s); } catch (_) { return null; }
+  if (!o || typeof o !== "object" || o.v !== 1) return null;
+  const N = (x) => (typeof x === "number" && isFinite(x) && x >= 0 ? x : 0), D = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : ""), Sx = (x, n) => (typeof x === "string" ? x.slice(0, n) : "");
+  const mode = ["wedding", "dating", "newly"].includes(o.mode) ? o.mode : "wedding";
+  const t = o.tasks && typeof o.tasks === "object" ? o.tasks : {}, b = o.budget && typeof o.budget === "object" ? o.budget : {};
+  const ev = (Array.isArray(o.events) ? o.events.slice(0, 50) : []).map((e) => e && { id: Sx(e.id, 60), date: D(e.date), title: Sx(e.title, 40), due: !!e.due }).filter((e) => e && e.id && e.date && e.title);
+  return { mode, label: Sx(o.modeLabel, 10) || "결혼 준비", date: D(o.date), done: N(t.done), total: N(t.total), goal: N(b.goal), plan: N(b.plan), paid: N(b.paid), ev };
+}
+const ohEv = (d) => { const h = ohData(); return h ? h.ev.filter((e) => e.date === d) : []; };
+const ohH = (e) => `<div class="plan"><i class="dot o"></i><b>${e.due ? "잔금" : "하루"}</b><span>${esc(e.title)}<small>우리 하루</small></span><a href="./couple/">열기</a></div>`;
+function rZoh() {
+  const el = $("zoh");
+  if (!el) return;
+  const h = ohData();
+  if (!h) { el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  const dd = h.date ? Math.round((pd(h.date) - pd(today)) / 864e5) : null;
+  const chip = dd == null ? "" : h.mode === "dating" ? `<span class="hschip">D+${Math.abs(dd) + 1}</span>` : dd >= 0 ? `<span class="hschip">${dd === 0 ? "결혼식 D-day" : "결혼 D-" + dd}</span>` : h.mode === "newly" ? `<span class="hschip">결혼 ${-dd + 1}일째</span>` : "";
+  const pct = h.total ? Math.round((h.done / h.total) * 100) : 0, bp = h.goal ? Math.round((h.paid / h.goal) * 100) : 0;
+  const md = (d) => { const x = pd(d); return x.getMonth() + 1 + "/" + x.getDate(); };
+  const up = h.ev.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+  el.innerHTML =
+    `<div class="row sp"><h2>우리 하루</h2>${chip}</div>` +
+    `<p class="sub">${esc(h.label)}${h.date ? " · " + esc(h.date) : ""}</p>` +
+    (h.total ? `<p class="sub">준비 ${h.done}/${h.total} · ${pct}%</p><div class="hsbar" role="img" aria-label="준비 ${pct}% 완료"><i style="width:${pct}%"></i></div>` : "") +
+    (h.goal || h.plan ? `<p class="sub">예산 낸 돈 ${hsMan(h.paid)}${h.goal ? " / 목표 " + hsMan(h.goal) + " · " + bp + "%" : ""}${h.plan > h.paid ? " · 남은 잔금 " + hsMan(h.plan - h.paid) : ""}</p>${h.goal ? `<div class="hsbar" role="img" aria-label="예산 ${bp}% 사용"><i style="width:${Math.min(100, bp)}%"></i></div>` : ""}` : "") +
+    (up.length ? `<div class="hsl"><p class="hst">다가오는 일정</p>${up.map((e) => `<p><b>${md(e.date)}</b> ${e.due ? '<span class="sub">잔금</span> ' : ""}${esc(e.title.replace(/^잔금 · /, ""))}</p>`).join("")}</div>` : "") +
+    `<a class="hsgo" href="./couple/">우리 하루 열기</a>`;
+}
+addEventListener("storage", (e) => { if (e.key === OHK && typeof rToday === "function") rToday(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  let s = null;
+  try { s = localStorage.getItem(OHK); } catch (_) {}
+  if (s !== ohRaw && typeof rToday === "function") rToday();
+});
+
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   let s = null;
