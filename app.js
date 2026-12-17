@@ -1318,7 +1318,7 @@
       ],
       x || { date },
       async (o) => {
-        const amt = readWon(o.amt);
+        const neg = !!(x && +x.amt < 0), raw = readWon(String(o.amt).replace(/^-/, "")), amt = raw ? (neg ? -raw : raw) : null;
         if (!amt) {
           $("f-amt").focus();
           return false;
@@ -8302,8 +8302,9 @@ function ohData() {
   const mode = ["wedding", "dating", "newly"].includes(o.mode) ? o.mode : "wedding";
   const t = o.tasks && typeof o.tasks === "object" ? o.tasks : {}, b = o.budget && typeof o.budget === "object" ? o.budget : {};
   const ev = (Array.isArray(o.events) ? o.events.slice(0, 50) : []).map((e) => e && { id: Sx(e.id, 60), date: D(e.date), title: Sx(e.title, 40), due: !!e.due }).filter((e) => e && e.id && e.date && e.title);
-  const costs = (Array.isArray(o.costs) ? o.costs.slice(0, 300) : []).map((c) => c && { id: Sx(c.id, 80), title: Sx(c.title, 40), paid: N(c.paid), date: D(c.date) }).filter((c) => c && /^[a-zA-Z0-9-]{1,80}$/.test(c.id) && c.title && Number.isSafeInteger(c.paid) && c.paid > 0);
-  return { mode, label: Sx(o.modeLabel, 10) || "결혼 준비", date: D(o.date), done: N(t.done), total: N(t.total), goal: N(b.goal), plan: N(b.plan), paid: N(b.paid), ev, costs };
+  const costs = (Array.isArray(o.costs) ? o.costs.slice(0, 400) : []).map((c) => c && { id: Sx(c.id, 80), title: Sx(c.title, 40), paid: N(c.paid), date: D(c.date), rdate: D(c.rdate) }).filter((c) => c && /^[a-zA-Z0-9-]{1,80}$/.test(c.id) && c.title && Number.isSafeInteger(c.paid));
+  const logs=(Array.isArray(o.logs)?o.logs.slice(0,100):[]).filter(r=>r&&/^[a-zA-Z0-9-]{1,80}$/.test(r.id)&&D(r.date)&&typeof r.title==='string').map(r=>({id:r.id,date:r.date,title:Sx(r.title,200)}));
+  return { logs,mode, label: Sx(o.modeLabel, 10) || "결혼 준비", date: D(o.date), done: N(t.done), total: N(t.total), goal: N(b.goal), plan: N(b.plan), paid: N(b.paid), ev, costs };
 }
 const ohEv = (d) => { const h = ohData(); return h ? h.ev.filter((e) => e.date === d) : []; };
 const ohH = (e) => `<div class="plan"><i class="dot o"></i><b>${e.due ? "잔금" : "하루"}</b><span>${esc(e.title)}<small>우리 하루</small></span><a href="./couple/">열기</a></div>`;
@@ -8318,20 +8319,24 @@ function rZoh() {
   const pct = h.total ? Math.round((h.done / h.total) * 100) : 0, bp = h.goal ? Math.round((h.paid / h.goal) * 100) : 0;
   const md = (d) => { const x = pd(d); return x.getMonth() + 1 + "/" + x.getDate(); };
   const up = h.ev.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
-  const pend = ohPending(h);
+  const pend = ohPending(h), pays = pend.filter((x) => x.left > 0), refs = pend.filter((x) => x.left < 0), logs = h.logs.filter((r) => !ohLogUsed(r)).slice(-3);
   el.innerHTML =
     `<div class="row sp"><h2>우리 하루</h2>${chip}</div>` +
     `<p class="sub">${esc(h.label)}${h.date ? " · " + esc(h.date) : ""}</p>` +
     (h.total ? `<p class="sub">준비 ${h.done}/${h.total} · ${pct}%</p><div class="hsbar" role="img" aria-label="준비 ${pct}% 완료"><i style="width:${pct}%"></i></div>` : "") +
     (h.goal || h.plan ? `<p class="sub">예산 낸 돈 ${hsMan(h.paid)}${h.goal ? " / 목표 " + hsMan(h.goal) + " · " + bp + "%" : ""}${h.plan > h.paid ? " · 남은 잔금 " + hsMan(h.plan - h.paid) : ""}</p>${h.goal ? `<div class="hsbar" role="img" aria-label="예산 ${bp}% 사용"><i style="width:${Math.min(100, bp)}%"></i></div>` : ""}` : "") +
     (up.length ? `<div class="hsl"><p class="hst">다가오는 일정</p>${up.map((e) => `<p><b>${md(e.date)}</b> ${e.due ? '<span class="sub">잔금</span> ' : ""}${esc(e.title.replace(/^잔금 · /, ""))}</p>`).join("")}</div>` : "") +
-    (pend.length ? `<div class="hsl"><p class="hst">쓴 돈에 넣을 결혼 비용 <span class="sub">${won(pend.reduce((a, x) => a + x.left, 0))}</span></p>${pend.slice(0, 4).map((x) => `<div class="row sp"><span>${esc(x.title)} <b>${won(x.left)}</b>${x.sent ? ' <span class="sub">추가 납부</span>' : ""}</span><button type="button" class="txt" data-ohimp="${esc(x.id)}">쓴 돈에 넣기</button></div>`).join("")}${pend.length > 4 ? `<p class="sub">외 ${pend.length - 4}건</p>` : ""}</div>` : "") +
+    (pays.length ? `<div class="hsl"><p class="hst">쓴 돈에 넣을 결혼 비용 <span class="sub">${won(pays.reduce((a, x) => a + x.left, 0))}</span></p>${pays.slice(0, 4).map((x) => `<div class="row sp"><span>${esc(x.title)} <b>${won(x.left)}</b>${x.sent > 0 ? ' <span class="sub">추가 납부</span>' : ""}</span><button type="button" class="txt" data-ohimp="${esc(x.id)}">쓴 돈에 넣기</button></div>`).join("")}${pays.length > 4 ? `<p class="sub">외 ${pays.length - 4}건</p>` : ""}</div>` : "") +
+    (refs.length ? `<div class="hsl"><p class="hst">돌려받은 결혼 비용</p>${refs.slice(0, 4).map((x) => `<div class="row sp"><span>${esc(x.title)} <b>${won(-x.left)}</b> <span class="sub">환불</span></span><button type="button" class="txt" data-ohimp="${esc(x.id)}">환불 넣기</button></div>`).join("")}</div>` : "") +
+    (logs.length ? `<div class="hsl"><p class="hst">우리 하루 기록</p>${logs.map((r) => `<div class="row sp"><span>${esc(r.title.length > 40 ? r.title.slice(0, 40) + "…" : r.title)}</span><button type="button" class="txt" data-ohl="${esc(r.id)}">오늘 한 줄로</button></div>`).join("")}</div>` : "") +
     `<a class="hsgo" href="./couple/">우리 하루 열기</a>`;
 }
 
 /* 결혼 비용은 나눠 내므로, 쓴 돈에 이미 넣은 금액을 빼고 새로 낸 차액만 넣는다 */
 const ohSent = (id) => S.spend.filter((q) => q.id === "oh_" + id || String(q.id).startsWith("oh_" + id + "_")).reduce((a, q) => a + (Number(q.amt) || 0), 0);
-const ohPending = (h) => h.costs.map((c) => { const sent = ohSent(c.id); return { ...c, sent, left: c.paid - sent }; }).filter((c) => c.left > 0);
+const ohPending = (h) => h.costs.map((c) => { const sent = ohSent(c.id); return { ...c, sent, left: c.paid - sent }; }).filter((c) => c.left !== 0);
+const ohLogLine = (r) => "[우리 하루 " + r.date + "] " + r.title;
+const ohLogUsed = (r) => { const line = ohLogLine(r), t = $("text"); return S.records.some((x) => String(x.text || "").includes(line)) || !!(t && t.value.includes(line)); };
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-ohimp]");
   if (!b) return;
@@ -8340,8 +8345,23 @@ document.addEventListener("click", async (e) => {
   if (!x) return;
   b.disabled = true;
   try {
-    if (await put("spend", "oh_" + x.id + "_" + x.paid, { date: x.date || today, at: Date.now(), amt: x.left, memo: ("우리 하루 · " + x.title + (x.sent ? " 추가 납부" : "")).slice(0, 40) })) { toast("쓴 돈에 넣었습니다."); rZoh(); }
+    const refund = x.left < 0;
+    if (await put("spend", "oh_" + x.id + "_" + Date.now().toString(36), { date: (refund ? x.rdate : x.date) || today, at: Date.now(), amt: x.left, memo: ("우리 하루 · " + x.title + (refund ? " 환불" : x.sent > 0 ? " 추가 납부" : "")).slice(0, 40) })) { toast(refund ? "환불을 쓴 돈에 반영했어요." : "쓴 돈에 넣었습니다."); rZoh(); }
   } finally { b.disabled = false; }
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ohl]");
+  if (!b) return;
+  const h = ohData(), r = h && h.logs.find((x) => x.id === b.dataset.ohl), t = $("text");
+  if (!r || !t) return;
+  if (ohLogUsed(r)) { toast("이미 입력한 기록이에요."); rZoh(); return; }
+  const line = ohLogLine(r), next = t.value ? t.value + "\n" + line : line;
+  if (t.maxLength > 0 && next.length > t.maxLength) { toast("기록 길이 제한을 넘어요."); return; }
+  t.value = next;
+  t.dispatchEvent(new Event("input", { bubbles: true }));
+  t.scrollIntoView({ block: "center" });
+  t.focus();
+  rZoh();
 });
 addEventListener("storage", (e) => { if (e.key === OHK && typeof rToday === "function") rToday(); });
 document.addEventListener("visibilitychange", () => {
