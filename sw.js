@@ -1,5 +1,5 @@
 // 오늘 하루 - 오프라인에서도 열리도록 화면 파일을 보관합니다. 기록 자체는 휴대폰 저장소(IndexedDB)에 있습니다.
-const C = "haru-journal-20261217-v048a";
+const C = "haru-journal-20261218-v049b";
 const CORE = [
   "./",
   "./index.html",
@@ -29,7 +29,7 @@ self.addEventListener("activate", (e) => {
     caches
       .keys()
       .then((ks) =>
-        Promise.all(ks.filter((k) => k.startsWith("haru-") && k !== C).map((k) => caches.delete(k))),
+        Promise.all(ks.filter((k) => k.startsWith("haru-journal-") && k !== C).map((k) => caches.delete(k))),
       )
       .then(() => self.clients.claim()),
   );
@@ -39,7 +39,7 @@ self.addEventListener("fetch", (e) => {
   if (q.method !== "GET") return;
   const u = new URL(q.url);
   // 하루공간(/space/)과 우리 하루(/couple/)는 각자 서비스 워커가 맡습니다.
-  if (u.origin === location.origin && /\/(space|couple)(\/|$)/.test(u.pathname)) return;
+  if (u.origin === location.origin && /\/(space|couple|money|move|meal)(\/|$)/.test(u.pathname)) return;
   // 화면(html)은 새 버전을 먼저 받고, 인터넷이 안 되면 보관본을 엽니다.
   if (q.mode === "navigate" || (u.origin === location.origin && /\.(css|js)$/.test(u.pathname))) {
     e.respondWith(

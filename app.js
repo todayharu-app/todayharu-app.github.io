@@ -8646,3 +8646,23 @@ if (
   (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))
 )
   addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+
+;(() => {
+  /* 하루 앱 모음: '나' 탭에 카드로 보여 준다 (화면 위에 떠서 내용을 가리지 않게) */
+  const APPS = [["./space/", "하루공간", "평면도·인테리어"], ["./couple/", "우리 하루", "결혼 준비"], ["./money/", "하루 머니", "가계부·자산"], ["./move/", "하루 이사", "임장·계약·입주"], ["./meal/", "하루 식사", "식단·장보기"]];
+  const add = () => {
+    const col = document.querySelector("#v-me .col");
+    if (!col || document.getElementById("haruLife")) return;
+    const c = document.createElement("div"), h = document.createElement("h2"), g = document.createElement("div"), p = document.createElement("p");
+    c.className = "card col"; c.id = "haruLife"; h.textContent = "하루 앱 모음";
+    g.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
+    for (const [href, name, sub] of APPS) {
+      const a = document.createElement("a"), b = document.createElement("b"), s2 = document.createElement("span");
+      a.href = href; a.style.cssText = "display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;text-decoration:none;color:inherit";
+      b.textContent = name; s2.className = "sub"; s2.textContent = sub; a.append(b, s2); g.append(a);
+    }
+    p.className = "sub"; p.textContent = "같은 기기에서 함께 쓰는 하루 시리즈예요. 기록은 앱마다 이 기기에만 저장돼요.";
+    c.append(h, g, p); col.append(c);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
+})();
