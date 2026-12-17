@@ -151,7 +151,7 @@
     sample = null;
   };
   const hasSample = () => D.projects.some((x) => x.sample);
-  const blankP = (name) => ({ id: uid(), name: name || "우리 집", rooms: [], ops: [], items: [], lts: [], bg: null, move: "", budget: 0, events: [], exps: [], logs: [], created: Date.now() });
+  const blankP = (name) => ({ id: uid(), name: name || "우리 집", rooms: [], ops: [], items: [], lts: [], bg: null, move: "", budget: 0, events: [], exps: [], logs: [], tasks41: [], budgets41: {}, buys41: [], created: Date.now() });
   function load() {
     try {
       const o = JSON.parse(localStorage.getItem(DKEY) || "null");
@@ -201,7 +201,7 @@
           },
         };
       }),
-      events: L.flatMap((p) => p.events.map((e) => ({ id: e.id, date: e.date, time: e.time || "", title: String(e.title).slice(0, 40), projectId: p.id }))),
+      events: L.flatMap((p) => [...p.events.map((e) => ({ id: e.id, date: e.date, time: e.time || "", title: String(e.title).slice(0, 40), projectId: p.id })), ...deliveries41(p).map((x) => ({ id: "b41_" + x.id, date: x.delivery, time: "", title: (String(x.title).slice(0, 36) + " 배송"), projectId: p.id }))]),
       expenses: L.flatMap((p) => p.exps.map((e) => ({ id: e.id, date: e.date, amount: Math.round(num(e.amount)), title: String(e.title).slice(0, 40), projectId: p.id }))),
       logs: L.flatMap((p) => p.logs.map((e) => ({ id: e.id, date: e.date, note: String(e.note).slice(0, 120), projectId: p.id }))),
     };
@@ -944,7 +944,7 @@
     const p = P(),
       sb = selBox(p);
     if (!sb) return;
-    const o = sb.o;
+    const o = sb.o, bl = sb.k === "item" ? buys41(p).find((b) => b.item41 === o.id) : null;
     if (sb.k === "room")
       dlg(
         "방 정보",
@@ -967,14 +967,21 @@
           (sb.k === "item"
             ? `<label class="f">색·자재 메모<input name="memo" maxlength="30" value="${esc(o.memo || "")}" placeholder="그레이 패브릭"></label><label class="f">예상 가격(원)<input name="price" inputmode="numeric" value="${o.price || ""}" placeholder="1290000"></label>`
             : "") +
-          `<button class="pri" value="ok">저장</button>`,
+          `<button class="pri" value="ok">저장</button>` +
+          (sb.k === "item" && !p.sample
+            ? (bl ? `<div class="li"><span>구매 목록에 있어요 <small>· ${esc(states41[bl.status] || "구매 예정")}</small></span><button type="button" class="sec" data-m41="buyedit" data-id41="${esc(bl.id)}">열기</button></div>` : `<button class="sec" value="ok" data-addbuy41>저장하고 구매 목록에 넣기</button>`)
+            : ""),
         (f) =>
-          commit(() => {
+          commit((q) => {
             o.n = f.n.value.trim() || o.n;
             o.w = clamp(num(f.w.value, o.w), 5, 1000);
             o.d = clamp(num(f.d.value, o.d), 5, 1000);
             if (f.memo) o.memo = f.memo.value.trim();
             if (f.price) o.price = Math.max(0, Math.round(num(f.price.value.replace(/[^0-9]/g, ""), 0)));
+            if (sb.k !== "item" || q.sample) return;
+            const L = buys41(q), x = L.find((b) => b.item41 === o.id);
+            if (x && x.status === "planned" && !paid41(q, x)) Object.assign(x, { title: String(o.n).slice(0, 80), amount: Math.round(num(o.price)) });
+            if (!x && addBuy41) { q.buys41 = [...L, buyFromItem41(q, o)]; setTimeout(() => toast("구매 목록에 넣었어요.", "보기", () => manage41("buy")), 60); }
           }),
       );
   };
@@ -1008,6 +1015,7 @@
   });
   $("dlg").addEventListener("close", () => {
     dlgCb = null;
+    if ($("toast").parentNode !== document.body) document.body.appendChild($("toast"));
   });
 
   function addRoomDlg(t) {
@@ -1176,8 +1184,10 @@
     else if (d.evdel || d.exdel || d.lgdel) {
       const k = d.evdel ? "events" : d.exdel ? "exps" : "logs",
         id = d.evdel || d.exdel || d.lgdel;
+      const view = k === "events" ? "ev" : k === "exps" ? "ex" : "lg";
       commit((p) => (p[k] = p[k].filter((x) => x.id !== id)));
-      menuAct(k === "events" ? "ev" : k === "exps" ? "ex" : "lg");
+      menuAct(view);
+      toast("지웠어요.", "되돌리기", () => { swap(undo, redo); if ($("dlg").open) menuAct(view); });
     }
   });
   function newDlg(first) {
@@ -1226,12 +1236,14 @@
     home.innerHTML=`<div class="homeIntro"><span class="eyebrow31">MY SPACE</span><h2>나의 하루가 머무는 공간</h2><p>우리 집의 설계부터 입주까지</p></div>`+
       (ex
         ? `<div class="homeHero">${preview31(c)}<div><span class="eyebrow31">예시 평면도</span><h3>내 집 평면도를 만들어 보세요</h3><p>사진으로 따라 그리거나 기본 구조에서 시작할 수 있어요. 예시는 둘러보기용이에요.</p><button type="button" class="pri" data-newhome>새 평면도 시작 →</button><button type="button" class="sec homeSub" data-resume>예시 둘러보기</button></div></div>`
-        : `<div class="homeHero">${preview31(c)}<div><span class="eyebrow31">마지막 작업</span><h3>${esc(c.name)}</h3><p>${f1(area(c))}㎡ · 약 ${f1(area(c)/3.305785)}평 (도면 합산)</p><button type="button" class="pri" data-resume>마지막 편집 이어가기 →</button></div></div><div class="homeStats"><div><small>이사 예정일</small><b>${esc(c.move||"미정")}</b></div><div><small>지출 / 예산</small><b>${won(spent)}</b><small>${c.budget?won(c.budget):"예산 미설정"}</small></div><div><small>일정</small><b>${c.events.length}건</b></div><div><small>배치 기록</small><b>${c.logs.length}건</b></div></div>`)+
+        : `<div class="homeHero">${preview31(c)}<div><span class="eyebrow31">마지막 작업</span><h3>${esc(c.name)}</h3><p>${f1(area(c))}㎡ · 약 ${f1(area(c)/3.305785)}평 (도면 합산)</p><button type="button" class="pri" data-resume>마지막 편집 이어가기 →</button></div></div>`)+
       `<div class="row sp"><h3>내 평면도</h3><button type="button" class="sec" data-newhome>+ 새 평면도</button></div><div class="homeList">${D.projects.map(p=>`<button type="button" class="homeProject" data-homepid="${esc(p.id)}">${preview31(p)}<b>${esc(p.name)}</b><small>${p.sample?"예시 · 둘러보기용":f1(area(p))+"㎡"+(p.id===c.id?" · 최근 작업":"")}</small></button>`).join("")}</div><a class="sec homeLink" href="../">오늘 하루 열기 →</a><p class="note">기록은 이 기기의 브라우저에 저장돼요. 평면도 관리에서 백업할 수 있어요.</p>`;
+    if (!ex) { const section=document.createElement("section"); section.className="manage41"; section.innerHTML=dashboard41(c); home.querySelector(".homeHero").after(section); }
     home.focus({preventScroll:true});
   }
   $("projectHome").addEventListener("click",e=>{
     const b=e.target.closest("button"); if(!b)return;
+    if(b.dataset.m41){manage41(b.dataset.m41);return;}
     if(b.hasAttribute("data-newhome")){newDlg(hasSample());return;}
     if(b.hasAttribute("data-resume")||b.dataset.homepid){
       const id=b.dataset.homepid||P().id;
@@ -1244,26 +1256,24 @@
   $("bMenu").onclick = () => menuAct("main");
   function menuAct(a) {
     const p = P();
+    if (a === "m41") { manage41("main"); return; }
     if (a === "main")
       dlg(
         "평면도 관리",
-        `<label class="f">평면도 이름<input name="pn" maxlength="20" value="${esc(p.name)}"></label><div class="row"><label class="f">이사일<input name="mv" type="date" value="${esc(p.move)}"></label><label class="f">예산(원)<input name="bd" inputmode="numeric" value="${p.budget || ""}" placeholder="5000000"></label></div><button class="pri" value="ok">저장</button>` +
-          `<div class="hr"></div><div class="ops"><button type="button" class="op" data-act="ev"><b>일정</b><span>배송·시공·상담 ${p.events.length}건</span></button><button type="button" class="op" data-act="ex"><b>지출</b><span>${won(p.exps.reduce((a, e) => a + num(e.amount), 0))}</span></button><button type="button" class="op" data-act="lg"><b>오늘 배치 기록</b><span>오늘 하루에도 보여요</span></button><button type="button" class="op" data-act="bak"><b>백업</b><span>받기·불러오기</span></button></div>` +
+        `<div class="row add41"><label class="f">평면도 이름<input name="pn" maxlength="20" value="${esc(p.name)}"></label><button class="pri" value="ok">저장</button></div>` +
+          `<div class="hr"></div><div class="ops"><button type="button" class="op big" data-act="m41"><b>인테리어 프로젝트 관리</b><span>이사일·예산 · 체크리스트 · 구매 배송</span></button><button type="button" class="op" data-act="ev"><b>일정</b><span>배송·시공·상담 ${p.events.length + deliveries41(p).length}건</span></button><button type="button" class="op" data-act="ex"><b>지출</b><span>${won(p.exps.reduce((a, e) => a + num(e.amount), 0))}</span></button><button type="button" class="op" data-act="lg"><b>오늘 배치 기록</b><span>오늘 하루에도 보여요</span></button><button type="button" class="op" data-act="bak"><b>백업</b><span>받기·불러오기</span></button></div>` +
           `<div class="hr"></div><div class="row sp"><a class="sec" href="../">오늘 하루 열기</a><button type="button" class="sec dz" data-act="delp">이 평면도 지우기</button></div><p class="note">하루공간 오픈 베타 · 기록은 이 휴대폰에만 저장돼요. <a href="./privacy.html">개인정보 처리방침</a></p>`,
         (f) =>
           commit((p) => {
             p.name = f.pn.value.trim() || p.name;
-            p.move = /^\d{4}-\d{2}-\d{2}$/.test(f.mv.value) ? f.mv.value : "";
-            p.budget = Math.max(0, Math.round(num(f.bd.value.replace(/[^0-9]/g, ""), 0)));
           }),
       );
     else if (a === "ev")
       dlg(
         "일정",
-        `<div class="lst">${p.events
-          .slice()
-          .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
-          .map((e) => `<div class="li"><span><b>${esc(e.date.slice(5).replace("-", "/"))}</b> ${esc(e.title)} <small>${esc(e.time || "")}</small></span><button type="button" class="ib del" data-evdel="${e.id}" aria-label="${esc(e.title)} 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`)
+        `<div class="lst">${[...p.events.map((e) => ({ e, k: e.date + (e.time || "") })), ...deliveries41(p).map((x) => ({ x, k: x.delivery + "99" }))]
+          .sort((a, b) => a.k.localeCompare(b.k))
+          .map(({ e, x }) => e ? `<div class="li"><span><b>${esc(e.date.slice(5).replace("-", "/"))}</b> ${esc(e.title)} <small>${esc(e.time || "")}</small></span><button type="button" class="ib del" data-evdel="${e.id}" aria-label="${esc(e.title)} 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` : `<div class="li"><span><b>${esc(md41(x.delivery))}</b> ${esc(x.title)} 배송 <small>구매 목록</small></span><button type="button" class="sec" data-m41="buy">보기</button></div>`)
           .join("") || '<p class="note">배송, 시공, 매장 상담, 이사 날짜를 적어 두면 오늘 하루 일정에도 보여요.</p>'}</div><div class="row"><label class="f">날짜<input name="dt" type="date" value="${today()}"></label><label class="f">시간(선택)<input name="tm" type="time"></label></div><label class="f">내용<input name="ti" maxlength="40" placeholder="침대 배송"></label><div class="row sp"><button type="button" class="sec" data-act="main">뒤로</button><button class="pri" value="ok">추가</button></div>`,
         (f) => {
           if (!f.ti.value.trim() || !f.dt.value) {
@@ -1281,15 +1291,15 @@
         `<p class="note">합계 <b>${won(tot)}</b>${p.budget ? ` · 예산 ${won(p.budget)}의 ${Math.round((tot / p.budget) * 100)}%` : ""}</p><div class="lst">${p.exps
           .slice()
           .sort((a, b) => b.date.localeCompare(a.date))
-          .map((e) => `<div class="li"><span><b>${esc(e.date.slice(5).replace("-", "/"))}</b> ${esc(e.title)} <small>${won(e.amount)}</small></span><button type="button" class="ib del" data-exdel="${e.id}" aria-label="${esc(e.title)} 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`)
-          .join("")}</div><div class="row"><label class="f">날짜<input name="dt" type="date" value="${today()}"></label><label class="f">금액(원)<input name="am" inputmode="numeric" placeholder="189000"></label></div><label class="f">내용<input name="ti" maxlength="40" placeholder="거실 커튼"></label><div class="row sp"><button type="button" class="sec" data-act="main">뒤로</button><button class="pri" value="ok">추가</button></div>`,
+          .map((e) => `<div class="li"><span><b>${esc(e.date.slice(5).replace("-", "/"))}</b> ${esc(e.title)} <small>${won(e.amount)} · ${esc(spaceName41(p,e.room41))}${e.buy41 ? " · 구매" : ""}</small></span><button type="button" class="ib del" data-exdel="${e.id}" aria-label="${esc(e.title)} 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`)
+          .join("")}</div><div class="row"><label class="f">날짜<input name="dt" type="date" value="${today()}"></label><label class="f">금액(원)<input name="am" inputmode="numeric" placeholder="189000"></label></div><label class="f">내용<input name="ti" maxlength="40" placeholder="거실 커튼"></label><label class="f">공간<select name="room41">${options41(p,"")}</select></label><div class="row sp"><button type="button" class="sec" data-act="main">뒤로</button><button class="pri" value="ok">추가</button></div>`,
         (f) => {
           const am = Math.round(num(f.am.value.replace(/[^0-9]/g, ""), 0));
           if (!am || !f.ti.value.trim() || !f.dt.value) {
             toast("날짜, 금액, 내용을 적어 주세요.");
             return false;
           }
-          commit((p) => p.exps.push({ id: uid(), date: f.dt.value, amount: am, title: f.ti.value.trim() }));
+          commit((p) => p.exps.push({ id: uid(), date: f.dt.value, amount: am, title: f.ti.value.trim(), room41:f.room41.value }));
           setTimeout(() => menuAct("ex"));
         },
       );
@@ -1367,6 +1377,7 @@
       if (!o || o.app !== "haruSpace" || o.v !== 1 || !o.data || !Array.isArray(o.data.projects) || !o.data.projects.length) throw 0;
       const keys = ["rooms", "ops", "items", "lts", "events", "exps", "logs"];
       if (!o.data.projects.every(p => p && typeof p.id === "string" && typeof p.name === "string" && keys.every(k => Array.isArray(p[k]) && p[k].every(x => x && typeof x === "object" && typeof x.id === "string")))) throw 0;
+      if (!o.data.projects.every(p=>valid41(p))) throw 0;
       if (!confirm("기존 평면도는 유지하고 백업의 " + o.data.projects.length + "개 평면도를 복사본으로 추가할까요?")) return;
       const imageIds = new Map();
       for (const [id, du] of Object.entries(o.images || {})) {
@@ -1388,7 +1399,7 @@
       redo = [];
       persist();
       if ($("dlg").open) $("dlg").close();
-      openP();
+      if ($("projectHome").hidden) openP(); else projectHome();
       toast("백업을 불러왔어요.");
     } catch (_) {
       toast("하루공간 백업 파일이 아니에요.");
@@ -1473,7 +1484,8 @@
   /* ---------- 알림 ---------- */
   let tt;
   function toast(m, act, fn) {
-    const t = $("toast");
+    const t = $("toast"), host = $("dlg").open ? $("dlg") : document.body;
+    if (t.parentNode !== host) host.appendChild(t);
     t.innerHTML = esc(m) + (act ? `<button type="button">${esc(act)}</button>` : "");
     if (act) t.querySelector("button").onclick = () => {
       t.classList.remove("on");
@@ -1513,6 +1525,58 @@
       draw();
     }
   });
+
+
+  const defaults41=["실측 및 평면도 확인","인테리어 예산 확정","시공 업체 상담","가구 및 가전 선택","배송 일정 확인","입주 청소 예약","이사 예약","최종 점검"];
+  const tasks41=p=>Array.isArray(p.tasks41)?p.tasks41:[];
+  function buys41(p){return Array.isArray(p.buys41)?p.buys41:[];}
+  const budgets41=p=>p.budgets41&&typeof p.budgets41==='object'&&!Array.isArray(p.budgets41)?p.budgets41:{};
+  const valid41=p=>(p.tasks41===undefined||Array.isArray(p.tasks41)&&p.tasks41.every(t=>t&&typeof t.id==='string'&&typeof t.title==='string'&&typeof t.done==='boolean'))&&(p.buys41===undefined||Array.isArray(p.buys41)&&p.buys41.every(t=>t&&typeof t.id==='string'&&typeof t.title==='string'&&Number.isFinite(t.amount)&&t.amount>=0))&&(p.budgets41===undefined||p.budgets41&&typeof p.budgets41==='object'&&!Array.isArray(p.budgets41)&&Object.values(p.budgets41).every(n=>Number.isFinite(n)&&n>=0));
+  function day41(date,base=today()) { if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return '미정'; const d=Math.round((Date.parse(date)-Date.parse(base))/86400000); return !Number.isFinite(d)?'미정':d===0?'D-day':d>0?'D-'+d:'D+'+(-d); }
+  function progress41(p){const t=tasks41(p),n=t.filter(x=>x.done).length;return {n,total:t.length,pct:t.length?Math.round(n/t.length*100):0};}
+  function spaceName41(p,id){return !id?'미분류':p.rooms.find(r=>r.id===id)?.n||'삭제된 공간';}
+  function options41(p,id){return '<option value="">미분류</option>'+p.rooms.map(r=>`<option value="${esc(r.id)}" ${r.id===id?'selected':''}>${esc(r.n)}</option>`).join('')+(id&&!p.rooms.some(r=>r.id===id)?`<option selected value="${esc(id)}">삭제된 공간</option>`:'');}
+  const states41={planned:'구매 예정',ordered:'주문 완료',shipping:'배송 중',delivered:'배송 완료',cancelled:'취소'};
+  /* v0.4.2: 구매 항목 ↔ 지출(buy41) · 배송일 → 일정 */
+  const paid41=(p,x)=>p.exps.find(e=>e.buy41===x.id);
+  function deliveries41(p){return buys41(p).filter(x=>x&&x.status!=='cancelled'&&/^\d{4}-\d{2}-\d{2}$/.test(x.delivery||''));}
+  const pending41=(p,room)=>buys41(p).filter(x=>x.status!=='cancelled'&&!paid41(p,x)&&(room===undefined||(x.room||'')===room)).reduce((a,x)=>a+num(x.amount),0);
+  const spent41=(p,room)=>p.exps.filter(e=>room===undefined||(e.room41||'')===room).reduce((a,e)=>a+num(e.amount),0);
+  const man41=n=>n>=10000&&n%1000===0?(n/10000).toLocaleString('ko-KR')+'만원':won(n);
+  const md41=d=>d?d.slice(5).replace('-','/'):'';
+  function dashboard41(p,inDlg){
+    const g=progress41(p),b=buys41(p),sp=spent41(p),pe=pending41(p),ev=p.events.length+deliveries41(p).length,pct=p.budget?Math.round(sp/p.budget*100):0;
+    return `<div class="hero41"><small>이사 준비 · ${esc(p.move||'날짜 미정')}</small><h2>${day41(p.move)}</h2>`+
+      `<div class="stat41"><span>준비 ${g.total?g.pct+'%':'-'}</span><progress max="100" value="${g.pct}" aria-label="준비 진행률"></progress></div>`+
+      `<div class="stat41"><span>예산 ${p.budget?pct+'%':'-'}</span><progress max="100" value="${Math.min(100,pct)}" aria-label="예산 사용률"></progress></div>`+
+      `<small>지출 ${won(sp)}${p.budget?' / 예산 '+won(p.budget):' · 예산 미설정'}${pe?' · 결제 예정 '+won(pe):''}</small><small>일정 ${ev}건 · 배치 기록 ${p.logs.length}건</small></div>`+
+      `<div class="ops">${inDlg?'':`<button type="button" class="op" data-m41="main"><b>이사일·예산</b><span>${p.move?esc(md41(p.move))+' 이사':'이사일 미정'} · ${p.budget?man41(p.budget):'예산 미설정'}</span></button>`}<button type="button" class="op" data-m41="tasks"><b>준비 체크리스트</b><span>${g.n}/${g.total} 완료</span></button><button type="button" class="op" data-m41="budget"><b>공간별 예산·지출</b><span>예산 배분 및 실제 지출</span></button><button type="button" class="op${inDlg?' big':''}" data-m41="buy"><b>구매·배송 관리</b><span>${b.filter(x=>x.status==='delivered').length}/${b.length} 배송 완료</span></button></div>`;
+  }
+  const btn41=(action,label,id='')=>`<button type="button" class="sec" data-m41="${action}" data-id41="${esc(id)}">${label}</button>`;
+  const x41=(action,id,title)=>`<button type="button" class="ib del" data-m41="${action}" data-id41="${esc(id)}" aria-label="${esc(title)} 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  const money41=v=>Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.round(num(String(v).replace(/[^0-9.]/g,''),0))));
+  function change41(fn){commit(fn);if(!$('projectHome').hidden)projectHome();}
+  function del41(fn,view,msg){change41(fn);manage41(view);toast(msg||'지웠어요.','되돌리기',()=>{swap(undo,redo);if(!$('projectHome').hidden)projectHome();if($('dlg').open)manage41(view);});}
+  function buyFromItem41(q,i){return {id:uid(),title:String(i.n).slice(0,80),room:roomAt(q,i.x,i.y)?.id||'',shop:'',amount:money41(i.price),delivery:'',status:'planned',item41:i.id};}
+  function manage41(a,id=''){
+    const p=P(); if(p.sample){toast('먼저 내 평면도를 만들어 주세요.');return;}
+    const back=btn41('main','프로젝트 관리');
+    if(a==='main'){dlg('프로젝트 관리',`<div class="row"><label class="f">이사 예정일<input type="date" name="mv" value="${esc(p.move)}"></label><label class="f">전체 예산(원)<input inputmode="numeric" name="bd" value="${p.budget||''}" placeholder="20000000"></label></div><button class="pri" value="ok">저장</button>${dashboard41(p,true)}`,f=>change41(q=>{q.move=/^\d{4}-\d{2}-\d{2}$/.test(f.mv.value)?f.mv.value:'';q.budget=money41(f.bd.value);}));return;}
+    if(a==='tasks'){const t=tasks41(p),g=progress41(p),missing=defaults41.some(d=>!t.some(x=>x.title===d));dlg('준비 체크리스트',`<p class="note">${g.n}/${g.total} 완료 · 항목을 누르면 완료 표시가 바뀌어요</p><div class="lst">${t.map(x=>`<div class="li"><button type="button" class="chk41" data-m41="toggle" data-id41="${esc(x.id)}" aria-pressed="${x.done}"><i aria-hidden="true"></i><span>${esc(x.title)}</span></button>${x41('taskdel',x.id,x.title)}</div>`).join('')||'<p class="note">아직 항목이 없어요. 기본 준비 항목으로 시작해 보세요.</p>'}</div>${missing?btn41('defaults','기본 준비 항목 추가'):''}<div class="row add41"><label class="f">새 항목<input name="ti" maxlength="80" placeholder="커튼 실측"></label><button class="pri" value="ok">추가</button></div>${back}`,f=>{if(!f.ti.value.trim()){toast('항목 이름을 적어 주세요.');return false;}change41(q=>q.tasks41=[...tasks41(q),{id:uid(),title:f.ti.value.trim(),done:false}]);setTimeout(()=>manage41('tasks'),50);});return;}
+    if(a==='toggle'||a==='defaults'){change41(q=>{q.tasks41=tasks41(q).map(t=>a==='toggle'&&t.id===id?{...t,done:!t.done}:t);if(a==='defaults')for(const title of defaults41)if(!q.tasks41.some(t=>t.title===title))q.tasks41.push({id:uid(),title,done:false});});manage41('tasks');return;}
+    if(a==='taskdel'){del41(q=>q.tasks41=tasks41(q).filter(t=>t.id!==id),'tasks');return;}
+    if(a==='budget'){const ids=[...new Set(['',...p.rooms.map(r=>r.id),...Object.keys(budgets41(p)),...p.exps.map(e=>e.room41||''),...buys41(p).map(x=>x.room||'')])];const allocated=Object.values(budgets41(p)).reduce((a,n)=>a+num(n),0);dlg('공간별 예산·지출',`<p class="note">전체 ${won(p.budget)} · 배분 ${won(allocated)} · ${p.budget?'미배분 '+won(p.budget-allocated):'전체 예산 미설정'}<br>지출은 실제 결제, 예정은 아직 결제 전인 구매 항목이에요.</p>${ids.map((k,i)=>{const sp=spent41(p,k),pe=pending41(p,k),bd=num(budgets41(p)[k]),over=bd&&sp+pe>bd;return `<label class="f${over?' over41':''}">${esc(spaceName41(p,k))} · 지출 ${won(sp)}${pe?' · 예정 '+won(pe):''}${over?' · 예산 초과':''}<input inputmode="numeric" name="b${i}" value="${bd||''}" placeholder="0"></label>`;}).join('')}<button class="pri" value="ok">예산 저장</button>${btn41('expenses','지출 추가·분류')}${back}`,f=>{change41(q=>q.budgets41=Object.fromEntries(ids.map((k,i)=>[k,money41(f['b'+i].value)])));setTimeout(()=>manage41('budget'),50);});return;}
+    if(a==='expenses'){dlg('기존 지출 공간 분류',(p.exps.map((e,i)=>`<label class="f">${esc(e.title)} · ${won(e.amount)}<select name="e${i}">${options41(p,e.room41||'')}</select></label>`).join('')||'<p class="note">아직 지출이 없어요.</p>')+`<button class="pri" value="ok">분류 저장</button><button type="button" class="sec" data-act="ex">새 지출 추가</button>${btn41('budget','예산으로')}`,f=>{change41(q=>q.exps.forEach((e,i)=>{if(f['e'+i])e.room41=f['e'+i].value;}));setTimeout(()=>manage41('budget'),50);});return;}
+    if(a==='buy'){const b=buys41(p).slice().sort((x,y)=>(x.delivery||'9999').localeCompare(y.delivery||'9999')),fresh=p.items.filter(i=>!buys41(p).some(x=>x.item41===i.id)).length,paidSum=b.reduce((s,x)=>s+(paid41(p,x)?num(paid41(p,x).amount):0),0);
+      dlg('구매·배송 관리',`<p class="note">결제 완료 ${won(paidSum)} · 결제 예정 ${won(pending41(p))}<br>배송일을 적으면 일정과 오늘 하루에 자동으로 보여요.</p><div class="lst">${b.map(x=>{const pd=paid41(p,x),onPlan=x.item41&&p.items.some(i=>i.id===x.item41);return `<div class="li"><button type="button" class="row41" data-m41="buyedit" data-id41="${esc(x.id)}"><b>${esc(x.title)}</b><small>${esc(states41[x.status]||'구매 예정')} · ${won(x.amount)} · ${x.delivery?esc(md41(x.delivery))+' 배송':'배송일 미정'} · ${esc(spaceName41(p,x.room))}${onPlan?' · 도면':''}</small></button>${pd?'<em class="tag41">지출 기록됨</em>':x.status==='cancelled'?'':btn41('pay','지출로',x.id)}${x41('buydel',x.id,x.title)}</div>`;}).join('')||'<p class="note">아직 구매 항목이 없어요. 도면에 놓은 가구를 가져오거나 직접 추가해 보세요.</p>'}</div><div class="row">${btn41('buyedit','+ 구매 항목')}${fresh?btn41('fromplan',`도면 가구 가져오기 (${fresh})`):''}</div>${back}`,null);return;}
+    if(a==='pay'){const x=buys41(p).find(y=>y.id===id);if(!x)return;if(!x.amount){toast('금액을 먼저 적어 주세요.');manage41('buyedit',id);return;}change41(q=>{if(!q.exps.some(e=>e.buy41===id))q.exps.push({id:uid(),date:today(),amount:money41(x.amount),title:String(x.title).slice(0,40),room41:x.room||'',buy41:id});});manage41('buy');toast('지출에 기록했어요.','되돌리기',()=>{swap(undo,redo);if(!$('projectHome').hidden)projectHome();if($('dlg').open)manage41('buy');});return;}
+    if(a==='buydel'){del41(q=>q.buys41=buys41(q).filter(x=>x.id!==id),'buy',paid41(p,{id})?'지웠어요. 지출 기록은 남아 있어요.':'지웠어요.');return;}
+    if(a==='fromplan'){const L=p.items.filter(i=>!buys41(p).some(x=>x.item41===i.id));dlg('도면 가구 가져오기',`<p class="note">살 가구만 고르세요. 이미 가진 가구는 빼면 돼요.</p><div class="lst">${L.map((i,k)=>`<label class="chk"><input type="checkbox" name="i${k}" value="${esc(i.id)}"><span>${esc(i.n)}<small> · ${esc(spaceName41(p,roomAt(p,i.x,i.y)?.id||''))}${i.price?' · '+won(i.price):''}</small></span></label>`).join('')}</div><button class="pri" value="ok">고른 가구 넣기</button>${btn41('buy','목록')}`,f=>{const pick=L.filter((i,k)=>f['i'+k]&&f['i'+k].checked).map(i=>i.id);if(!pick.length){toast('가구를 하나 이상 골라 주세요.');return false;}change41(q=>{q.buys41=[...buys41(q),...q.items.filter(i=>pick.includes(i.id)).map(i=>buyFromItem41(q,i))];});setTimeout(()=>{manage41('buy');toast(pick.length+'개를 구매 목록에 넣었어요.');},50);});return;}
+    if(a==='buyedit'){const x=buys41(p).find(x=>x.id===id)||{},pd=x.id&&paid41(p,x);dlg(x.id?'구매 항목':'새 구매 항목',`<label class="f">품목<input name="ti" maxlength="80" value="${esc(x.title||'')}" placeholder="3인 소파"></label><div class="row"><label class="f">공간<select name="rm">${options41(p,x.room||'')}</select></label><label class="f">구매처<input name="shop" maxlength="80" value="${esc(x.shop||'')}"></label></div><div class="row"><label class="f">금액(원)<input inputmode="numeric" name="am" value="${x.amount||''}" placeholder="1290000"></label><label class="f">배송 예정일<input type="date" name="dt" value="${esc(x.delivery||'')}"></label></div><label class="f">상태<select name="st">${Object.entries(states41).map(([k,v])=>`<option value="${k}" ${(x.status||'planned')===k?'selected':''}>${v}</option>`).join('')}</select></label><label class="chk"><input type="checkbox" name="paid" ${pd?'checked':''}><span>결제했어요<small> · 지출과 예산에 자동으로 기록돼요${pd?' ('+esc(md41(pd.date))+' 기록)':''}</small></span></label><p class="note">배송 예정일은 일정과 오늘 하루에 자동으로 보여요.</p><button class="pri" value="ok">저장</button>${btn41('buy','목록')}`,f=>{const ti=f.ti.value.trim();if(!ti){toast('품목 이름을 적어 주세요.');return false;}const item={...x,id:x.id||uid(),title:ti,room:f.rm.value,shop:f.shop.value.trim(),amount:money41(f.am.value),delivery:/^\d{4}-\d{2}-\d{2}$/.test(f.dt.value)?f.dt.value:'',status:states41[f.st.value]?f.st.value:'planned'};if(f.paid.checked&&!item.amount){toast('결제 금액을 적어 주세요.');return false;}change41(q=>{const L=buys41(q),k=L.findIndex(y=>y.id===item.id);q.buys41=k<0?[...L,item]:L.map(y=>y.id===item.id?item:y);const e=q.exps.find(e=>e.buy41===item.id);if(f.paid.checked){if(e)Object.assign(e,{amount:item.amount,title:item.title.slice(0,40),room41:item.room});else q.exps.push({id:uid(),date:today(),amount:item.amount,title:item.title.slice(0,40),room41:item.room,buy41:item.id});}else if(e)q.exps=q.exps.filter(y=>y!==e);});setTimeout(()=>manage41('buy'),50);});}
+  }
+  $('dlgB').addEventListener('click',e=>{const b=e.target.closest('[data-m41]');if(b)manage41(b.dataset.m41,b.dataset.id41||'');});
+  let addBuy41=false;
+  $('dlgF').addEventListener('click',e=>{if(e.target.closest('button'))addBuy41=!!e.target.closest('[data-addbuy41]');},true);
 
   /* ---------- 시작 ---------- */
   load();

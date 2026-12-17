@@ -138,3 +138,22 @@ label.f textarea{height:auto;min-height:80px;padding:10px 12px;resize:vertical}
 /* V0.3.4 */
 #lock33[aria-pressed=true]{background:var(--oak);color:#fff;border:0}#warn33.bad33{color:var(--danger);font-weight:700}
 .selbar{flex-wrap:nowrap}.seli{min-width:0}.sela{flex-wrap:nowrap;flex-shrink:0}
+
+/* V0.4.1 project management */
+.manage41{margin:12px 0 20px;display:grid;gap:10px}.hero41{background:var(--oak);color:white;border-radius:16px;padding:16px;display:grid;gap:8px}.hero41 h2{margin:0;font-size:28px}.hero41 progress{width:100%;height:10px;accent-color:#fff}.manage41 .op{min-height:76px}#dlgB .hero41{margin:12px 0}#dlgB .li .sec{min-height:44px;padding:0 12px;font-size:13px;flex-shrink:0}#dlgB .f{margin:8px 0}
+
+.stat41{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px;font-size:13px;font-weight:700}.hero41 small{opacity:.92}
+.chk41{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:transparent;text-align:left;font-size:15px;padding:0;color:var(--ink)}
+.chk41 i{flex:none;width:24px;height:24px;border:2px solid #cbbfae;border-radius:50%;display:grid;place-items:center;background:#fff}
+.chk41[aria-pressed=true] i{background:var(--oak);border-color:var(--oak)}
+.chk41[aria-pressed=true] i::after{content:"";width:10px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:translateY(-1px) rotate(-45deg)}
+.chk41[aria-pressed=true] span{color:var(--sub);text-decoration:line-through}
+.row41{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:44px;border:0;background:transparent;text-align:left;padding:0;color:var(--ink);font-size:15px;overflow-wrap:anywhere}
+.row41 small{font-size:12px;color:var(--sub)}
+.tag41{font-style:normal;font-size:12px;font-weight:700;color:var(--oak2);background:var(--oakbg);border-radius:999px;padding:6px 10px;white-space:nowrap;flex-shrink:0}
+.add41{align-items:flex-end;flex-wrap:nowrap}.add41 .pri{flex:none}
+label.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)}
+label.chk input{flex:none;width:22px;height:22px;accent-color:var(--oak)}
+label.chk small{color:var(--sub);font-size:12px}
+.over41{color:var(--danger)!important}.over41 input{border-color:var(--danger)!important}
+#toast{width:max-content;max-width:calc(100vw - 32px)}#toast button{white-space:nowrap;flex-shrink:0}
