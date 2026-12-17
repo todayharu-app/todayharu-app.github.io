@@ -8336,18 +8336,20 @@ function rZoh() {
 const ohSent = (id) => S.spend.filter((q) => q.id === "oh_" + id || String(q.id).startsWith("oh_" + id + "_")).reduce((a, q) => a + (Number(q.amt) || 0), 0);
 const ohPending = (h) => h.costs.map((c) => { const sent = ohSent(c.id); return { ...c, sent, left: c.paid - sent }; }).filter((c) => c.left !== 0);
 const ohLogLine = (r) => "[우리 하루 " + r.date + "] " + r.title;
+const ohBusy = new Set();
 const ohLogUsed = (r) => { const line = ohLogLine(r), t = $("text"); return S.records.some((x) => String(x.text || "").includes(line)) || !!(t && t.value.includes(line)); };
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-ohimp]");
   if (!b) return;
   const h = ohData();
   const x = h && ohPending(h).find((q) => q.id === b.dataset.ohimp);
-  if (!x) return;
+  if (!x || ohBusy.has(x.id)) return;
+  ohBusy.add(x.id);
   b.disabled = true;
   try {
     const refund = x.left < 0;
     if (await put("spend", "oh_" + x.id + "_" + Date.now().toString(36), { date: (refund ? x.rdate : x.date) || today, at: Date.now(), amt: x.left, memo: ("우리 하루 · " + x.title + (refund ? " 환불" : x.sent > 0 ? " 추가 납부" : "")).slice(0, 40) })) { toast(refund ? "환불을 쓴 돈에 반영했어요." : "쓴 돈에 넣었습니다."); rZoh(); }
-  } finally { b.disabled = false; }
+  } finally { ohBusy.delete(x.id); b.disabled = false; }
 });
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-ohl]");
