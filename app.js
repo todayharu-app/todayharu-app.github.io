@@ -1535,6 +1535,7 @@
         date: today,
         at: Date.now(),
         text: t,
+        hsOrigins: hsDraftOrigins().filter(q=>t.split("\n").includes(q.line)).map(q=>q.id),
         place: $("place").value.trim(),
         mood,
         kind,
@@ -1549,6 +1550,7 @@
       $("text").value = "";
       $("place").value = "";
       draft("");
+      local0.set("haru:hsDraftOrigins",null);
       mood = null;
       pic = null;
       showPic();
@@ -1933,6 +1935,16 @@
           else small++;
         }
       }
+      let spaceRaw = null;
+      try { spaceRaw = localStorage.getItem("haruSpace:data:v1"); const sp = spaceRaw && JSON.parse(spaceRaw); if (!sp || !Array.isArray(sp.projects) || !sp.projects.some((p) => p && !p.sample)) spaceRaw = null; } catch (_) { spaceRaw = null; }
+      if (spaceRaw && confirm("하루공간 평면도와 밑그림 사진도 함께 백업할까요?")) try {
+        const raw=spaceRaw;
+        if(raw){const data=JSON.parse(raw), images={};
+          const db=await new Promise((ok,no)=>{const q=indexedDB.open("haru-space",1);q.onupgradeneeded=()=>q.result.createObjectStore("img");q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
+          try {for(const p of data.projects||[]){if(!p.bg)continue;const b=await new Promise((ok,no)=>{const q=db.transaction("img").objectStore("img").get(p.bg.id);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});if(!b)continue;images[p.bg.id]=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b);});}}finally{db.close();}
+          backup.space43={app:"haruSpace",v:1,data,images};
+        }
+      } catch (_) { delete backup.space43; toast("하루공간은 빼고 오늘 하루 기록만 백업합니다."); }
       const saveBackup = async () => {
         try {
           await dl("haru-backup-" + today + ".json", JSON.stringify(backup));
@@ -2030,13 +2042,15 @@
     if (!col) return toast("기록을 불러온 뒤 다시 시도해 주세요.");
     let batch;
     try {
-      batch = readBackup(JSON.parse(await file.text()));
+      const data = JSON.parse(await file.text());
+      batch = readBackup(data);
+      batch.hasSpace = !!data.space43;
     } catch (_) {
       toast("파일 형식이나 기록이 올바르지 않습니다. 오늘 하루에서 받은 JSON 백업을 골라 주세요.");
       return;
     }
     const { rows, writes, full, small, kept } = batch;
-    if (!rows.length) return toast("불러올 기록이 없는 파일입니다.");
+    if (!rows.length) return toast(batch.hasSpace ? "오늘 하루 기록이 없어요. 하루공간에서 같은 파일을 불러오세요." : "불러올 기록이 없는 파일입니다.");
     form("백업 불러오기", [], {}, async () => {
       const dlg = $("dlg"),
         buttons = $("frm").querySelectorAll("button");
@@ -2074,7 +2088,7 @@
       full +
       "장을 합칩니다. 같은 항목은 백업 내용으로 바뀝니다." +
       (small ? " 사진 " + small + "장은 작은 크기로만 복원됩니다." : "") +
-      (kept ? " 확대용 사진이 빠진 기록 " + kept + "개는 이 기기의 사진을 유지합니다." : "");
+      (kept ? " 확대용 사진이 빠진 기록 " + kept + "개는 이 기기의 사진을 유지합니다." : "") + (batch.hasSpace ? " 통합 파일입니다. 완료 후 하루공간 백업 메뉴에서 같은 파일을 선택하세요." : "");
     $("frm").querySelector("h2").after(summary);
     $("frm").querySelector(".go").textContent = "불러오기";
   };
@@ -8175,6 +8189,7 @@ const zqqF=(p,x)=>form(x?"수질 기록 고치기":"수질 기록",[{k:"date",l:
 let zpPh=null;
 function zpDeco(){const R=document.documentElement,k=zpTK(),p=k?zpCur(k):null,on=!!(zpOk(p)&&p.bg!==false);R.classList.toggle("zpbg",on);R.classList.toggle("zphd",on);if(on){const u='url("'+p.ph+'")';if(R.style.getPropertyValue("--zpph")!==u)R.style.setProperty("--zpph",u)}else R.style.removeProperty("--zpph")}
 /* ===== 하루공간 연계: 같은 사이트의 하루공간(/space/)이 남긴 요약을 읽기만 한다 ===== */
+function hsDraftOrigins(){try {const x=JSON.parse(localStorage.getItem("haru:hsDraftOrigins")||"[]");return Array.isArray(x)?x:[];}catch(_){return [];}}
 const HSK = "haruSpace:v1";
 let hsRaw = null;
 function hsData() {
@@ -8191,14 +8206,14 @@ function hsData() {
     D = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : "");
   const projects = A(o.projects).filter((p) => p && typeof p === "object").map((p) => ({
     id: Sx(p.id, 40), name: Sx(p.name, 30) || "우리 집", area: N(p.areaM2), placed: N(p.placed), total: N(p.total),
-    budget: N(p.budget), spent: N(p.spent), move: D(p.moveDate),
+    budget: N(p.budget), spent: N(p.spent), move: D(p.moveDate), prep: Math.max(0,Math.min(100,N(p.prep))), prepTotal:N(p.prepTotal), prepDone:N(p.prepDone),
     plan: p.plan && typeof p.plan === "object" ? { w: N(p.plan.w), h: N(p.plan.h), rooms: A(p.plan.rooms).slice(0, 30), items: A(p.plan.items).slice(0, 80) } : null,
   })).filter((p) => p.id);
   if (!projects.length) return null;
   const cur = projects.find((p) => p.id === o.current) || projects[0];
   const ev = A(o.events).map((e) => e && { id: Sx(e.id, 40), date: D(e.date), time: /^\d{2}:\d{2}$/.test(e.time) ? e.time : "", title: Sx(e.title, 40), pid: Sx(e.projectId, 40) }).filter((e) => e && e.id && e.date && e.title);
-  const ex = A(o.expenses).map((e) => e && { id: Sx(e.id, 40), date: D(e.date), amt: Math.round(N(e.amount)), title: Sx(e.title, 40), pid: Sx(e.projectId, 40) }).filter((e) => e && e.id && e.date && e.amt > 0);
-  const lg = A(o.logs).map((e) => e && { id: Sx(e.id, 40), date: D(e.date), note: Sx(e.note, 120), pid: Sx(e.projectId, 40) }).filter((e) => e && e.id && e.date && e.note);
+  const ex = A(o.expenses).map((e) => e && { id: Sx(e.id, 40), origin: Sx(e.origin,40)||Sx(e.id,40), date: D(e.date), amt: Math.round(N(e.amount)), title: Sx(e.title, 40), pid: Sx(e.projectId, 40) }).filter((e) => e && e.id && e.date && e.amt > 0);
+  const lg = A(o.logs).map((e) => e && { id: Sx(e.id, 40), origin: Sx(e.origin,40)||Sx(e.id,40), date: D(e.date), note: Sx(e.note, 120), pid: Sx(e.projectId, 40) }).filter((e) => e && e.id && e.date && e.note);
   const pn = (id) => (projects.find((p) => p.id === id) || cur).name;
   return { projects, cur, ev, ex, lg, pn };
 }
@@ -8222,7 +8237,7 @@ function rZhs() {
   el.hidden = false;
   const p = h.cur, n = h.projects.length;
   const dd = p.move ? Math.round((pd(p.move) - pd(today)) / 864e5) : null;
-  const chip = dd == null || dd < 0 ? "" : `<span class="hschip">${dd === 0 ? "오늘 이사" : "이사 D-" + dd}</span>`;
+  const chip = dd == null || dd < -30 ? "" : `<span class="hschip">${dd === 0 ? "오늘 이사" : "이사 D" + (dd>0?"-":"+") + Math.abs(dd)}</span>`;
   const pct = p.budget > 0 ? Math.round((p.spent / p.budget) * 100) : 0;
   const up = h.ev.filter((e) => e.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 3);
   const m = today.slice(0, 7), mx = h.ex.filter((e) => e.date.slice(0, 7) === m && (!e.pid || e.pid === p.id)).sort((a, b) => b.date.localeCompare(a.date));
@@ -8231,11 +8246,12 @@ function rZhs() {
   el.innerHTML =
     `<div class="row sp"><h2>우리 집 꾸미기</h2>${chip}</div>` +
     `<div class="hstop">${hsPlan(p)}<div class="col hsinfo"><p><b>${esc(p.name)}</b>${p.area ? ` <span class="sub">${esc(String(Math.round(p.area * 10) / 10))}㎡</span>` : ""}${n > 1 ? ` <span class="sub">외 ${n - 1}곳</span>` : ""}</p>` +
+    (p.prepTotal ? `<p class="sub">이사 준비 ${p.prepDone}/${p.prepTotal} · ${p.prep}%</p><div class="hsbar"><i style="width:${p.prep}%"></i></div>` : "") +
     (p.total ? `<p class="sub">배치 ${p.placed} / ${p.total}</p>` : "") +
     (p.budget ? `<p class="sub">예산 ${hsMan(p.spent)} / ${hsMan(p.budget)} · ${pct}%${p.spent > p.budget ? ` · 초과 ${won(p.spent-p.budget)}` : ""}</p><div class="hsbar" role="img" aria-label="예산 ${pct}% 사용"><i style="width:${Math.min(100, pct)}%"></i></div>` : "") +
     `</div></div>` +
     (up.length ? `<div class="hsl"><p class="hst">다가오는 일정</p>${up.map((e) => `<p><b>${md(e.date)}</b> ${esc(e.title)}${e.time ? ` <span class="sub">${e.time}</span>` : ""}</p>`).join("")}</div>` : "") +
-    (mx.length ? `<div class="hsl"><p class="hst">이달 인테리어 지출 <span class="sub">${won(mx.reduce((a, x) => a + x.amt, 0))}</span></p>${mx.slice(0, 3).map((e) => { const done = S.spend.some((x) => x.id === "hs_" + e.id); return `<div class="row sp"><span>${md(e.date)} ${esc(e.title)} <b>${won(e.amt)}</b></span>${done ? '<span class="sub">쓴 돈에 있음</span>' : `<button type="button" class="txt" data-hsimp="${esc(e.id)}">쓴 돈에 넣기</button>`}</div>`; }).join("")}</div>` : "") +
+    (mx.length ? `<div class="hsl"><p class="hst">이달 인테리어 지출 <span class="sub">${won(mx.reduce((a, x) => a + x.amt, 0))}</span></p>${mx.slice(0, 3).map((e) => { const done = S.spend.some((x) => x.id === "hs_" + e.origin || x.id === "hs_" + e.id); return `<div class="row sp"><span>${md(e.date)} ${esc(e.title)} <b>${won(e.amt)}</b></span>${done ? '<span class="sub">쓴 돈에 있음</span>' : `<button type="button" class="txt" data-hsimp="${esc(e.id)}">쓴 돈에 넣기</button>`}</div>`; }).join("")}</div>` : "") +
     (tl ? `<div class="hsl"><p class="hst">오늘 하루공간 기록</p><div class="row sp"><span>${esc(tl.note)}</span><button type="button" class="txt" data-hslog="${esc(tl.id)}">오늘 한 줄로</button></div></div>` : "") +
     `<a class="hsgo" href="./space/?project=${encodeURIComponent(p.id)}">하루공간 열기</a>`;
 }
@@ -8246,15 +8262,18 @@ document.addEventListener("click", async (e) => {
   if (!h) return;
   if (b.dataset.hsimp) {
     const x = h.ex.find((q) => q.id === b.dataset.hsimp);
-    if (!x || S.spend.some((q) => q.id === "hs_" + x.id)) return;
-    if (await put("spend", "hs_" + x.id, { date: x.date, at: Date.now(), amt: x.amt, memo: ("하루공간 · " + x.title).slice(0, 40) })) toast("쓴 돈에 넣었습니다.");
+    if (!x || S.spend.some((q) => q.id === "hs_" + x.origin || q.id === "hs_" + x.id)) return;
+    if (await put("spend", "hs_" + x.origin, { date: x.date, at: Date.now(), amt: x.amt, memo: ("하루공간 · " + x.title).slice(0, 40) })) toast("쓴 돈에 넣었습니다.");
   } else {
     const x = h.lg.find((q) => q.id === b.dataset.hslog), t = $("text");
     if (!x || !t) return;
     const line = "[하루공간] " + x.note;
+    if (S.records.some(r => (r.hsOrigins||[]).includes(x.origin) || String(r.text||"").split("\n").includes(line))) { toast("이미 저장한 기록이에요."); return; }
+    if (hsDraftOrigins().some(q=>q.id===x.origin && t.value.split("\n").includes(q.line))) {toast("이미 입력한 기록이에요.");return;}
     if (t.value.split("\n").includes(line)) { toast("이미 입력한 기록이에요."); return; }
     const next = t.value ? t.value + "\n" + line : line;
     if (next.length > t.maxLength && t.maxLength > 0) { toast("기록 길이 제한을 넘어요. 기존 글은 유지했어요."); return; }
+    try {localStorage.setItem("haru:hsDraftOrigins",JSON.stringify([...hsDraftOrigins(),{id:x.origin,line}]));}catch(_){}
     t.value = next;
     t.dispatchEvent(new Event("input", { bubbles: true }));
     t.scrollIntoView({ block: "center" });
