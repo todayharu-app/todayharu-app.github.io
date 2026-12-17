@@ -189,7 +189,7 @@
           total: 0,
           budget: Math.round(num(p.budget)),
           spent: Math.round(p.exps.reduce((a, e) => a + num(e.amount), 0)),
-          moveDate: p.move || "",
+          moveDate: p.move || "", prep:progress41(p).pct, prepTotal:progress41(p).total, prepDone:progress41(p).n,
           plan: {
             w: Math.round(b.w),
             h: Math.round(b.h),
@@ -202,8 +202,8 @@
         };
       }),
       events: L.flatMap((p) => [...p.events.map((e) => ({ id: e.id, date: e.date, time: e.time || "", title: String(e.title).slice(0, 40), projectId: p.id })), ...deliveries41(p).map((x) => ({ id: "b41_" + x.id, date: x.delivery, time: "", title: (String(x.title).slice(0, 36) + " 배송"), projectId: p.id }))]),
-      expenses: L.flatMap((p) => p.exps.map((e) => ({ id: e.id, date: e.date, amount: Math.round(num(e.amount)), title: String(e.title).slice(0, 40), projectId: p.id }))),
-      logs: L.flatMap((p) => p.logs.map((e) => ({ id: e.id, date: e.date, note: String(e.note).slice(0, 120), projectId: p.id }))),
+      expenses: L.flatMap((p) => p.exps.map((e) => ({ id: e.id, origin:e.origin43||e.id, date: e.date, amount: Math.round(num(e.amount)), title: String(e.title).slice(0, 40), projectId: p.id }))),
+      logs: L.flatMap((p) => p.logs.map((e) => ({ id: e.id, origin:e.origin43||e.id, date: e.date, note: String(e.note).slice(0, 120), projectId: p.id }))),
     };
   }
   /* 사진(밑그림)은 IndexedDB에 둔다 */
@@ -1368,39 +1368,71 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     toast("백업 파일을 받았어요.");
   }
+  let imp43 = null;
+  async function importBackup43(o, list) {
+    const need = new Set(list.map((p) => p.bg && p.bg.id).filter(Boolean));
+    const imageIds = new Map();
+    for (const [id, du] of Object.entries(o.images || {})) {
+      if (!need.has(id)) continue;
+      if (!/^bg_[a-z0-9]+$/.test(id) || !/^data:image\/(jpeg|png|webp);base64,/.test(du)) continue;
+      const [h, b64] = du.split(","),
+        bin = atob(b64),
+        u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const newId = "bg_" + uid();
+      await imgPut(newId, new Blob([u8], { type: h.slice(5, h.indexOf(";")) }));
+      imageIds.set(id, newId);
+    }
+    const copies = list.map((p) => ({ ...blankP(), ...p, sample: undefined, id: uid(), origin43: p.origin43 || p.id, name: p.name + " (복원)", bg: p.bg && imageIds.has(p.bg.id) ? { ...p.bg, id: imageIds.get(p.bg.id) } : null,
+      events: p.events.map((e) => ({ ...e, id: uid() })), exps: p.exps.map((e) => ({ ...e, origin43: e.origin43 || e.id, id: uid() })), logs: p.logs.map((e) => ({ ...e, origin43: e.origin43 || e.id, id: uid() })) }));
+    copies.forEach((p) => delete p.sample);
+    const candidate = { ...D, current: copies[0].id, projects: [...D.projects.filter((x) => !x.sample), ...copies] };
+    localStorage.setItem(DKEY, JSON.stringify(candidate));
+    D = candidate;
+    sample = null;
+    undo = [];
+    redo = [];
+    persist();
+    if ($("dlg").open) $("dlg").close();
+    if ($("projectHome").hidden) openP(); else projectHome();
+    toast("평면도 " + copies.length + "개를 불러왔어요.");
+  }
+  $("dlgB").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-imp43]");
+    if (!b || !imp43) return;
+    const list = imp43.lists[b.dataset.imp43], o = imp43.o;
+    if (!list || !list.length) return;
+    imp43 = null;
+    $("dlgB").querySelectorAll("button").forEach((x) => (x.disabled = true));
+    try { await importBackup43(o, list); } catch (_) { toast("백업을 불러오지 못했어요. 저장 공간을 확인해 주세요."); if ($("dlg").open) $("dlg").close(); }
+  });
   $("fBak").addEventListener("change", async (e) => {
     const f = e.target.files[0];
     e.target.value = "";
     if (!f) return;
     try {
-      const o = JSON.parse(await f.text());
+      const raw = JSON.parse(await f.text());
+      const o = raw.space43 || raw;
       if (!o || o.app !== "haruSpace" || o.v !== 1 || !o.data || !Array.isArray(o.data.projects) || !o.data.projects.length) throw 0;
       const keys = ["rooms", "ops", "items", "lts", "events", "exps", "logs"];
       if (!o.data.projects.every(p => p && typeof p.id === "string" && typeof p.name === "string" && keys.every(k => Array.isArray(p[k]) && p[k].every(x => x && typeof x === "object" && typeof x.id === "string")))) throw 0;
       if (!o.data.projects.every(p=>valid41(p))) throw 0;
-      if (!confirm("기존 평면도는 유지하고 백업의 " + o.data.projects.length + "개 평면도를 복사본으로 추가할까요?")) return;
-      const imageIds = new Map();
-      for (const [id, du] of Object.entries(o.images || {})) {
-        if (!/^bg_[a-z0-9]+$/.test(id) || !/^data:image\/(jpeg|png|webp);base64,/.test(du)) continue;
-        const [h, b64] = du.split(","),
-          bin = atob(b64),
-          u8 = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-        const newId = "bg_" + uid();
-        await imgPut(newId, new Blob([u8], { type: h.slice(5, h.indexOf(";")) }));
-        imageIds.set(id, newId);
-      }
-      const copies = o.data.projects.map(p => ({ ...blankP(), ...p, id: uid(), name: p.name + " (복원)", bg: p.bg && imageIds.has(p.bg.id) ? {...p.bg, id: imageIds.get(p.bg.id)} : null,
-        events: p.events.map(e => ({...e,id:uid()})), exps: p.exps.map(e => ({...e,id:uid()})), logs: p.logs.map(e => ({...e,id:uid()})) }));
-      const candidate = {...D, current: copies[0].id, projects: [...D.projects, ...copies]};
-      localStorage.setItem(DKEY, JSON.stringify(candidate));
-      D = candidate;
-      undo = [];
-      redo = [];
-      persist();
-      if ($("dlg").open) $("dlg").close();
-      if ($("projectHome").hidden) openP(); else projectHome();
-      toast("백업을 불러왔어요.");
+      const real = o.data.projects.filter(p => !p.sample);
+      const incoming = real.filter(p=>!D.projects.some(q=>!q.sample&&(q.id===p.id||(q.origin43||q.id)===(p.origin43||p.id))));
+      if (!real.length) { toast("불러올 평면도가 없는 백업이에요."); return; }
+      const dup = real.filter((p) => !incoming.includes(p)),
+        names = (L) => L.map((p) => esc(p.name)).join(", ");
+      imp43 = { o, lists: { new: incoming, all: real } };
+      dlg(
+        "백업 불러오기",
+        `<p class="note">지금 평면도는 그대로 두고, 백업의 평면도를 더해요.</p>` +
+          (incoming.length ? `<p class="note">새 평면도 ${incoming.length}개 · <b>${names(incoming)}</b></p>` : "") +
+          (dup.length ? `<p class="note">이미 있는 평면도 ${dup.length}개 · <b>${names(dup)}</b><br>예전 상태로 되돌리고 싶다면 복사본으로 추가하세요. 지금 평면도는 지워지지 않고, 이름에 '(복원)'이 붙은 복사본이 하나 더 생겨요.</p>` : "") +
+          (incoming.length ? `<button type="button" class="pri" data-imp43="new">${dup.length ? "새 평면도만 추가 (" + incoming.length + "개)" : "추가하기 (" + incoming.length + "개)"}</button>` : "") +
+          (dup.length ? `<button type="button" class="${incoming.length ? "sec" : "pri"}" data-imp43="all">${incoming.length ? "이미 있는 것도 복사본으로 추가 (" + real.length + "개)" : "복사본으로 추가 (" + dup.length + "개)"}</button>` : "") +
+          `<button type="button" class="sec imp43x" data-x>취소</button>`,
+        null,
+      );
     } catch (_) {
       toast("하루공간 백업 파일이 아니에요.");
     }

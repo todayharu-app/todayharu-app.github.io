@@ -157,3 +157,4 @@ label.chk input{flex:none;width:22px;height:22px;accent-color:var(--oak)}
 label.chk small{color:var(--sub);font-size:12px}
 .over41{color:var(--danger)!important}.over41 input{border-color:var(--danger)!important}
 #toast{width:max-content;max-width:calc(100vw - 32px)}#toast button{white-space:nowrap;flex-shrink:0}
+#dlgB [data-imp43],#dlgB .imp43x{width:100%;justify-content:center}
