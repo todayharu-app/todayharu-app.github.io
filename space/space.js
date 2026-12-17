@@ -1,5 +1,5 @@
 "use strict";
-/* 하루공간 오픈 베타 — 평면도에 가구·마감재를 배치하고 상담용 도면으로 뽑는다.
+/* 하루 공간 오픈 베타 — 평면도에 가구·마감재를 배치하고 상담용 도면으로 뽑는다.
    기록은 이 휴대폰(브라우저)에만 저장한다. 서버로 보내는 것은 없다. */
 (() => {
   const $ = (i) => document.getElementById(i);
@@ -171,7 +171,7 @@
       toast("저장 공간이 부족해요. 백업을 받고 오래된 평면도를 지워 주세요.");
     }
   }
-  /* 오늘 하루가 읽는 요약 (하루공간_연계_규격 v1) */
+  /* 오늘 하루가 읽는 요약 (하루 공간_연계_규격 v1) */
   function summary() {
     const L = D.projects.filter((p) => !p.sample),
       cur = L.find((p) => p.id === D.current) || L[0];
@@ -1193,7 +1193,7 @@
   });
   function newDlg(first) {
     dlg(
-      first ? "하루공간에 오신 걸 환영해요" : "새 평면도",
+      first ? "하루 공간에 오신 걸 환영해요" : "새 평면도",
       (first ? `<p class="note">평면도에 가구와 바닥·벽지를 배치해 보고, 매장 상담에 쓸 도면으로 뽑을 수 있어요. 기록은 이 휴대폰에만 저장돼요.</p>` : "") +
         `<label class="f">이름<input name="pn" maxlength="20" value="${D.projects.some((x) => !x.sample) ? "이사 갈 집" : "우리 집"}"></label>` +
         `<div class="ops"><button type="button" class="op big" data-photo="1"><b>평면도 사진으로 따라 그리기</b><span>내 평면도 사진을 깔고 길이를 맞춘 뒤 그려요</span></button>${Object.entries(TPL)
@@ -1265,7 +1265,7 @@
         "평면도 관리",
         `<div class="row add41"><label class="f">평면도 이름<input name="pn" maxlength="20" value="${esc(p.name)}"></label><button class="pri" value="ok">저장</button></div>` +
           `<div class="hr"></div><div class="ops"><button type="button" class="op big" data-act="m41"><b>인테리어 프로젝트 관리</b><span>이사일·예산 · 체크리스트 · 구매 배송</span></button><button type="button" class="op" data-act="ev"><b>일정</b><span>배송·시공·상담 ${p.events.length + deliveries41(p).length}건</span></button><button type="button" class="op" data-act="ex"><b>지출</b><span>${won(p.exps.reduce((a, e) => a + num(e.amount), 0))}</span></button><button type="button" class="op" data-act="lg"><b>오늘 배치 기록</b><span>오늘 하루에도 보여요</span></button><button type="button" class="op" data-act="geo531"><b>정밀 설계 (베타)</b><span>비정형 방 초안</span></button><button type="button" class="op" data-act="bak"><b>백업</b><span>받기·불러오기</span></button></div>` +
-          `<div class="hr"></div><p class="note">하루 앱</p><div class="row" style="flex-wrap:wrap;gap:8px"><a class="sec" href="../">오늘 하루</a><a class="sec" href="../couple/">우리 하루</a><a class="sec" href="../money/">하루 머니</a><a class="sec" href="../move/">하루 이사</a><a class="sec" href="../meal/">하루 식사</a></div><div class="hr"></div><button type="button" class="sec dz" data-act="delp">이 평면도 지우기</button><p class="note">하루공간 오픈 베타 · 기록은 이 휴대폰에만 저장돼요. <a href="./privacy.html">개인정보 처리방침</a></p>`,
+          `<div class="hr"></div><p class="note">하루 앱</p><div class="row" style="flex-wrap:wrap;gap:8px"><a class="sec" href="../">오늘 하루</a><a class="sec" href="../couple/">우리 하루</a><a class="sec" href="../money/">하루 머니</a><a class="sec" href="../move/">하루 이사</a><a class="sec" href="../meal/">하루 식사</a></div><div class="hr"></div><button type="button" class="sec dz" data-act="delp">이 평면도 지우기</button><p class="note">하루 공간 오픈 베타 · 기록은 이 휴대폰에만 저장돼요. <a href="./privacy.html">개인정보 처리방침</a></p>`,
         (f) =>
           commit((p) => {
             p.name = f.pn.value.trim() || p.name;
@@ -1364,7 +1364,7 @@
     const blob = new Blob([JSON.stringify({ app: "haruSpace", v: 1, at: new Date().toISOString(), data: D, images: imgs })], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "하루공간_백업_" + today() + ".json";
+    a.download = "하루 공간_백업_" + today() + ".json";
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1437,7 +1437,7 @@
         null,
       );
     } catch (_) {
-      toast("하루공간 백업 파일이 아니에요.");
+      toast("하루 공간 백업 파일이 아니에요.");
     }
   });
 
@@ -1484,7 +1484,7 @@
 <section class="pl"><div class="row sp"><h1>${esc(p.name)} · 인테리어 상담용 도면</h1><span class="small">단위 cm · 면적 ㎡</span></div>
 <svg viewBox="${vb2}" role="img" aria-label="${esc(p.name)} 평면도" style="width:100%;flex:1;min-height:0;max-height:620px">${planBody(p, { fs, print: true, nums: true })}</svg>
 <div class="row small" style="gap:14px"><span>■ 파란 띠: 창문</span><span>호: 문 여는 방향</span><span>● 매입등</span><span>⊠ 시스템 에어컨</span>${p.lts.some((l) => l.k === "socket") ? `<span style="display:inline-flex;gap:4px;align-items:center"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true">${furnSvg("socket", 18, 12)}</svg>콘센트</span>` : ""}${p.lts.some((l) => l.k === "switch") ? `<span style="display:inline-flex;gap:4px;align-items:center"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true">${furnSvg("switch", 18, 12)}</svg>스위치</span>` : ""}<span>숫자: 품목 번호</span></div></section>
-<aside class="pr"><div class="tb"><img src="./icon-192.png" alt=""><div style="flex:1"><p><b>하루공간</b></p><p class="small">작성 ${today().replace(/-/g, ".")}</p></div><p class="small" style="text-align:right">주소는<br>넣지 않았어요</p></div>
+<aside class="pr"><div class="tb"><img src="./icon-192.png" alt=""><div style="flex:1"><p><b>하루 공간</b></p><p class="small">작성 ${today().replace(/-/g, ".")}</p></div><p class="small" style="text-align:right">주소는<br>넣지 않았어요</p></div>
 <table class="t"><thead><tr><th scope="col" style="width:7%">#</th><th scope="col" style="width:25%">품목</th><th scope="col" style="width:18%">크기</th><th scope="col" style="width:20%">색·자재</th><th scope="col" style="width:13%">위치</th><th scope="col" style="width:17%">가격</th></tr></thead><tbody>${rows.join("") || '<tr><th scope="row">·</th><td>배치한 가구 없음</td><td></td><td></td><td></td><td></td></tr>'}</tbody></table>
 <table class="t"><thead><tr><th scope="col" style="width:40%">마감재</th><th scope="col" style="width:30%">종류</th><th scope="col" style="width:30%">수량(참고)</th></tr></thead><tbody>${Object.entries(fa).map(([n, a]) => `<tr><td>바닥</td><td>${esc(n)}</td><td class="n">약 ${f1(a * 1.05)}㎡</td></tr>`).join("")}${Object.entries(wa).map(([n, a]) => `<tr><td>벽지</td><td>${esc(n)}</td><td class="n">약 ${f1(a)}㎡</td></tr>`).join("")}</tbody></table>
 <div class="kp"><div><p>전용 면적</p><b>${f1(area(p))}㎡ · ${f1(area(p) / 3.3058)}평</b></div><div><p>${est ? "가구 예상 금액" : "쓴 돈"}</p><b>${won(est || spent)}</b></div></div>
