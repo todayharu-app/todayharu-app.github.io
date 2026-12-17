@@ -5,3 +5,14 @@ const month=document.createElement('input');month.type='month';month.value=new D
 
 const assets=document.createElement('p');report.after(assets);const assetRender=render;render=function(){assetRender();const a=rows.filter(r=>r.tab==='자산');const total=a.filter(r=>r.kind!=='부채').reduce((s,r)=>s+r.amount,0),debt=a.filter(r=>r.kind==='부채').reduce((s,r)=>s+r.amount,0);assets.hidden=tab!=='자산';assets.textContent='등록 자산 '+total.toLocaleString()+'원 · 부채 '+debt.toLocaleString()+'원 · 순자산 '+(total-debt).toLocaleString()+'원 (등록 항목 단순 합산)'};render();
 
+
+
+/* 탭별 추가 입력 칸: 휴대폰 기본 입력창 대신 저장 폼 안에서 함께 입력 */
+function extraFields(onTab,html,read,fill){const box=document.createElement('div');box.className='extra';box.innerHTML=html;$('memo').closest('label').after(box);let pending=null;
+const baseSave=save;save=function(a){if(pending&&Array.isArray(a)&&a.length){const i=editingId?a.findIndex(r=>r.id===editingId):a.length-1;if(i>=0)a=a.map((r,k)=>k===i?{...r,...pending}:r)}pending=null;return baseSave(a)};
+let editingId=null;const baseReset=reset;reset=function(){baseReset();editingId=null;fill(box,null)};
+$('name').addEventListener('focus',()=>{if(editing&&editing!==editingId){editingId=editing;fill(box,rows.find(r=>r.id===editing)||null)}});
+const baseSubmit=$('entry').onsubmit;$('entry').onsubmit=e=>{e.preventDefault();pending=null;if(tab===onTab){const v=read(box,rows.find(r=>r.id===editing)||null);if(v===false)return;pending=v}editingId=editing;baseSubmit(e)};
+const baseRender=render;render=function(){baseRender();box.hidden=tab!==onTab};render()}
+extraFields('저축 목표','<label>지금까지 모은 돈 (원)<input id="saved" inputmode="numeric" placeholder="0"></label>',(box)=>{const t=box.querySelector('#saved').value.replace(/[^0-9]/g,''),n=t?Number(t):0;if(!Number.isSafeInteger(n)||n>1e12){msg('모은 돈을 숫자로 적어 주세요.');return false}return {saved:n}},(box,r)=>{box.querySelector('#saved').value=r&&r.saved?r.saved:''});
+const goals=document.createElement('section');assets.after(goals);const gr=render;render=function(){gr();goals.replaceChildren();goals.hidden=tab!=='저축 목표';if(goals.hidden)return;for(const r of rows.filter(x=>x.tab==='저축 목표')){const p=document.createElement('p'),saved=Number.isSafeInteger(r.saved)&&r.saved>=0?r.saved:0;p.textContent=r.name+' · '+saved.toLocaleString()+' / '+r.amount.toLocaleString()+'원 · '+(r.amount?Math.min(100,Math.round(saved/r.amount*100)):0)+'%';goals.append(p)}};render();
