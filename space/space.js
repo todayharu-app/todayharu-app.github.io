@@ -1265,7 +1265,7 @@
         "평면도 관리",
         `<div class="row add41"><label class="f">평면도 이름<input name="pn" maxlength="20" value="${esc(p.name)}"></label><button class="pri" value="ok">저장</button></div>` +
           `<div class="hr"></div><div class="ops"><button type="button" class="op big" data-act="m41"><b>인테리어 프로젝트 관리</b><span>이사일·예산 · 체크리스트 · 구매 배송</span></button><button type="button" class="op" data-act="ev"><b>일정</b><span>배송·시공·상담 ${p.events.length + deliveries41(p).length}건</span></button><button type="button" class="op" data-act="ex"><b>지출</b><span>${won(p.exps.reduce((a, e) => a + num(e.amount), 0))}</span></button><button type="button" class="op" data-act="lg"><b>오늘 배치 기록</b><span>오늘 하루에도 보여요</span></button><button type="button" class="op" data-act="geo531"><b>정밀 설계 (베타)</b><span>비정형 방 초안</span></button><button type="button" class="op" data-act="bak"><b>백업</b><span>받기·불러오기</span></button></div>` +
-          `<div class="hr"></div><div class="row sp"><a class="sec" href="../">오늘 하루 열기</a><a class="sec" href="../couple/">우리 하루 열기</a><button type="button" class="sec dz" data-act="delp">이 평면도 지우기</button></div><p class="note">하루공간 오픈 베타 · 기록은 이 휴대폰에만 저장돼요. <a href="./privacy.html">개인정보 처리방침</a></p>`,
+          `<div class="hr"></div><p class="note">하루 앱</p><div class="row" style="flex-wrap:wrap;gap:8px"><a class="sec" href="../">오늘 하루</a><a class="sec" href="../couple/">우리 하루</a><a class="sec" href="../money/">하루 머니</a><a class="sec" href="../move/">하루 이사</a><a class="sec" href="../meal/">하루 식사</a></div><div class="hr"></div><button type="button" class="sec dz" data-act="delp">이 평면도 지우기</button><p class="note">하루공간 오픈 베타 · 기록은 이 휴대폰에만 저장돼요. <a href="./privacy.html">개인정보 처리방침</a></p>`,
         (f) =>
           commit((p) => {
             p.name = f.pn.value.trim() || p.name;
@@ -1776,3 +1776,5 @@
   if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname)))
     addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {}));
 })();
+
+;;
