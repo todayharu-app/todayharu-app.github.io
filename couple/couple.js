@@ -109,3 +109,5 @@ document.addEventListener('click',async e=>{
 });
 render();writeSummary();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{$('status').textContent='오프라인 준비 실패'});
+
+;;
