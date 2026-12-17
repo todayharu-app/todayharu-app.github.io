@@ -13,7 +13,7 @@ svg{display:block}
 .brand{display:flex;align-items:center;gap:8px}
 .brand img{border-radius:8px}
 .brand h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.5px}
-.beta{font-size:11px;font-weight:700;color:var(--oak);background:var(--oakbg);padding:2px 7px;border-radius:999px}
+.beta{white-space:nowrap;flex-shrink:0;font-size:11px;font-weight:700;color:var(--oak);background:var(--oakbg);padding:2px 7px;border-radius:999px}
 .topr{display:flex;align-items:center;gap:6px}
 .ib{min-width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:12px;color:var(--ink);padding:0 6px}
 .ib:hover{background:#f1ebe3}
@@ -119,3 +119,9 @@ label.f textarea{height:auto;min-height:80px;padding:10px 12px;resize:vertical}
 @media (min-width:820px){
   .tray{max-height:28vh}
 }
+
+/* V0.2: keep editor height stable across tools */
+.saveState{font-size:11px;color:var(--sub);white-space:nowrap}.stage{flex:0 0 auto;height:clamp(260px,48dvh,620px)}#app{height:auto;min-height:100%;}.tray{max-height:34dvh;min-height:0}.top{flex-wrap:nowrap;gap:6px}.brand{min-width:0;flex:1 1 auto}.brand h1{white-space:nowrap}.topr{flex-shrink:0;gap:2px}.pi span{white-space:normal;text-align:right}.sec[href]{text-decoration:none;color:var(--ink)}
+
+@media (max-width:400px){.brand img{width:26px;height:26px}.brand h1{font-size:18px}.topr .pri{padding:0 10px}.beta{display:none}}
+@media (max-width:360px){.saveState{display:none}}

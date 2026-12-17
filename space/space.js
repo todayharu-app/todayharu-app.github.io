@@ -160,7 +160,9 @@
     try {
       localStorage.setItem(DKEY, JSON.stringify(D));
       localStorage.setItem(SKEY, JSON.stringify(summary()));
+      $("saveState").textContent = "저장됨";
     } catch (e) {
+      $("saveState").textContent = "저장 확인 필요";
       toast("저장 공간이 부족해요. 백업을 받고 오래된 평면도를 지워 주세요.");
     }
   }
@@ -1120,6 +1122,11 @@
   }
 
   /* ---------- 관리 메뉴 ---------- */
+  function projectHome() {
+    const c = P();
+    dlg("내 공간", `<p class="note">나의 하루가 머무는 공간</p><button type="button" class="pri" data-pid="${esc(c.id)}">마지막 편집 이어가기 · ${esc(c.name)}</button><div class="hr"></div><div class="plist">${D.projects.map(p => `<button type="button" class="pi" data-pid="${esc(p.id)}"><b>${esc(p.name)}</b><span>${f1(area(p))}㎡ · ${p.move ? esc(p.move) : "이사일 미정"} · 지출 ${won(p.exps.reduce((a,e)=>a+num(e.amount),0))}</span></button>`).join("")}</div><button type="button" class="sec" data-newp>+ 새 평면도</button> <a class="sec" href="../">오늘 하루 열기</a>`, null);
+  }
+  $("bHome").onclick = projectHome;
   $("bMenu").onclick = () => menuAct("main");
   function menuAct(a) {
     const p = P();
@@ -1243,17 +1250,26 @@
     if (!f) return;
     try {
       const o = JSON.parse(await f.text());
-      if (!o || o.app !== "haruSpace" || !o.data || !Array.isArray(o.data.projects)) throw 0;
+      if (!o || o.app !== "haruSpace" || o.v !== 1 || !o.data || !Array.isArray(o.data.projects) || !o.data.projects.length) throw 0;
+      const keys = ["rooms", "ops", "items", "lts", "events", "exps", "logs"];
+      if (!o.data.projects.every(p => p && typeof p.id === "string" && typeof p.name === "string" && keys.every(k => Array.isArray(p[k]) && p[k].every(x => x && typeof x === "object" && typeof x.id === "string")))) throw 0;
+      if (!confirm("기존 평면도는 유지하고 백업의 " + o.data.projects.length + "개 평면도를 복사본으로 추가할까요?")) return;
+      const imageIds = new Map();
       for (const [id, du] of Object.entries(o.images || {})) {
         if (!/^bg_[a-z0-9]+$/.test(id) || !/^data:image\/(jpeg|png|webp);base64,/.test(du)) continue;
         const [h, b64] = du.split(","),
           bin = atob(b64),
           u8 = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-        await imgPut(id, new Blob([u8], { type: h.slice(5, h.indexOf(";")) }));
+        const newId = "bg_" + uid();
+        await imgPut(newId, new Blob([u8], { type: h.slice(5, h.indexOf(";")) }));
+        imageIds.set(id, newId);
       }
-      D = { v: 1, current: o.data.current, projects: o.data.projects.filter((p) => p && p.id).map((p) => ({ ...blankP(), ...p })) };
-      if (!D.projects.length) D.projects.push(blankP());
+      const copies = o.data.projects.map(p => ({ ...blankP(), ...p, id: uid(), name: p.name + " (복원)", bg: p.bg && imageIds.has(p.bg.id) ? {...p.bg, id: imageIds.get(p.bg.id)} : null,
+        events: p.events.map(e => ({...e,id:uid()})), exps: p.exps.map(e => ({...e,id:uid()})), logs: p.logs.map(e => ({...e,id:uid()})) }));
+      const candidate = {...D, current: copies[0].id, projects: [...D.projects, ...copies]};
+      localStorage.setItem(DKEY, JSON.stringify(candidate));
+      D = candidate;
       undo = [];
       redo = [];
       persist();
@@ -1391,7 +1407,11 @@
   persist();
   setTab("furn");
   openP();
-  if (first) setTimeout(() => newDlg(true), 300);
+  const requested = new URLSearchParams(location.search).get("project");
+  if (requested && D.projects.some(p => p.id === requested)) {
+    D.current = requested; persist(); openP();
+  } else if (first) setTimeout(() => newDlg(true), 300);
+  else setTimeout(projectHome, 300);
   if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname)))
     addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {}));
 })();
