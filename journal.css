@@ -1348,3 +1348,53 @@ kbd {
     height: 44px;
   }
 }
+
+:root { --journal-build: v0800; }
+.recovery { gap: 10px; padding-block: 12px; border-block: 1px solid var(--line); }
+.recovery .row { flex-wrap: wrap; }
+.recovery[hidden] { display: none; }
+#buildWarning { padding: 1rem; }
+#money table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#money th:first-child { width: 24%; text-align: left; }
+#money th, #money td { padding: 6px 0; }
+#money tbody tr:nth-child(4) { font-weight: bold; }
+#money summary { padding: 12px 0; cursor: pointer; }
+#moneyRows p { overflow-wrap: anywhere; }
+#quickScope { width: auto; }
+#frm label:has(#f-refundOf) { min-width: 0; }
+#f-refundOf { max-width: 100%; }
+.money-budget {
+  margin: 8px 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.money-over { color: var(--red); }
+
+#mealWeek {
+  display: grid;
+  grid-template-columns: 3.3em repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+  align-items: center;
+  font-size: .88rem;
+}
+#mealWeek button, #foodRows button {
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#mealWeek button { padding: 5px 2px; width: 100%; font-size: inherit; }
+#foodRows button { text-align: left; display: block; width: 100%; }
+#mealWeek > div { min-width: 0; }
+
+.life-options { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 10px; }
+.life-options button[aria-pressed="true"] { font-weight: 700; border-color: currentColor; }

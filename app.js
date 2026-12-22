@@ -1,12 +1,17 @@
+window.haruBuildOK = window.haruReady === true && document.documentElement.dataset.build === "v0800";
+if (!window.haruBuildOK && document.getElementById("buildWarning")) {
+  document.getElementById("buildWarning").hidden = false;
+} else if (!window.haruBuildOK) {
+  document.body.textContent = "앱 파일 버전이 다릅니다. 인터넷 연결 후 새로고침해 주세요. 사이트 데이터는 지우지 마세요.";
+}
+if (window.haruBuildOK) {
+  document.getElementById("buildWarning").remove();
+  document.querySelector(".app").inert = false;
 {
   const $ = (i) => document.getElementById(i),
     esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
-  const p2 = (n) => String(n).padStart(2, "0"),
-    ymd = (d) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()),
-    pd = (s) => {
-      const a = s.split("-").map(Number);
-      return new Date(a[0], a[1] - 1, a[2] || 1);
-    };
+  const core = window.HaruCore;
+  const { S, PMAX, p2, ymd, pd, okImg, isSpending, spendingAmount, spendingTotal, validateSnapshot } = core;
   const WD = "일월화수목금토",
     nice = (s) => {
       const d = pd(s);
@@ -147,25 +152,6 @@
   };
 
   const won = (n) => (+n || 0).toLocaleString("ko-KR") + "원";
-  const S = {
-    spend: [],
-    records: [],
-    plans: [],
-    worries: [],
-    careers: [],
-    hobbies: [],
-    days: [],
-    reports: [],
-    prefs: [],
-    trips: [],
-    study: [],
-    work: [],
-    clock: [],
-    zgames: [],
-    zrounds: [],
-    zpets: [],
-    zplog: [],
-  };
   let LOCAL = false,
     col = null,
     today = ymd(new Date()),
@@ -225,19 +211,21 @@
         ? "저장 공간이 가득 찼습니다. 오래된 사진을 지워 주세요."
         : "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.",
     );
-  const put = async (l, id, d) => {
-    if (!col) {
-      toast("아직 저장소에 연결되지 않았습니다.");
+  const put = core.createPut(() => col, storageConfirm, toast, fail);
+  async function saveRecord(id, value, pictures, previous) {
+    if (pictures === undefined || (!pictures && !previous)) return put("records", id, value);
+    if (!LOCAL) {
+      toast("기기 저장소에 연결한 뒤 사진을 저장해 주세요.");
       return false;
     }
     try {
-      await col(l).doc(id).set(d);
+      await core.writeRecord(col, id, value, pictures, previous);
       return true;
     } catch (e) {
       fail(e);
       return false;
     }
-  };
+  }
   const del = async (l, x) => {
     if (!col) return;
     const { id, ...d } = x;
@@ -246,7 +234,7 @@
       toast(
         "지웠습니다.",
         "되돌리기",
-        () => put(l, id, d),
+        () => put(l, id, d, true),
         l === "records" && d.photo
           ? () =>
               [id, ...(Array.isArray(d.more) ? d.more : []).map((_, i) => id + "_" + (i + 1))].forEach((k) =>
@@ -276,7 +264,6 @@
       x.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })
     );
   };
-  const okImg = (s) => typeof s === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
   const phH = (r) => {
       const t = [r.thumb, ...(Array.isArray(r.more) ? r.more : [])]
         .map((s, i) =>
@@ -786,7 +773,7 @@
       '<p class="empty">오늘은 등록된 일정이 없어요.</p>';
     {
       const SP = spendOf(today);
-      $("sptot").textContent = SP.length ? "합계 " + won(SP.reduce((a, x) => a + (+x.amt || 0), 0)) : "";
+      $("sptot").textContent = SP.length ? "합계 " + won(spendingTotal(SP)) : "";
       $("splist").innerHTML =
         spendRows(SP) || '<p class="empty">쓴 돈을 적으면 이달 합계를 ‘나’ 화면에서 볼 수 있습니다.</p>';
     }
@@ -814,16 +801,218 @@
           .join("")}</div>`,
     ).join("");
   }
-  const spendOf = (date) => S.spend.filter((x) => x.date === date).sort((a, b) => b.at - a.at);
-  const spendRows = (SP) =>
+  const spendOf = (date) => S.spend.filter((x) => isSpending(x) && x.date === date).sort((a, b) => b.at - a.at);
+  const scopeField = { k: "budgetScope", l: "예산 범위", t: "select", o: [["daily", "일상"], ["special", "특별"]] };
+  const kindLabels = { expense: "지출", income: "수입", refund: "환불" };
+  function editFood(collection, row, initial = {}) {
+    const meal = collection === "meals";
+    const fields = meal ? [
+      { k: "menu", l: "메뉴", req: 1 },
+    ] : [
+      { k: "name", l: "재료 이름", req: 1 },
+      { k: "quantity", l: "수량", ph: "예) 1.5", req: 1 },
+      { k: "unit", l: "단위", ph: "예) 개, kg, 봉지", req: 1 },
+      { k: "expiry", l: "소비기한", t: "date", req: 1 },
+    ];
+    const label = meal ? initial.date + " " + initial.slot : "냉장고 재료";
+    const id = row?.id ?? nid();
+    form(label + (row ? " 고치기" : " 추가"), fields, row || initial, values => {
+      const data = { ...(row ? strip(row) : initial), ...values };
+      if (!core.validFood(collection, data)) {
+        const key = fields.find(f => !values[f.k])?.k || (core.backupDay(values.expiry) ? "quantity" : "expiry");
+        const input = $("f-" + key);
+        input.setCustomValidity(key === "expiry" ? "날짜를 확인해 주세요." : key === "quantity" ? "0보다 큰 숫자를 입력해 주세요." : "내용을 입력해 주세요.");
+        input.oninput = () => input.setCustomValidity("");
+        input.reportValidity();
+        return false;
+      }
+      return put(collection, id, data);
+    }, row && (async () => {
+      if (await storageConfirm((meal ? label + " 메뉴" : row.name) + " 기록을 지울까요?", "지우기", "취소"))
+        await del(collection, row);
+    }));
+    if (!meal) {
+      $("f-quantity").inputMode = "decimal";
+      $("f-expiry").min = "1000-01-01";
+      $("f-expiry").max = "9999-12-31";
+    }
+  }
+
+  const moneyLabels = { income: "수입", expense: "지출", refund: "환불", net: "순지출", daily: "일상", special: "특별" };
+  function previewLife(title, lines) {
+    const selected = new Set(lines.keys());
+    function buildSummary() {
+      return selected.size ? [title, ...lines.filter((_, i) => selected.has(i))].join("\n") : "";
+    }
+    let generated = buildSummary();
+    form("오늘 한 줄에 넣기", [
+      { k: "summary", l: "미리보기 · 수정 후 덧붙이고 오늘 한 줄에서 저장하세요.", t: "area", r: 7, req: true }
+    ], { summary: generated }, ({ summary }) => {
+      const field = $("text");
+      const next = field.value ? field.value + "\n" + summary : summary;
+      if (summary && ("\n" + field.value + "\n").includes("\n" + summary + "\n")) {
+        $("lifeError").textContent = "같은 요약이 이미 오늘 한 줄에 있어요.";
+        return false;
+      }
+      if (!summary || next.length > field.maxLength) {
+        $("lifeError").textContent = summary ? `기존 글을 포함해 ${next.length - field.maxLength}자 초과했어요. 그만큼 줄여 주세요.` : "내용을 입력해 주세요.";
+        return false;
+      }
+      field.value = next;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      $("dlg").addEventListener("close", () => {
+        field.focus();
+        field.scrollIntoView({ block: "center" });
+      }, { once: true });
+    });
+    const preview = $("f-summary");
+    preview.parentElement.insertAdjacentHTML("beforebegin",
+      '<div id="lifeLines" class="life-options" role="group" aria-label="넣을 항목">' +
+      lines.map((line, i) => `<button type="button" data-line="${i}" aria-pressed="true">✓ ${esc(line)}</button>`).join("") + "</div>");
+    $("lifeLines").onclick = async e => {
+      const button = e.target.closest("button");
+      if (!button) return;
+      if (preview.value !== generated && !await storageConfirm("선택을 바꾸면 수정한 미리보기가 초기화돼요. 바꿀까요?", "바꾸기", "취소")) return;
+      const i = Number(button.dataset.line);
+      if (!selected.delete(i)) selected.add(i);
+      button.setAttribute("aria-pressed", String(selected.has(i)));
+      button.textContent = (selected.has(i) ? "✓ " : "") + lines[i];
+      preview.value = generated = buildSummary();
+      $("lifeError").textContent = "";
+    };
+    $("frm").querySelector(".go").textContent = "덧붙이기";
+    $("f-summary").insertAdjacentHTML("afterend", '<span id="lifeError" role="alert"></span>');
+  }
+  $("moneyNote").onclick = () => {
+    const month = $("moneyMonth").value;
+    if (!month) return toast("조회할 달을 선택해 주세요.");
+    if (!S.spend.some(row => row.date.startsWith(month + "-"))) return toast("선택한 달에 거래가 없어요.");
+    const totals = core.moneyMonth(S.spend, month);
+    previewLife("[" + month + " 돈 관리]", Object.entries(moneyLabels)
+      .map(([key, label]) => label + " " + won(totals[key])));
+  };
+  $("dietNote").onclick = () => {
+    const date = $("mealDate").value;
+    if (!core.backupDay(date)) return toast("기준일을 선택해 주세요.");
+    const days = core.mealWeek(date);
+    const lines = days.flatMap(day => core.mealSlots.flatMap(slot => S.meals
+      .filter(row => row.date === day && row.slot === slot)
+      .map(row => day.slice(5) + " " + slot + " " + row.menu)));
+    if (!lines.length) return toast("이번 주에 입력한 식단이 없어요.");
+    previewLife("[" + days[0] + " ~ " + days[6] + " 식단]", lines);
+  };
+
+  function renderDiet() {
+    const picker = $("mealDate");
+    const valid = core.backupDay(picker.value);
+    if (!valid && document.activeElement !== picker) picker.value = today;
+    const week = $("mealWeek");
+    week.innerHTML = "<span></span>" + core.mealSlots.map(slot => "<strong>" + slot + "</strong>").join("");
+    const days = core.mealWeek(valid ? picker.value : today);
+    const menus = S.meals.filter(row => days.includes(row.date));
+    days.forEach((date, i) => {
+      const day = document.createElement("span");
+      day.textContent = date.slice(5).replace("-", "/") + " " + "월화수목금토일"[i];
+      if (date === today) day.className = "money-over";
+      week.append(day);
+      for (const slot of core.mealSlots) {
+        const entries = menus.filter(row => row.date === date && row.slot === slot);
+        const cell = document.createElement("div");
+        for (const row of entries.length ? entries : [null]) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = row?.menu ?? "+";
+          button.setAttribute("aria-label", date + " " + slot + " " + (row?.menu ?? "추가"));
+          button.onclick = () => editFood("meals", row, { date, slot });
+          cell.append(button);
+        }
+        week.append(cell);
+      }
+    });
+    const list = $("foodRows");
+    list.innerHTML = S.fridge.length ? "" : '<p class="empty">등록한 재료가 없습니다.</p>';
+    for (const row of [...S.fridge].sort((a, b) => a.expiry.localeCompare(b.expiry))) {
+      const status = core.expiryLabel(row.expiry, today);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.innerHTML = `<strong>${esc(row.name)}</strong> · ${esc(row.quantity)} ${esc(row.unit)}<br>
+        <span class="sub">소비기한 ${esc(row.expiry)}</span> <strong class="money-over">${status}</strong>`;
+      button.onclick = () => editFood("fridge", row);
+      list.append(button);
+    }
+  }
+  $("mealDate").onchange = () => {
+    if (core.backupDay($("mealDate").value)) renderDiet();
+  };
+  $("mealDate").onblur = () => {
+    if (!core.backupDay($("mealDate").value)) {
+      $("mealDate").value = today;
+      renderDiet();
+    }
+  };
+  $("mealToday").onclick = () => { $("mealDate").value = today; renderDiet(); };
+  $("foodAdd").onclick = () => editFood("fridge", null);
+
+  function renderMoney() {
+    const selected = $("moneyMonth").value;
+    const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(selected) ? selected : today.slice(0, 7);
+    $("moneyMonth").value = month;
+    const prev = core.previousMonth(month);
+    const current = core.moneyMonth(S.spend, month), last = core.moneyMonth(S.spend, prev);
+    const labels = moneyLabels;
+    $("moneyReport").innerHTML = `<table><thead><tr><th>구분</th><th>${month}</th><th>${prev}</th></tr></thead>
+      <tbody>${Object.entries(labels).map(([key, label]) =>
+        `<tr><th scope="row">${label}</th><td>${won(current[key])}</td><td>${won(last[key])}</td></tr>`).join("")}</tbody></table>
+      <p class="sub">순지출은 지출에서 환불을 뺀 금액입니다. 일상과 특별도 각각 환불을 반영합니다.</p>`;
+    const budgets = pv("moneyBudget_" + month);
+    const report = $("moneyBudgets");
+    report.innerHTML = ["daily", "special"].map(key => {
+      const status = core.budgetStatus(current[key], budgets?.[key]);
+      if (!status) return "";
+      const { used, limit, remaining, excess } = status;
+      return `<p class="money-budget"><strong>${labels[key]} 예산 ${won(limit)}</strong><br>
+        사용액 ${won(used)} · 남은 금액 ${won(remaining)}<br>
+        ${excess ? `<strong class="money-over">${won(excess)} 초과</strong>` : remaining ? "예산 이내" : "예산 소진"}</p>`;
+    }).join("");
+    report.hidden = !report.innerHTML;
+    const rows = S.spend.filter(x => x.date.startsWith(month + "-"))
+      .sort((a,b) => b.date.localeCompare(a.date) || b.at - a.at);
+    $("moneyCount").textContent = rows.length + "건";
+    $("moneyRows").innerHTML = spendRows(rows, true) || '<p class="empty">이달 거래가 없습니다.</p>';
+  }
+  $("moneyBudgetEdit").onclick = () => {
+    const month = $("moneyMonth").value;
+    const id = "moneyBudget_" + month;
+    form(month + " 월 예산 설정", [
+      { k: "daily", l: "일상 예산(원)", ph: "비우면 예산 해제" },
+      { k: "special", l: "특별 예산(원)", ph: "비우면 예산 해제" },
+    ], pv(id) || {}, async values => {
+      const v = {};
+      for (const [key, value] of Object.entries(values)) {
+        if (value && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))) {
+          const input = $("f-" + key);
+          input.setCustomValidity("0 이상의 정수로 입력해 주세요.");
+          input.oninput = () => input.setCustomValidity("");
+          input.reportValidity();
+          return false;
+        }
+        v[key] = value ? Number(value) : null;
+      }
+      return put("prefs", id, { v });
+    });
+    for (const key of ["daily", "special"]) $("f-" + key).inputMode = "numeric";
+  };
+  $("moneyMonth").onchange = renderMoney;
+  $("moneyAdd").onclick = () => sF(null, $("moneyMonth").value === today.slice(0, 7) ? today : $("moneyMonth").value + "-01", true);
+  const spendRows = (SP, detail = false) =>
     SP.map(
       (x) =>
-        `<div class="hob"><p>${esc(x.memo || "메모 없음")}</p><b>${esc(won(x.amt))}</b><button type="button" class="ed" data-es="${esc(x.id)}">고치기</button></div>`,
+        `<div class="hob"><p>${detail ? `<small>${esc(x.date.slice(5))} · ${kindLabels[core.ledgerKind(x)]} · ${x.budgetScope === "special" ? "특별" : "일상"}</small><br>` : x.budgetScope === "special" ? "특별 · " : ""}${esc(x.memo || "메모 없음")}</p><b>${esc(won(x.amt))}</b><button type="button" class="ed" data-es="${esc(x.id)}">고치기</button></div>`,
     ).join("");
   function dateSpend(date) {
     const expenses = spendOf(date);
     if (!expenses.length) return "";
-    const total = expenses.reduce((n, x) => n + (+x.amt || 0), 0);
+    const total = spendingTotal(expenses);
     return (
       '<section class="day-spend" aria-label="이날 쓴 돈"><div class="row sp"><h3>쓴 돈</h3><b>합계 ' +
       esc(won(total)) +
@@ -866,12 +1055,12 @@
       const R = S.records
           .filter((r) => r.date >= tp.start && r.date <= tp.end)
           .sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at),
-        SP = S.spend.filter((x) => x.date >= tp.start && x.date <= tp.end),
+        SP = S.spend.filter((x) => isSpending(x) && x.date >= tp.start && x.date <= tp.end),
         pl = [...new Set(R.map((r) => (r.place || "").trim()).filter(Boolean))],
         ph = R.filter((r) => okImg(r.thumb)).length;
       $("dt").textContent = tp.name;
       $("dlist").innerHTML =
-        `<div class="box col" style="gap:8px;margin-top:12px"><p>${esc(nice(tp.start))} ~ ${esc(nice(tp.end))}, ${tDays(tp).length}일</p><p class="sub">기록 ${R.length}개, 사진 ${ph}장, 쓴 돈 ${esc(won(SP.reduce((a, x) => a + (+x.amt || 0), 0)))}</p>${pl.length ? `<p class="sub">다녀간 곳: ${esc(pl.join(", "))}</p>` : ""}<div class="row"><button class="go" data-ts="${esc(tp.id)}">이 여행 공유하기</button><button data-tx style="background:var(--paper)">닫기</button></div></div>` +
+        `<div class="box col" style="gap:8px;margin-top:12px"><p>${esc(nice(tp.start))} ~ ${esc(nice(tp.end))}, ${tDays(tp).length}일</p><p class="sub">기록 ${R.length}개, 사진 ${ph}장, 쓴 돈 ${esc(won(spendingTotal(SP)))}</p>${pl.length ? `<p class="sub">다녀간 곳: ${esc(pl.join(", "))}</p>` : ""}<div class="row"><button class="go" data-ts="${esc(tp.id)}">이 여행 공유하기</button><button data-tx style="background:var(--paper)">닫기</button></div></div>` +
         tPlanH(tp) +
         '<h3 style="margin:18px 0 0">이 기간의 기록</h3>' +
         (R.map((r) => recH(r, 1)).join("") || '<p class="empty">이 기간에 남긴 기록이 없습니다.</p>');
@@ -962,13 +1151,13 @@
         })
         .join("") || '<p class="empty">좋아하는 일을 추가하면 횟수를 세어 드립니다.</p>';
     {
-      const SP = S.spend.filter((x) => x.date.startsWith(mon)),
-        tot = SP.reduce((a, x) => a + (+x.amt || 0), 0),
+      const SP = S.spend.filter((x) => isSpending(x) && x.date.startsWith(mon)),
+        tot = spendingTotal(SP),
         nd = mon === today.slice(0, 7) ? pd(today).getDate() : mon < today.slice(0, 7) ? dim(mon) : 0,
         G2 = new Map();
       SP.forEach((x) => {
         const k = (x.memo || "").trim() || "메모 없음";
-        G2.set(k, (G2.get(k) || 0) + (+x.amt || 0));
+        G2.set(k, (G2.get(k) || 0) + spendingAmount(x));
       });
       $("spt").textContent = d.getMonth() + 1 + "월에 쓴 돈";
       $("spbig").innerHTML =
@@ -1041,6 +1230,7 @@
   const draw = () => ({ today: rToday, days: rDays, worries: rW, me: rMe })[cur()]();
   const route = () => {
     const c = cur();
+    if (c === "me" && recoveryStore) refreshRecovery();
     V.forEach((v) => ($("v-" + v).hidden = v !== c));
     document
       .querySelectorAll("nav a")
@@ -1154,10 +1344,7 @@
           $("f-text").focus();
           return false;
         }
-        if (np)
-          for (let i = 0; i < np.length; i++)
-            if (!(await put("photos", i ? id + "_" + i : id, { src: np[i].full }))) return false;
-        const ok = await put("records", id, {
+        return saveRecord(id, {
           ...(r ? strip(r) : { at: Date.now(), photo: false, thumb: "" }),
           ...o,
           ...(r ? { edited: Date.now() } : {}),
@@ -1167,23 +1354,7 @@
           ...(np === undefined
             ? {}
             : { photo: !!np, thumb: np ? np[0].thumb : "", more: np ? np.slice(1).map((x) => x.thumb) : [] }),
-        });
-        if (ok && np !== undefined && r && col) {
-          const n = np ? np.length : 0;
-          [
-            r.photo ? id : null,
-            ...(Array.isArray(r.more) ? r.more : []).map((_, i) => id + "_" + (i + 1)),
-          ].forEach(
-            (k, i) =>
-              k &&
-              i >= n &&
-              col("photos")
-                .doc(k)
-                .delete()
-                .catch(() => {}),
-          );
-        }
-        return ok;
+        }, np, r);
       },
       r && (() => del("records", r)),
     );
@@ -1308,22 +1479,34 @@
     toast("금액은 3500처럼 1원 이상의 정수로 적어 주세요.");
     return null;
   }
-  const sF = (x, date) => {
+  const sF = (x, date, fromMoney = false) => {
+    const enabled = !cHid().includes("money");
+    const kinds = Object.entries(kindLabels).filter(([kind]) =>
+      x?.id.startsWith("oh_") ? kind === core.ledgerKind(x) : enabled || kind !== "income");
     form(
-      x ? "쓴 돈 고치기" : "지출 추가",
+      x ? "거래 고치기" : "거래 추가",
       [
+        { k: "kind", l: "거래 유형", t: "select", o: kinds },
+        { k: "refundOf", l: "원거래 (선택)", t: "select", o: [["", "연결 안 함"]] },
         { k: "amt", l: "금액 (원)", req: 1 },
-        { k: "memo", l: "쓴 곳" },
+        { k: "memo", l: "메모" },
         { k: "date", l: "날짜", t: "date", req: 1 },
+        ...(enabled ? [scopeField] : []),
       ],
-      x || { date },
-      async (o) => {
-        const neg = !!(x && +x.amt < 0), raw = readWon(String(o.amt).replace(/^-/, "")), amt = raw ? (neg ? -raw : raw) : null;
+      x ? { ...x, kind: core.ledgerKind(x), amt: Math.abs(x.amt) } : { date },
+      async ({ kind, refundOf, ...o }) => {
+        const raw = readWon(o.amt), amt = kind === "refund" ? -raw : raw;
         if (!amt) {
           $("f-amt").focus();
           return false;
         }
-        const ok = await put("spend", x ? x.id : nid(), { ...(x ? strip(x) : { at: Date.now() }), ...o, amt });
+        const ok = await put("spend", x ? x.id : nid(), { ...(x ? strip(x) : { at: Date.now() }), ...o, amt,
+          ledger: { ...x?.ledger, kind }, refundOf: kind === "refund" && refundOf ? refundOf : null });
+        if (ok && kind === "income") toast("수입은 돈 관리 카드에서 볼 수 있습니다.");
+        if (ok && (fromMoney || cur() !== "days" && !$("money").hidden)) {
+          $("moneyMonth").value = o.date.slice(0, 7);
+          renderMoney();
+        }
         if (ok && cur() === "days" && o.date !== sel) {
           sel = o.date;
           mon = sel.slice(0, 7);
@@ -1335,6 +1518,26 @@
       x && (() => del("spend", x)),
     );
     $("f-amt").inputMode = "numeric";
+    $("f-kind").onchange = () => {
+      const select = $("f-refundOf");
+      select.parentElement.hidden = $("f-kind").value !== "refund";
+      if (select.parentElement.hidden || select.dataset.loaded) return;
+      select.dataset.loaded = "1";
+      const recent = S.spend.filter(r => r.id !== x?.id && core.ledgerKind(r) === "expense")
+        .sort((a,b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0)).slice(0, 50);
+      const linked = x?.refundOf && get("spend", x.refundOf);
+      if (linked && core.ledgerKind(linked) === "expense" && !recent.includes(linked)) recent.push(linked);
+      for (const r of recent) select.add(new Option(r.date + " · " + won(r.amt) + " · " + (r.memo || "메모 없음"), r.id));
+      if (x?.refundOf && !linked) select.add(new Option("원거래 없음 · 기존 연결 유지", x.refundOf));
+      if (linked && core.ledgerKind(linked) !== "expense")
+        select.add(new Option("잘못된 연결 · 해제하거나 다시 선택해 주세요", x.refundOf));
+      if (x?.refundOf) select.value = x.refundOf;
+    };
+    $("f-kind").onchange();
+    $("f-refundOf").onchange = () => {
+      const source = get("spend", $("f-refundOf").value);
+      if (source && $("f-budgetScope")) $("f-budgetScope").value = source.budgetScope || "daily";
+    };
   };
   $("spf").onsubmit = async (e) => {
     e.preventDefault();
@@ -1343,7 +1546,8 @@
       $("spa").focus();
       return;
     }
-    if (await put("spend", nid(), { date: today, at: Date.now(), amt: a, memo: $("spm").value.trim() })) {
+    if (await put("spend", nid(), { date: today, at: Date.now(), amt: a, budgetScope: $("quickScope").value, memo: $("spm").value.trim() })) {
+      $("quickScope").value = "daily";
       $("spa").value = "";
       $("spm").value = "";
       toast("적었습니다.");
@@ -1461,8 +1665,7 @@
     }
     throw 0;
   };
-  const PMAX = 4,
-    showPic = () => {
+  const showPic = () => {
       $("pimgs").innerHTML = (pic || []).map((p) => `<img src="${p.thumb}" alt="첨부한 사진">`).join("");
       $("prev").hidden = !pic;
       $("pic").querySelector("span").textContent = pic ? "추가" : "사진";
@@ -1528,12 +1731,7 @@
     tick();
     const id = nid(),
       p = pic;
-    let ok = true;
-    if (p)
-      for (let i = 0; i < p.length && ok; i++)
-        ok = await put("photos", i ? id + "_" + i : id, { src: p[i].full });
-    if (ok)
-      ok = await put("records", id, {
+    const ok = await saveRecord(id, {
         date: today,
         at: Date.now(),
         text: t,
@@ -1546,7 +1744,7 @@
         photo: !!p,
         thumb: p ? p[0].thumb : "",
         more: p ? p.slice(1).map((x) => x.thumb) : [],
-      });
+      }, p);
     $("save").disabled = false;
     if (ok) {
       $("text").value = "";
@@ -1904,20 +2102,28 @@
     );
   };
   $("imp").onclick = () => $("impf").click();
-  let commitLocalBackup = null;
-  const backupPhotoId = (id, i) => (i ? id + "_" + i : id);
-  const backupThumbs = (r) => [r.thumb, ...(Array.isArray(r.more) ? r.more : [])].slice(0, PMAX);
-  const backupDay = (value) =>
-    typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && ymd(pd(value)) === value;
-  const backupId = (x) =>
-    x &&
-    typeof x === "object" &&
-    !Array.isArray(x) &&
-    typeof x.id === "string" &&
-    /^[A-Za-z0-9_.~:@+-]{1,100}$/.test(x.id) &&
-    x.id !== "." &&
-    x.id !== "..";
+  let commitLocalBackup = null, readLocalBackup = null;
+  const readBackup = (data, checking) => core.readBackup(data, checking, MOOD);
 
+  // Standalone in-app confirmation; no native browser prompt.
+  function storageConfirm(message, yesLabel = "포함하기", noLabel = "제외하기") {
+    return new Promise((resolve) => {
+      const dialog = document.createElement("dialog");
+      const text = document.createElement("p"); text.textContent = message;
+      const yes = document.createElement("button"), no = document.createElement("button");
+      yes.type = no.type = "button"; yes.textContent = yesLabel; no.textContent = noLabel;
+      let accepted = false;
+      yes.onclick = () => { accepted = true; dialog.close(); };
+      no.onclick = () => dialog.close();
+      dialog.addEventListener("close", () => { dialog.remove(); resolve(accepted); }, {once:true});
+      yes.className = "go";
+      const bar = document.createElement("div"), group = document.createElement("span");
+      bar.className = "row sp"; group.className = "row";
+      group.append(no, yes); bar.append(document.createElement("span"), group);
+      dialog.append(text, bar); document.body.append(dialog);
+      try { dialog.showModal(); no.focus(); } catch (_) { dialog.remove(); resolve(false); }
+    });
+  }
   $("json").onclick = async () => {
     if (!col) return toast("기록을 불러온 뒤 다시 시도해 주세요.");
     const button = $("json"),
@@ -1925,31 +2131,20 @@
     button.disabled = true;
     button.textContent = "사진을 모으는 중…";
     try {
-      const backup = { ...S, backupVersion: 2, createdAt: new Date().toISOString(), photos: [] };
-      let small = 0;
-      for (const r of backup.records) {
-        for (const [i, thumb] of backupThumbs(r).entries()) {
-          if (!okImg(thumb)) continue;
-          const id = backupPhotoId(r.id, i);
-          const snap = await col("photos").doc(id).get();
-          const src = snap.exists && snap.data().src;
-          if (okImg(src)) backup.photos.push({ id, src });
-          else small++;
-        }
-      }
-      let spaceRaw = null;
-      try { spaceRaw = localStorage.getItem("haruSpace:data:v1"); const sp = spaceRaw && JSON.parse(spaceRaw); if (!sp || !Array.isArray(sp.projects) || !sp.projects.some((p) => p && !p.sample)) spaceRaw = null; } catch (_) { spaceRaw = null; }
-      if (spaceRaw && confirm("하루 공간 평면도와 밑그림 사진도 함께 백업할까요?")) try {
-        const raw=spaceRaw;
-        if(raw){const data=JSON.parse(raw), images={};
-          const db=await new Promise((ok,no)=>{const q=indexedDB.open("haru-space",1);q.onupgradeneeded=()=>q.result.createObjectStore("img");q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
-          try {for(const p of data.projects||[]){if(!p.bg)continue;const b=await new Promise((ok,no)=>{const q=db.transaction("img").objectStore("img").get(p.bg.id);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});if(!b)continue;images[p.bg.id]=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b);});}}finally{db.close();}
-          backup.space43={app:"haruSpace",v:1,data,images};
-        }
+      // Local exports must use a committed snapshot; never silently export stale UI state.
+      const localCopy = readLocalBackup ? await readLocalBackup() : null;
+      if (LOCAL && !localCopy) throw Error("snapshot unavailable");
+      const { backup, small } = await core.buildBackup(localCopy, col);
+      const spaceRaw = core.spaceSource();
+      if (spaceRaw && await storageConfirm("하루 공간 평면도와 밑그림 사진도 함께 백업할까요?")) try {
+        backup.space43 = await core.spaceBackup(spaceRaw);
       } catch (_) { delete backup.space43; toast("하루 공간은 빼고 오늘 하루 기록만 백업합니다."); }
+      const { json, empty, invalid } = core.serializeBackup(backup, MOOD);
+      if (empty) return toast("불러올 기록이 없어 백업을 중단했습니다.");
+      if (!json) return toast("백업 중단 · " + invalid + " 항목을 확인해 주세요. 원본은 그대로입니다.");
       const saveBackup = async () => {
         try {
-          await dl("haru-backup-" + today + ".json", JSON.stringify(backup));
+          await dl("haru-backup-" + today + ".json", json);
           markBackup();
         } catch (_) {
           toast("백업 파일을 만들지 못했습니다. 기기의 여유 공간을 확인해 주세요.");
@@ -1970,89 +2165,65 @@
           );
         $("frm").querySelector(".go").textContent = "백업하기";
       }
-    } catch (_) {
-      toast("사진을 읽지 못해 백업을 중단했습니다. 잠시 후 다시 시도해 주세요.");
+    } catch (err) {
+      if (err?.backupKey) return toast("백업 중단 · " + err.backupKey + " 항목을 확인해 주세요. 원본은 그대로입니다.");
+      toast("저장된 기록이나 사진을 읽지 못해 백업을 중단했습니다. 기존 기록은 그대로입니다. 잠시 후 다시 시도해 주세요.");
     } finally {
       button.disabled = false;
       button.textContent = label;
     }
   };
 
-  function readBackup(data) {
-    const rows = [],
-      photos = new Map(),
-      writes = [],
-      seen = new Set();
-    let small = 0,
-      kept = 0,
-      full = 0;
-    if (!data || typeof data !== "object" || (data.photos != null && !Array.isArray(data.photos)))
-      throw Error();
-    for (const photo of data.photos || []) {
-      if (!backupId(photo) || !okImg(photo.src) || photos.has(photo.id)) throw Error();
-      photos.set(photo.id, photo.src);
-    }
-    for (const name of Object.keys(S)) {
-      if (data[name] === undefined) continue;
-      if (!Array.isArray(data[name])) throw Error();
-      for (const item of data[name]) {
-        if (!backupId(item) || seen.has(name + "/" + item.id)) throw Error();
-        seen.add(name + "/" + item.id);
-        if (["records", "spend", "plans", "study", "zgames", "zrounds"].includes(name) && !backupDay(item.date))
-          throw Error();
-        if (name === "trips" && (!backupDay(item.start) || !backupDay(item.end) || item.end < item.start))
-          throw Error();
-        const { id, ...v } = item;
-        if (name === "records") {
-          if (v.more != null && (!Array.isArray(v.more) || v.more.length >= PMAX)) throw Error();
-          if ((v.thumb && !okImg(v.thumb)) || (v.more || []).some((x) => !okImg(x))) throw Error();
-          if (v.mood != null && (!Number.isInteger(v.mood) || !MOOD[v.mood])) throw Error();
-          const old = get("records", id);
-          const thumbs = backupThumbs(v);
-          const hasMissing = thumbs.some((t, i) => okImg(t) && !photos.has(backupPhotoId(id, i)));
-          // A thumbnail-only legacy copy must not downgrade a current attachment.
-          if (old && old.photo && hasMissing) {
-            Object.assign(v, { photo: true, thumb: old.thumb, more: old.more || [] });
-            kept++;
-          } else {
-            v.photo = false;
-            const oldThumbs = old ? backupThumbs(old) : [];
-            for (let i = 0; i < PMAX; i++) {
-              const key = backupPhotoId(id, i);
-              const src = photos.get(key);
-              if (okImg(thumbs[i]) && src) {
-                writes.push(["photos", key, { src }]);
-                v.photo = true;
-                full++;
-              } else {
-                if (okImg(thumbs[i])) small++;
-                if (okImg(oldThumbs[i]) && oldThumbs[i] !== thumbs[i]) writes.push(["photos", key, null]);
-              }
-            }
-          }
-        }
-        rows.push([name, id, v]);
-      }
-    }
-    return { rows, writes, full, small, kept };
+  let recoveryStore;
+  function verification(result, external = false) {
+    if (!result.ok && external) return "저장 후 검증에 실패했습니다. 이번 복원 직전 상태는 확인한 외부 전체 백업 파일을 사용하세요.";
+    if (!result.ok) return "저장 후 건수·금액·사진 검증에 실패했습니다. 기록을 확인하고 필요하면 복구 원본으로 되돌리거나 외부 백업을 사용하세요.";
+    return "검증 완료 · 설정 제외 " + result.count + "건 · 지출 합계 " +
+      BigInt(result.amount).toLocaleString("ko-KR") + "원 · 사진 " + result.photos + "장" +
+      (result.refreshFailed ? " · 화면을 새로고침해 주세요." : "");
   }
-
+  async function refreshRecovery() {
+    try {
+      const snap = await recoveryStore.readSnapshot();
+      const kb = snap ? new Blob([JSON.stringify(snap)]).size / 1024 : 0;
+      $("snapshotInfo").textContent = snap ? "복구 원본 있음 · " +
+        new Date(snap.createdAt).toLocaleString("ko-KR") + " · JSON " +
+        (kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb.toFixed(1) + " KB") : "복구 원본 없음";
+      $("snapshotActions").hidden = !snap;
+    } catch (_) { $("snapshotInfo").textContent = "복구 원본 확인 실패"; }
+  }
+  async function verifyExternal(file) {
+    const data = JSON.parse(await file.text());
+    core.readBackup(data, null, MOOD, false);
+    const {copy, entries} = await recoveryStore.externalState();
+    const {backup} = await core.buildBackup(copy, col);
+    if (!core.names.every(name => JSON.stringify(data[name]) === JSON.stringify(backup[name])))
+      throw Error("mismatch");
+    return entries;
+  }
   $("impf").onchange = async (e) => {
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;
     if (!col) return toast("기록을 불러온 뒤 다시 시도해 주세요.");
-    let batch;
+    let batch, item = "";
     try {
       const data = JSON.parse(await file.text());
-      batch = readBackup(data);
+      batch = readBackup(data, label => { item = label; });
       batch.hasSpace = !!data.space43;
-    } catch (_) {
-      toast("파일 형식이나 기록이 올바르지 않습니다. 오늘 하루에서 받은 JSON 백업을 골라 주세요.");
+    } catch (err) {
+      if (item) return toast("불러오기 중단 · 백업 파일의 " + item +
+        (err?.message === "amount" ? " 금액이 올바르지 않습니다." : " 항목을 확인해 주세요."));
+      toast("파일 형식이 올바르지 않습니다. 오늘 하루에서 받은 JSON 백업을 골라 주세요.");
       return;
     }
     const { rows, writes, full, small, kept } = batch;
     if (!rows.length) return toast(batch.hasSpace ? "오늘 하루 기록이 없어요. 하루 공간에서 같은 파일을 불러오세요." : "불러올 기록이 없는 파일입니다.");
+    let checkpoint, external;
+    if (commitLocalBackup) {
+      try { checkpoint = (await recoveryStore.readSnapshot())?.createdAt ?? null; }
+      catch (_) { return toast("복구 원본 확인 실패 · 복원을 중단했습니다."); }
+    }
     form("백업 불러오기", [], {}, async () => {
       const dlg = $("dlg"),
         buttons = $("frm").querySelectorAll("button");
@@ -2062,7 +2233,21 @@
       let completed = 0;
       try {
         if (commitLocalBackup) {
-          await commitLocalBackup(writes, rows);
+          let proof;
+          if (external) {
+            try { proof = await verifyExternal(external.files[0]); }
+            catch (_) {
+              toast("현재 기록·사진과 일치하는 전체 백업 파일이 필요합니다.");
+              return false;
+            }
+            if (!await storageConfirm("외부 백업이 현재 기록과 일치합니다. 이번 복원 전 상태는 기기에 보관되지 않으며 기존 원본은 그대로 남습니다. 계속할까요?", "원본 없이 복원", "취소")) return false;
+          }
+          const result = await commitLocalBackup(writes, rows, checkpoint, proof);
+          refreshRecovery();
+          const message = verification(result, !!external);
+          $("restoreResult").textContent = message;
+          toast(message);
+          return true;
         } else {
           for (const [name, id, v] of [...writes, ...rows]) {
             const doc = col(name).doc(id);
@@ -2074,8 +2259,22 @@
         toast(rows.length + "개 항목을 불러왔습니다.");
         return true;
       } catch (err) {
-        if (err && err.code === "quota_exceeded") fail(err);
-        else if (commitLocalBackup) toast("저장하지 못했습니다. 여유 공간과 백업 파일을 확인해 주세요.");
+        if (err?.code === "quota_exceeded" && commitLocalBackup && !external) {
+          const label = document.createElement("label");
+          summary.textContent = mergeSummary + " 기존 복구 원본은 그대로 남습니다.";
+          label.textContent = "공간 부족으로 중단했습니다. 공간을 확보하거나 먼저 현재 기록의 전체 백업을 외부에 저장하세요. 파일이 없으면 취소 후 백업하고 다시 시도하세요. 준비한 파일을 선택하세요.";
+          external = document.createElement("input");
+          external.type = "file";
+          external.accept = ".json,application/json";
+          external.required = true;
+          label.append(external);
+          summary.after(label);
+          $("frm").querySelector(".go").textContent = "외부 백업 확인";
+          $("formCancel").focus();
+        } else if (err?.code === "quota_exceeded") fail(err);
+        else if (err?.backupKey) toast("복원 전 원본을 보관할 수 없습니다. 이 기기의 " + err.backupKey + " 항목을 확인해 주세요.");
+        else if (err?.message === "changed") toast("기록이 바뀌었습니다. 취소 후 다시 시도하세요.");
+        else if (commitLocalBackup) toast("기기 저장소에 복원하지 못했습니다. 여유 공간을 확인하고 다시 시도해 주세요.");
         else toast("저장 도중 연결이 끊겼습니다. " + completed + "건을 처리했습니다. 다시 시도해 주세요.");
         return false;
       } finally {
@@ -2092,6 +2291,12 @@
       (small ? " 사진 " + small + "장은 작은 크기로만 복원됩니다." : "") +
       (kept ? " 확대용 사진이 빠진 기록 " + kept + "개는 이 기기의 사진을 유지합니다." : "") + (batch.hasSpace ? " 통합 파일입니다. 완료 후 하루 공간 백업 메뉴에서 같은 파일을 선택하세요." : "");
     $("frm").querySelector("h2").after(summary);
+    const deviceSpend = new Map(S.spend.map(x => [x.id, x]));
+    if (S.spend.some(x => !core.validRefundLink(deviceSpend, x.id, x)))
+      summary.textContent += " 이 기기에 잘못 연결된 환불이 있습니다. 불러온 뒤 원거래를 확인해 주세요.";
+    const mergeSummary = summary.textContent;
+    if (checkpoint !== null && commitLocalBackup)
+      summary.textContent += " 기존 복구 원본이 현재 기록으로 교체됩니다. 보관하려면 취소 후 원본을 내보내세요.";
     $("frm").querySelector(".go").textContent = "불러오기";
   };
 
@@ -2665,6 +2870,7 @@
             [
               { k: "amt", l: "금액 (원)", t: "number", req: 1 },
               { k: "memo", l: "쓴 곳" },
+              ...(cHid().includes("money") ? [] : [scopeField]),
             ],
             { memo: name },
             (o) => {
@@ -2673,7 +2879,7 @@
                 toast("금액을 숫자로 적어 주세요.");
                 return false;
               }
-              return put("spend", nid(), { date: today, at: Date.now(), amt: a, memo: (o.memo || "").trim() });
+              return put("spend", nid(), { date: today, at: Date.now(), amt: a, budgetScope: o.budgetScope || "daily", memo: (o.memo || "").trim() });
             },
           ),
         );
@@ -2717,7 +2923,7 @@
       );
   const tCost = (t) => tItems(t).reduce((a, x) => a + (+x.cost || 0), 0),
     tSpent = (t) =>
-      S.spend.filter((x) => x.date >= t.start && x.date <= t.end).reduce((a, x) => a + (+x.amt || 0), 0);
+      spendingTotal(S.spend.filter((x) => isSpending(x) && x.date >= t.start && x.date <= t.end));
   const tSort = (L) => L.slice().sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
   const WX = {},
     wKey = (t) => (t.region || "").trim() + "|" + t.start + "|" + t.end;
@@ -4126,9 +4332,11 @@
     ["tm", "공부·타이머"],
     ["plans", "오늘 일정"],
     ["spend", "오늘 쓴 돈"],
+    ["money", "돈 관리"],
+    ["diet", "식단"],
     ["past", "지난 오늘"],
   ];
-  const DEFH = ["alm", "tm", "wk", "zbb", "zfb", "ztn", "zgf", "zsx", "zns", "zpt", "zph", "zpw", "zpg", "zpm", "zpl", "zqt", "zqw", "zqq", "zrw", "zrt", "zrx"],
+  const DEFH = ["money", "diet", "alm", "tm", "wk", "zbb", "zfb", "ztn", "zgf", "zsx", "zns", "zpt", "zph", "zpw", "zpg", "zpm", "zpl", "zqt", "zqw", "zqq", "zrw", "zrt", "zrx"],
     TH = () => document.documentElement.getAttribute("data-th") || "";
   const REC = {
     plant: { s: ["zrw", "zrt", "zrx"], o: ["luck", "zrw", "zrt", "zrx", "plans", "umb", "dd", "comp", "goal", "menu", "spend", "past"] },
@@ -4191,6 +4399,7 @@
       "comp",
       "plans",
       "spend",
+      "money",
       "luck",
       "umb",
       "dd",
@@ -4198,6 +4407,7 @@
       "zoh",
       "goal",
       "menu",
+      "diet",
       "past",
       "wk",
       "zbb",
@@ -4252,6 +4462,8 @@
       comp: "오늘 한 줄",
       menu: "메뉴 추천",
       spend: "오늘 쓴 돈",
+      money: "돈 관리",
+      diet: "식단",
       tm: "공부·타이머",
       past: "지난 오늘",
     };
@@ -4261,16 +4473,49 @@
     const r = [...s];
     CORD.forEach((k, i) => {
       if (r.includes(k)) return;
+      if (k === "diet") { r.splice(r.indexOf("menu") + 1, 0, k); return; }
+      if (k === "money") { r.splice(r.indexOf("spend") + 1, 0, k); return; }
       const nx = CORD.slice(i + 1).find((x) => r.includes(x));
       nx ? r.splice(r.indexOf(nx), 0, k) : r.push(k);
     });
     return r;
   };
   const cBox = (k) => (k === "luck" ? $("fortune") : k === "comp" ? $("comp") : cEl(k));
+  const lifeKeys = ["money", "diet"];
+  function chooseLife() {
+    const selected = new Set();
+    form("생활 기능을 켤까요?", [], {}, async () => {
+      if (!selected.size) return true;
+      return put("prefs", tk("cshow"), { v: [...new Set([...cShow(), ...selected])] });
+    });
+    $("frm").querySelector("h2").insertAdjacentHTML("afterend",
+      '<p class="sub">현재 테마에 표시할 카드를 골라 주세요. 테마를 바꾸면 다시 골라야 해요. 나중에 카드 순서·보이기에서 바꿀 수 있어요.</p><div class="life-options" id="lifeChoices"></div>');
+    for (const key of lifeKeys) {
+      const button = document.createElement("button");
+      button.type = "button";
+      const update = () => {
+        button.setAttribute("aria-pressed", String(selected.has(key)));
+        button.textContent = CN[key] + (selected.has(key) ? " 켜짐" : " 꺼짐");
+      };
+      button.onclick = () => {
+        if (selected.has(key)) selected.delete(key);
+        else selected.add(key);
+        update();
+      };
+      update();
+      $("lifeChoices").append(button);
+    }
+    $("formCancel").textContent = "건너뛰기";
+    $("frm").querySelector(".go").textContent = "선택 적용";
+  }
   const cList = () => {
     const H = cHid(),
       O = cOrd();
-    return O.map(
+    const options = lifeKeys.map(k =>
+      `<button type="button" data-cd="${k}" aria-pressed="${!H.includes(k)}">${CN[k]} · ${H.includes(k) ? "숨김" : "보임"}</button>`
+    ).join("");
+    return `<h3>생활 기능</h3><div class="life-options">${options}</div>
+      <p class="sub">테마별로 표시하며 숨겨도 기록은 남아요.</p><h3>전체 카드 순서·보이기</h3>` + O.map(
       (k, i) =>
         `<div class="kr"><span>${CN[k]}</span><button type="button" data-cmv="${k}" data-dir="-1" aria-label="${CN[k]} 위로" ${i ? "" : "disabled"}>↑</button><button type="button" data-cmv="${k}" data-dir="1" aria-label="${CN[k]} 아래로" ${i < O.length - 1 ? "" : "disabled"}>↓</button>${k === "comp" ? '<span class="sub">항상</span>' : `<button type="button" data-cd="${k}" aria-pressed="${!H.includes(k)}" aria-label="${CN[k]} 보이기">${H.includes(k) ? "숨김" : "보임"}</button>`}</div>`,
     ).join("");
@@ -4286,6 +4531,10 @@
       const e = cBox(k);
       if (e) e.style.order = i * 2;
     });
+    $("quickScope").hidden = H.includes("money");
+    if ($("quickScope").hidden) $("quickScope").value = "daily";
+    else renderMoney();
+    if (!H.includes("diet")) renderDiet();
     if ($("due")) $("due").style.order = O.indexOf("past") * 2 - 1;
     const tr = $("trecs") && $("trecs").closest(".card");
     if (tr) tr.style.order = O.indexOf("comp") * 2 + 1;
@@ -5328,49 +5577,6 @@
     } else if ("glr" in d) put("prefs", "grev_" + today.slice(0, 7), { v: true });
   });
 
-  /* 의견 보내기: 구글 시트로 전달 (받는 메일 주소는 앱에 들어 있지 않다) */
-  const FB_URL =
-    "https://script.google.com/macros/s/AKfycbwk_bMXjJ5AI9IlwsyHr94pWqFTyWkffvJEE5E-ZFUCDjzorgu0RJXwF0QtswiD3bYk0A/exec";
-  async function fbSend() {
-    const ty = ($("fbty") || {}).value || "아이디어",
-      tx = String(($("fbtx") || {}).value || "").trim(),
-      rp = String(($("fbrp") || {}).value || "").trim();
-    if (!tx) {
-      toast("내용을 적어 주세요.");
-      return;
-    }
-    if (!FB_URL) {
-      toast("의견 보내기는 곧 열려요. 조금만 기다려 주세요.");
-      return;
-    }
-    const bt = $("fbgo");
-    bt.disabled = true;
-    try {
-      await fetch(FB_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          type: ty,
-          text: tx.slice(0, 3000),
-          reply: rp.slice(0, 100),
-          ver: "web " + today,
-          ua: navigator.userAgent.slice(0, 160),
-          hp: ($("fbhp") || {}).value || "",
-        }),
-      });
-      $("fbtx").value = "";
-      $("fbrp").value = "";
-      toast("보냈습니다. 소중한 의견 고마워요.");
-    } catch (_) {
-      toast("보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.");
-    } finally {
-      bt.disabled = false;
-    }
-  }
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("#fbgo")) fbSend();
-  });
 
   /* ===== 국가대표 (축구·야구 같이 씀) ===== */
   const ZNT = [
@@ -7597,7 +7803,7 @@
     zgLoad();
   }
 
-  /* ===== 알람·모닝콜: 오픈 베타에서는 휴대폰 기본 앱으로 넘겨 맞춘다 ===== */
+  /* ===== 알람·모닝콜: 휴대폰 기본 앱으로 넘겨 맞춘다 ===== */
   var zal = null,
     ZIOS = false,
     ZAND = false; /* 아이폰 단축어 연결: 실제 아이폰에서 확인한 뒤 true로 */
@@ -7633,7 +7839,7 @@
       and = !ZAND
         ? `<p class="box">휴대폰 시계 알람 연결은 정식 앱 출시 때 제공할 예정이에요. 지금은 아래 캘린더 알림을 써 주세요.</p>`
         : `<button type="button" class="go" data-zala>안드로이드 시계 알람 맞추기 <small>(시험 중)</small></button><p class="sub">안 열리면 <button type="button" class="ed" data-zalo style="padding:0 2px;min-height:0">시계 앱만 열기</button>를 눌러 직접 맞춰 주세요.</p>`;
-    return `<div class="row sp"><h2>알람·모닝콜</h2></div><p class="sub">오픈 베타에서는 휴대폰 기본 앱으로 알람을 맞춰요.</p>
+    return `<div class="row sp"><h2>알람·모닝콜</h2></div><p class="sub">휴대폰 기본 앱으로 알람을 맞춰요.</p>
  <div class="row" style="gap:8px;flex-wrap:wrap"><label style="flex:1 1 120px">시각<input type="time" id="zalt" value="${esc(v.t)}"></label><label style="flex:2 1 150px">이름<input id="zaln" maxlength="30" value="${esc(v.name)}" placeholder="예: 모닝콜"></label></div>
  <label>반복<select id="zalr">${[
    ["d", "매일"],
@@ -8256,7 +8462,7 @@ function rZhs() {
     (p.budget ? `<p class="sub">예산 ${hsMan(p.spent)} / ${hsMan(p.budget)} · ${pct}%${p.spent > p.budget ? ` · 초과 ${won(p.spent-p.budget)}` : ""}</p><div class="hsbar" role="img" aria-label="예산 ${pct}% 사용"><i style="width:${Math.min(100, pct)}%"></i></div>` : "") +
     `</div></div>` +
     (up.length ? `<div class="hsl"><p class="hst">다가오는 일정</p>${up.map((e) => `<p><b>${md(e.date)}</b> ${esc(e.title)}${e.time ? ` <span class="sub">${e.time}</span>` : ""}</p>`).join("")}</div>` : "") +
-    (mx.length ? `<div class="hsl"><p class="hst">이달 인테리어 지출 <span class="sub">${won(mx.reduce((a, x) => a + x.amt, 0))}</span></p>${mx.slice(0, 3).map((e) => { const done = S.spend.some((x) => x.id === "hs_" + e.origin || x.id === "hs_" + e.id); return `<div class="row sp"><span>${md(e.date)} ${esc(e.title)} <b>${won(e.amt)}</b></span>${done ? '<span class="sub">쓴 돈에 있음</span>' : `<button type="button" class="txt" data-hsimp="${esc(e.id)}">쓴 돈에 넣기</button>`}</div>`; }).join("")}</div>` : "") +
+    (mx.length ? `<div class="hsl"><p class="hst">이달 인테리어 지출 <span class="sub">${won(spendingTotal(mx))}</span></p>${mx.slice(0, 3).map((e) => { const done = S.spend.some((x) => x.id === "hs_" + e.origin || x.id === "hs_" + e.id); return `<div class="row sp"><span>${md(e.date)} ${esc(e.title)} <b>${won(e.amt)}</b></span>${done ? '<span class="sub">쓴 돈에 있음</span>' : `<button type="button" class="txt" data-hsimp="${esc(e.id)}">쓴 돈에 넣기</button>`}</div>`; }).join("")}</div>` : "") +
     (tl ? `<div class="hsl"><p class="hst">하루 공간 · 오늘 기록</p><div class="row sp"><span>${esc(tl.note)}</span><button type="button" class="txt" data-hslog="${esc(tl.id)}">오늘 한 줄로</button></div></div>` : "") +
     `<a class="hsgo" href="./space/?project=${encodeURIComponent(p.id)}">하루 공간 열기</a>`;
 }
@@ -8333,7 +8539,7 @@ function rZoh() {
 }
 
 /* 결혼 비용은 나눠 내므로, 쓴 돈에 이미 넣은 금액을 빼고 새로 낸 차액만 넣는다 */
-const ohSent = (id) => S.spend.filter((q) => q.id === "oh_" + id || String(q.id).startsWith("oh_" + id + "_")).reduce((a, q) => a + (Number(q.amt) || 0), 0);
+const ohSent = (id) => spendingTotal(S.spend.filter((q) => q.id === "oh_" + id || String(q.id).startsWith("oh_" + id + "_")));
 const ohPending = (h) => h.costs.map((c) => { const sent = ohSent(c.id); return { ...c, sent, left: c.paid - sent }; }).filter((c) => c.left !== 0);
 const ohLogLine = (r) => "[우리 하루 " + r.date + "] " + r.title;
 const ohBusy = new Set();
@@ -8451,6 +8657,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
     const t = ymd(new Date());
     if (t !== today) {
       if (sel === today) sel = t;
+      if ($("mealDate").value === today) $("mealDate").value = t;
       if (mon === today.slice(0, 7)) mon = t.slice(0, 7);
       today = t;
       draw();
@@ -8466,180 +8673,129 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
   route();
   /* 로그인 없이 쓸 때: 이 기기의 브라우저(IndexedDB)에 저장 */
   async function local() {
-    let d;
+    let d, firstRun = false;
     try {
-      d = await new Promise((ok, no) => {
-        const q = indexedDB.open("oneul-haru", 1);
-        q.onupgradeneeded = () => q.result.createObjectStore("kv");
-        q.onsuccess = () => ok(q.result);
-        q.onerror = () => no(q.error);
-      });
+      d = await core.openDatabase(() => { firstRun = true; });
     } catch (_) {
       note("이 브라우저에서는 기록을 저장할 수 없습니다. 크롬에서 열어 주세요.");
       return;
     }
-    const tx = (m, f) =>
-      new Promise((ok, no) => {
-        let t, q;
-        try {
-          t = d.transaction("kv", m);
-          q = f(t.objectStore("kv"));
-        } catch (e) {
-          no({ code: "x" });
-          return;
-        }
-        t.oncomplete = () => ok(q && q.result);
-        t.onerror = t.onabort = () =>
-          no({ code: t.error && t.error.name === "QuotaExceededError" ? "quota_exceeded" : "x" });
-      });
+    const connection = core.connect(d);
     try {
-      const [ks, vs] = await Promise.all([
-        tx("readonly", (o) => o.getAllKeys()),
-        tx("readonly", (o) => o.getAll()),
-      ]);
-      Object.keys(S).forEach((l) => (S[l] = []));
-      ks.forEach((k, i) => {
-        const j = k.indexOf("/"),
-          l = k.slice(0, j);
-        if (S[l]) S[l].push({ ...vs[i], id: k.slice(j + 1) });
-      });
+      await core.loadRecords(connection.readLocalPairs);
     } catch (_) {
       note("저장된 기록을 읽지 못했습니다. 페이지를 다시 열어 주세요.");
       return;
     }
-    col = (l) => ({
-      doc: (id) => {
-        const k = l + "/" + id;
-        return {
-          set: async (v) => {
-            await tx("readwrite", (o) => o.put(v, k));
-            if (S[l]) {
-              S[l] = S[l].filter((x) => x.id !== id).concat({ ...v, id });
-              if (l === "prefs" && typeof bgSet === "function") bgSet();
-              if (l === "hobbies" || l === "records" || l === "prefs") rComp();
-              draw();
-            }
-          },
-          delete: async () => {
-            await tx("readwrite", (o) => o.delete(k));
-            if (S[l]) {
-              S[l] = S[l].filter((x) => x.id !== id);
-              if (l === "prefs" && typeof bgSet === "function") bgSet();
-              if (l === "hobbies" || l === "records" || l === "prefs") rComp();
-              draw();
-            }
-          },
-          get: async () => {
-            const v = await tx("readonly", (o) => o.get(k));
-            return { exists: v !== undefined, data: () => v };
-          },
-        };
-      },
-    });
-    // Commit photographs and records together. The visible state changes once,
-    // and only after IndexedDB confirms all writes have completed.
-    commitLocalBackup = async (writes, rows) => {
-      await tx("readwrite", (store) => {
-        try {
-          for (const [name, id, v] of [...writes, ...rows]) {
-            const key = name + "/" + id;
-            if (v === null) store.delete(key);
-            else store.put(v, key);
-          }
-        } catch (err) {
-          store.transaction.abort();
-          throw err;
-        }
-      });
-      const merged = new Map();
-      for (const [name, id, v] of rows) {
-        if (!merged.has(name)) merged.set(name, new Map(S[name].map((x) => [x.id, x])));
-        merged.get(name).set(id, { ...v, id });
-      }
-      for (const [name, items] of merged) S[name] = [...items.values()];
+    const storage = core.createStorage(connection, l => {
+      if (l === "prefs" && typeof bgSet === "function") bgSet();
+      if (l === "hobbies" || l === "records" || l === "prefs") rComp();
+      draw();
+    }, () => {
       bgSet();
       rComp();
       draw();
+    });
+    ({ col, readLocalBackup, commitLocalBackup } = storage);
+    recoveryStore = storage;
+    const { readSnapshot, recover } = storage;
+    $("recovery").hidden = false;
+    if (cur() === "me") refreshRecovery();
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.textContent = "원본 지우기";
+    removeButton.onclick = async () => {
+      try {
+        const snap = await readSnapshot();
+        if (!snap) return refreshRecovery();
+        if (!await storageConfirm("복구 원본을 지우면 되돌릴 수 없습니다. 현재 기록은 유지됩니다. 먼저 원본 내보내기를 권합니다. 내보낸 백업을 불러오면 되돌리기와 달리 현재 기록에 합쳐집니다. 지울까요?", "원본 지우기", "취소")) return;
+        await storage.deleteSnapshot(snap.createdAt);
+        refreshRecovery();
+      } catch (_) { toast("원본을 지우지 못했습니다. 상태를 다시 확인해 주세요."); }
     };
+    const exportButton = document.createElement("button");
+    exportButton.type="button"; exportButton.textContent="원본 내보내기";
+    exportButton.addEventListener("click", async () => {
+      let snap;
+      async function exportRaw(item) {
+        if (await storageConfirm("복구 원본의 " + item + " 항목을 확인해 주세요. 일반 백업으로 불러올 수 없는 원본 JSON을 그대로 저장할까요?", "원본 JSON 저장", "취소"))
+          await dl("haru-pre-restore-raw.json", JSON.stringify(snap));
+      }
+      try { snap=await readSnapshot();
+        if (!snap) return toast("아직 복원 전 원본이 없습니다.");
+        let entries;
+        try { ({entries} = validateSnapshot(snap)); }
+        catch (err) { return await exportRaw(err.backupKey || "원본 구조"); }
+        const copy = core.readEntries(entries.map(([key]) => key), entries.map(([,value]) => value));
+        const {backup, small} = await core.buildBackup(copy, col);
+        backup.createdAt = snap.createdAt;
+        const {json, empty, invalid} = core.serializeBackup(backup, MOOD);
+        if (!json) return await exportRaw(invalid || (empty ? "빈 기록" : "저장 형식"));
+        if (small && !await storageConfirm("작은 사진만 있는 항목이 있습니다. 내보낼까요?", "내보내기", "취소")) return;
+        await dl("haru-pre-restore.json",json);
+      } catch (err) {
+        if (snap && err?.backupKey) return exportRaw(err.backupKey).catch(() => toast("원본 내보내기 실패"));
+        toast("원본 내보내기 실패");
+      }
+    });
+    const recoverButton = document.createElement("button");
+    recoverButton.type="button"; recoverButton.textContent="복구 원본으로 되돌리기";
+    recoverButton.addEventListener("click", async () => {
+      try {
+        const snap = await readSnapshot();
+        if (!snap) return toast("아직 복원 전 원본이 없습니다.");
+        const validated = validateSnapshot(snap);
+        form("복구 원본으로 되돌리기", [], {}, async () => {
+          const dlg = $("dlg"), buttons = $("frm").querySelectorAll("button");
+          const noCancel = e => e.preventDefault();
+          dlg.addEventListener("cancel",noCancel);
+          buttons.forEach(b=>b.disabled=true);
+          try {
+            const result = await recover(snap.createdAt);
+            await storageConfirm(verification(result), "확인", "닫기");
+            location.reload();
+            return true;
+          }
+          catch (err) {
+            if (err?.backupKey) toast("되돌리기 중단 · 이 기기의 " + err.backupKey + " 항목을 확인해 주세요. 기존 기록은 유지됩니다.");
+            else if (err?.code === "quota_exceeded") fail(err);
+            else if (err?.message === "changed") toast("기록이 바뀌었습니다. 취소 후 다시 시도하세요.");
+            else toast("되돌리지 못했습니다. 기존 기록은 유지됩니다. 여유 공간을 확인해 주세요.");
+            return false;
+          }
+          finally { buttons.forEach(b=>b.disabled=false); dlg.removeEventListener("cancel",noCancel); }
+        });
+        const summary = document.createElement("p");
+        summary.textContent = new Date(snap.createdAt).toLocaleString("ko-KR") + "에 만든 원본(저장 항목 " + validated.entries.length + "개)로 돌아갑니다. 기존 복구 원본이 현재 기록으로 교체됩니다. 화면 설정 등 별도 저장소는 변경하지 않습니다. 다른 탭을 닫고 진행하세요.";
+        $("frm").querySelector("h2").after(summary);
+        $("frm").querySelector(".go").textContent="되돌리기";
+      } catch (err) { toast(err?.backupKey ? "되돌리기 중단 · 복구 원본의 " + err.backupKey + " 항목을 확인해 주세요." : "복구 원본을 확인할 수 없습니다."); }
+    });
+    $("snapshotActions").append(exportButton,recoverButton,removeButton);
     LOCAL = true;
     $("lm").hidden = false;
     document.body.classList.add("local");
     G.no = "구글과 카카오톡 일정, AI 리포트는 Claude에 로그인해서 열 때만 쓸 수 있습니다.";
-    try {
-      navigator.storage && navigator.storage.persist && navigator.storage.persist();
-    } catch (_) {}
+    async function persistence() {
+      const info = $("persistInfo");
+      try {
+        const api = navigator.storage;
+        if (!api?.persist) { info.textContent = "영구 보존 미지원"; return; }
+        const granted = await api.persist();
+        const active = api.persisted ? await api.persisted() : granted;
+        info.textContent = active ? "영구 보존 허용됨" : "영구 보존 미허용 · 정기적으로 백업해 주세요.";
+        $("persistRequest").hidden = active;
+      } catch (_) { info.textContent = "영구 보존 확인 실패 · 별도 백업을 권장합니다."; }
+    }
+    $("persistRequest").onclick = persistence;
+    persistence();
     note("");
     if (typeof bgSet === "function") bgSet();
     rComp();
     draw();
+    if (firstRun) chooseLife();
   }
-  (async () => {
-    if (!window.claude || !claude.use) {
-      local();
-      return;
-    }
-    const slow = setTimeout(() => note("기록을 불러오는 중입니다. 조금 걸리고 있습니다."), 10000);
-    claude
-      .use("mcp")
-      .then((x) => {
-        G.mcp = x;
-        if (x) xLoad(today.slice(0, 7));
-        else G.no = "구글과 카카오톡 일정은 Claude에서 이 앱을 열 때 보입니다.";
-        draw();
-      })
-      .catch(() => {});
-    claude
-      .use("sample")
-      .then((x) => {
-        sample = x;
-        rComp();
-        draw();
-      })
-      .catch(() => {});
-    claude
-      .use("downloads")
-      .then((x) => {
-        downloads = x;
-        draw();
-      })
-      .catch(() => {});
-    try {
-      const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]),
-        id = user && (await user.id());
-      if (!db || !id) {
-        clearTimeout(slow);
-        local();
-        return;
-      }
-      const c = (l) => db.collection("data/users/" + id + "/lists/" + l);
-      const fresh = new Set();
-      for (const l of Object.keys(S))
-        c(l).onSnapshot(
-          (s) => {
-            S[l] = s.docs.map((x) => ({ ...x.data(), id: x.id }));
-            if (!s.metadata.fromCache) {
-              fresh.add(l);
-              if (fresh.size === Object.keys(S).length) {
-                clearTimeout(slow);
-                note("");
-              }
-            }
-            if (l === "prefs") bgSet();
-            if (l === "hobbies" || l === "records" || l === "prefs") rComp();
-            draw();
-          },
-          () => {
-            clearTimeout(slow);
-            col = null;
-            note("저장소 연결이 끊겼습니다. 페이지를 다시 열어 주세요.");
-          },
-        );
-      col = c;
-    } catch (_) {
-      clearTimeout(slow);
-      local();
-    }
-  })();
+  local();
 }
 if (
   "serviceWorker" in navigator &&
@@ -8652,7 +8808,7 @@ if (
   const APPS = [["./space/", "하루 공간", "평면도·인테리어"], ["./couple/", "우리 하루", "결혼 준비"], ["./money/", "하루 머니", "가계부·자산"], ["./move/", "하루 이사", "임장·계약·입주"], ["./meal/", "하루 식사", "식단·장보기"]];
   const add = () => {
     const col = document.querySelector("#v-me .col");
-    if (!col || document.getElementById("haruLife")) return;
+    if (!APPS.length || !col || document.getElementById("haruLife")) return;
     const c = document.createElement("div"), h = document.createElement("h2"), g = document.createElement("div"), p = document.createElement("p");
     c.className = "card col"; c.id = "haruLife"; h.textContent = "하루 앱 모음";
     g.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
@@ -8666,3 +8822,5 @@ if (
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
 })();
+
+}

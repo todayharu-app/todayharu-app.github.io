@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-build="v0800">
   <head>
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <title>오늘 하루</title>
     <meta
@@ -26,10 +26,17 @@
     <link rel="stylesheet" href="./base.css" />
     <link rel="stylesheet" href="./journal.css" />
     <script src="./theme.js"></script>
+    <script defer src="./schema.js"></script>
+    <script defer src="./validation.js"></script>
+    <script defer src="./ledger.js"></script>
+    <script defer src="./storage.js"></script>
+    <script defer src="./backup.js"></script>
+    <script defer src="./startup.js"></script>
     <script defer src="./app.js"></script>
   </head>
   <body>
-    <div class="app">
+    <p id="buildWarning" hidden role="alert">앱 파일 버전이 다르거나 누락됐습니다. 인터넷 연결 후 새로고침해 주세요. 사이트 데이터는 지우지 마세요.</p>
+    <div class="app" inert>
       <header class="top">
         <div class="topWrap">
           <h1>
@@ -302,10 +309,30 @@
                   aria-label="쓴 곳"
                   style="flex:2 1 160px"
                 />
+                <select id="quickScope" hidden aria-label="지출 예산 범위"><option value="daily">일상</option><option value="special">특별</option></select>
                 <button class="go">적기</button>
               </div>
               <div id="splist"></div>
             </form>
+            <section class="card col" id="diet" hidden>
+              <div class="row sp"><h2>식단</h2><button type="button" id="mealToday">이번 주</button></div>
+              <label>주간 식단 기준일<input type="date" id="mealDate" min="1000-01-01" max="9999-12-31"></label>
+              <p class="sub">빈칸을 눌러 메뉴를 적고, 메뉴를 눌러 고치거나 지워요.</p>
+              <div id="mealWeek"></div>
+              <button type="button" id="dietNote">주간 식단 기록에 넣기</button>
+              <div class="row sp"><h3>냉장고</h3><button type="button" class="go" id="foodAdd">재료 추가</button></div>
+              <p class="sub">소비기한이 지난 재료와 3일 이내인 재료를 표시해요.</p>
+              <div class="col" id="foodRows"></div>
+            </section>
+            <section class="card col" id="money" hidden>
+              <div class="row sp"><h2>돈 관리</h2><button type="button" class="go" id="moneyAdd">거래 추가</button></div>
+              <label>조회할 달<input id="moneyMonth" type="month"></label>
+              <div id="moneyReport"></div>
+              <button type="button" id="moneyNote">월별 요약 기록에 넣기</button>
+              <div id="moneyBudgets" hidden></div>
+              <button type="button" id="moneyBudgetEdit">월 예산 설정</button>
+              <details><summary>거래 내역 <span id="moneyCount"></span></summary><div id="moneyRows"></div></details>
+            </section>
             <div class="card col" id="umb"></div>
             <div class="card col" id="dd"></div>
             <div class="card col" id="zhs" hidden></div>
@@ -813,49 +840,21 @@
               </p>
               <p class="sub" id="where"></p>
               <p class="sub" id="backupInfo"></p>
+              <section class="col recovery" id="recovery" hidden>
+                <output id="restoreResult"></output>
+                <strong id="snapshotInfo" aria-live="polite"></strong>
+                <div class="row" id="snapshotActions"></div>
+                <p class="sub">사진이 많으면 저장 공간이 두 배까지 필요해요. 원본을 내보낸 뒤 파일을 확인하고 지워 주세요.</p>
+                <p class="sub" id="persistInfo" aria-live="polite"></p>
+                <button id="persistRequest" type="button">영구 보존 요청</button>
+              </section>
               <p class="sub" id="keys">
                 단축키: <kbd>N</kbd> 새 기록 · <kbd>/</kbd> 기록 찾기 · <kbd>1</kbd>–<kbd>4</kbd> 화면 이동
               </p>
               <p class="sub">
                 <a href="./privacy.html" style="color:inherit">개인정보처리방침</a>
-                · 문의 todayharu.app@gmail.com
+                · <a href="mailto:todayharu.app@gmail.com">문의 todayharu.app@gmail.com</a> · V0.8.0
               </p>
-            </div>
-            <div class="card col" id="fbc">
-              <h2>의견 보내기</h2>
-              <p class="sub">
-                불편한 점, 고쳤으면 하는 점, 새 아이디어를 보내 주세요. 만든 사람에게 바로 전달됩니다.
-              </p>
-              <label>
-                종류
-                <select id="fbty">
-                  <option>버그 신고</option>
-                  <option>수정 요청</option>
-                  <option>아이디어</option>
-                </select>
-              </label>
-              <textarea
-                id="fbtx"
-                rows="4"
-                maxlength="3000"
-                aria-label="보낼 내용"
-                placeholder="어떤 화면에서 무엇이 불편했는지 적어 주세요"
-              ></textarea>
-              <input
-                id="fbrp"
-                maxlength="100"
-                aria-label="답장 받을 연락처 (선택)"
-                placeholder="답장 받을 연락처 (선택)"
-              />
-              <input
-                id="fbhp"
-                tabindex="-1"
-                autocomplete="off"
-                aria-hidden="true"
-                style="position:absolute;left:-9999px;width:1px;height:1px"
-              />
-              <button type="button" class="go" id="fbgo">보내기</button>
-              <p class="sub">적은 내용과 연락처만 전달되고, 앱에 남긴 기록은 보내지 않아요.</p>
             </div>
           </div>
           <div class="col">
