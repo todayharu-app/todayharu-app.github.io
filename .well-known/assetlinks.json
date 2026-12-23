@@ -1,1 +1,1 @@
-[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"io.github.todayharu_app.twa","sha256_cert_fingerprints":["19:11:E0:70:5B:76:DD:9F:37:E0:03:F9:79:5B:95:A3:7D:B2:47:7E:82:6D:E6:2B:E2:49:61:9C:DA:FB:4F:CE"]}}]
+[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"io.github.todayharu_app.twa","sha256_cert_fingerprints":["6C:AC:98:6E:1A:55:A9:1E:80:F2:88:26:85:91:B3:E8:6A:06:56:DF:A4:A5:76:B0:DF:BE:78:EE:C4:76:DA:1B"]}}]
