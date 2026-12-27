@@ -212,3 +212,8 @@ label.chk small{color:var(--sub);font-size:12px}
 .planChoices{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:6px 0}
 .planChoices button.sec{padding:6px;font-size:13px;border-radius:18px}
 .planChoices button[aria-pressed=true]{background:#225da0;color:white}
+.furn-search{box-sizing:border-box;width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px;margin-bottom:8px}
+.recent-title{font-size:13px}
+.recent-furn{display:flex;gap:8px;overflow-x:auto;margin:6px 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.recent-furn .it{flex:0 0 96px}
+#furnList .it{word-break:keep-all;overflow-wrap:anywhere}

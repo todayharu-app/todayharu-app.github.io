@@ -43,22 +43,56 @@
     { k: "ctable", n: "소파 테이블", w: 110, d: 55, cat: "거실" },
     { k: "tv", n: "TV장", w: 180, d: 45, cat: "거실" },
     { k: "rug", n: "러그", w: 200, d: 140, cat: "거실" },
+    { k: "module", n: "모듈 소파 1칸", w: 90, d: 95, cat: "거실" },
+    { k: "chaise", n: "카우치 소파", w: 280, d: 160, cat: "거실" },
+    { k: "lounge", n: "라운지 체어", w: 80, d: 80, cat: "거실" },
+    { k: "side", n: "사이드 테이블", w: 45, d: 45, cat: "거실" },
+    { k: "floorLamp", n: "스탠드 조명", w: 35, d: 35, cat: "거실" },
+    { k: "lowShelf", n: "낮은 책장", w: 120, d: 30, cat: "거실" },
+    { k: "modShelf", n: "모듈 선반", w: 80, d: 35, cat: "거실" },
+    { k: "audioCab", n: "스피커·턴테이블장", w: 120, d: 40, cat: "거실" },
+    { k: "stool", n: "스툴", w: 70, d: 70, cat: "거실" },
     { k: "bedQ", n: "퀸 침대", w: 160, d: 210, cat: "침실" },
     { k: "bedK", n: "킹 침대", w: 185, d: 215, cat: "침실" },
     { k: "bedS", n: "슈퍼싱글 침대", w: 115, d: 210, cat: "침실" },
     { k: "night", n: "협탁", w: 45, d: 40, cat: "침실" },
     { k: "ward", n: "옷장", w: 200, d: 60, cat: "침실" },
     { k: "dresser", n: "화장대", w: 100, d: 45, cat: "침실" },
-    { k: "desk", n: "책상", w: 140, d: 70, cat: "서재" },
-    { k: "dchair", n: "의자", w: 55, d: 55, cat: "서재" },
-    { k: "shelf", n: "책장", w: 120, d: 35, cat: "서재" },
+    { k: "single", n: "싱글 침대", w: 100, d: 200, cat: "침실" },
+    { k: "mirror", n: "전신 거울", w: 60, d: 40, cat: "침실" },
+    { k: "drawers", n: "서랍장", w: 80, d: 45, cat: "침실" },
+    { k: "hanger", n: "행거", w: 100, d: 50, cat: "침실" },
+    { k: "bench", n: "벤치", w: 120, d: 40, cat: "침실" },
+    { k: "desk", n: "책상", w: 140, d: 70, cat: "서재/아이방" },
+    { k: "dchair", n: "의자", w: 55, d: 55, cat: "서재/아이방" },
+    { k: "shelf", n: "책장", w: 120, d: 35, cat: "서재/아이방" },
+    { k: "bunk", n: "이층침대", w: 110, d: 210, cat: "서재/아이방" },
+    { k: "kidBed", n: "아이 침대", w: 80, d: 160, cat: "서재/아이방" },
+    { k: "kidDesk", n: "아이 책상", w: 100, d: 60, cat: "서재/아이방" },
+    { k: "toyShelf", n: "교구장", w: 120, d: 35, cat: "서재/아이방" },
+    { k: "bigDesk", n: "대형 책상", w: 160, d: 70, cat: "서재/아이방" },
     { k: "dine4", n: "4인 식탁", w: 140, d: 80, cat: "주방" },
     { k: "dine6", n: "6인 식탁", w: 180, d: 90, cat: "주방" },
     { k: "fridge", n: "냉장고", w: 91, d: 75, cat: "주방" },
     { k: "island", n: "아일랜드", w: 160, d: 80, cat: "주방" },
-    { k: "washer", n: "세탁기", w: 60, d: 65, cat: "기타" },
-    { k: "cab", n: "수납장", w: 120, d: 45, cat: "기타" },
-    { k: "plant", n: "화분", w: 45, d: 45, cat: "기타" },
+    { k: "dine2", n: "2인 식탁", w: 80, d: 80, cat: "주방" },
+    { k: "roundDining", n: "원형 식탁", w: 100, d: 100, cat: "주방" },
+    { k: "diningChair", n: "식탁 의자", w: 45, d: 50, cat: "주방" },
+    { k: "kimchi", n: "김치냉장고", w: 90, d: 75, cat: "주방" },
+    { k: "coffeeCab", n: "홈카페장", w: 100, d: 45, cat: "주방" },
+    { k: "washer", n: "세탁기", w: 60, d: 65, cat: "가전/생활" },
+    { k: "cab", n: "수납장", w: 120, d: 45, cat: "가전/생활" },
+    { k: "plant", n: "화분", w: 45, d: 45, cat: "가전/생활" },
+    { k: "dryer", n: "건조기", w: 70, d: 80, cat: "가전/생활" },
+    { k: "styler", n: "스타일러", w: 60, d: 60, cat: "가전/생활" },
+    { k: "floorAC", n: "스탠드 에어컨", w: 40, d: 35, cat: "가전/생활" },
+    { k: "purifier", n: "공기청정기", w: 35, d: 35, cat: "가전/생활" },
+    { k: "robotDock", n: "로봇청소기 스테이션", w: 45, d: 50, cat: "가전/생활" },
+    { k: "massage", n: "안마의자", w: 80, d: 150, cat: "가전/생활" },
+    { k: "shoeCab", n: "신발장", w: 100, d: 35, cat: "가전/생활" },
+    { k: "catTower", n: "캣타워", w: 60, d: 60, cat: "취미" },
+    { k: "treadmill", n: "러닝머신", w: 80, d: 170, cat: "취미" },
+    { k: "bike", n: "실내자전거", w: 55, d: 110, cat: "취미" },
   ];
   const LIGHTS = [
     { k: "socket", n: "콘센트", w: 12, d: 8 },
@@ -310,8 +344,23 @@
     const r = (x, y, ww, hh, f, s, rx) => `<rect x="${x}" y="${y}" width="${Math.max(0.5, ww)}" height="${Math.max(0.5, hh)}" rx="${rx || 0}" fill="${f}" stroke="${s || "none"}" stroke-width="${Math.max(1, Math.min(w, h) / 60)}"/>`;
     const sw = Math.max(1, Math.min(w, h) / 60);
     switch (k) {
+      case "stool":
+      case "bench":
+        return r(0, 0, w, h, FB, FBL, 8);
+      case "floorAC":
+      case "purifier":
+        return r(0, 0, w, h, "#eef0f2", "#9aa3ad", 8) + r(w*.15, h*.65, w*.7, h*.12, DK);
+      case "chaise":
+        return furnSvg("sofa3", w, h*.6) + r(w*.66, h*.56, w*.34, h*.44, FB, FBL, 6);
+      case "treadmill":
+        return r(0, 0, w, h, "#ddd", DK, 5) + r(w*.1, h*.18, w*.8, h*.78, DK, DK, 4);
+      case "bike":
+        return r(w*.35, 0, w*.3, h, "#ddd", DK, 6) + r(0, h*.1, w, h*.08, DK) + r(w*.2, h*.6, w*.6, h*.2, DK, DK, 8);
       case "sofa3":
       case "sofa2":
+      case "module":
+      case "lounge":
+      case "massage":
       case "chair": {
         const bk = h * 0.24,
           ar = Math.min(w * 0.12, 18),
@@ -323,17 +372,21 @@
       }
       case "bedQ":
       case "bedK":
+      case "single":
+      case "bunk":
+      case "kidBed":
       case "bedS": {
-        const pw = k === "bedS" ? 1 : 2,
+        const pw = k === "bedQ" || k === "bedK" ? 2 : 1,
           pl = (w - 24) / pw;
         let s = r(0, 0, w, h, WD, WDL, 6) + r(6, 6, w - 12, h - 12, "#f7f3ec", FBL, 4);
         for (let i = 0; i < pw; i++) s += r(12 + i * pl, 14, pl - 8, h * 0.13, "#ffffff", FBL, 6);
         s += r(6, h * 0.36, w - 12, h * 0.64 - 6, "#c9d6c4", "#93a98c", 3) + `<path d="M6 ${h * 0.46}H${w - 6}" stroke="#93a98c" stroke-width="${sw}"/>`;
         return s;
       }
+      case "dine2":
       case "dine4":
       case "dine6": {
-        const n = k === "dine6" ? 3 : 2,
+        const n = k === "dine6" ? 3 : k === "dine2" ? 1 : 2,
           cw = 42,
           gap = (w - n * cw) / (n + 1);
         let s = "";
@@ -343,32 +396,52 @@
         }
         return s + r(0, h * 0.16, w, h * 0.68, WD, WDL, 4);
       }
+      case "side":
+      case "roundDining":
       case "ctable":
         return `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2 - 1}" ry="${h / 2 - 1}" fill="${WD}" stroke="${WDL}" stroke-width="${sw}"/>`;
+      case "audioCab":
+      case "hanger":
       case "tv":
         return r(0, 0, w, h, WD, WDL, 3) + r(w * 0.15, h * 0.3, w * 0.7, h * 0.18, DK, "none", 2);
       case "rug":
         return r(0, 0, w, h, "#efe7da", "#cdbfa9", 6) + `<rect x="10" y="10" width="${w - 20}" height="${h - 20}" fill="none" stroke="#cdbfa9" stroke-width="${sw}" stroke-dasharray="6 5"/>`;
+      case "floorLamp":
+      case "catTower":
       case "night":
         return r(0, 0, w, h, WD, WDL, 3) + `<circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) * 0.22}" fill="#fff6dd" stroke="${WDL}" stroke-width="${sw}"/>`;
       case "ward":
+      case "drawers":
+      case "coffeeCab":
+      case "shoeCab":
       case "cab":
+      case "lowShelf":
+      case "modShelf":
+      case "toyShelf":
       case "shelf": {
         const n = Math.max(2, Math.round(w / 50));
         let s = r(0, 0, w, h, k === "shelf" ? WD : "#e2ddd5", k === "shelf" ? WDL : "#a9a196", 2);
         for (let i = 1; i < n; i++) s += `<path d="M${(w / n) * i} 0V${h}" stroke="${k === "shelf" ? WDL : "#a9a196"}" stroke-width="${sw}"/>`;
         return s;
       }
+      case "mirror":
       case "dresser":
         return r(0, 0, w, h, WD, WDL, 3) + `<ellipse cx="${w / 2}" cy="${h * 0.28}" rx="${w * 0.22}" ry="${h * 0.16}" fill="#e6eef4" stroke="#9fb3c4" stroke-width="${sw}"/>`;
+      case "kidDesk":
+      case "bigDesk":
       case "desk":
         return r(0, 0, w, h, WD, WDL, 3) + r(w * 0.3, h * 0.12, w * 0.4, h * 0.12, DK, "none", 2) + r(w * 0.72, h * 0.5, w * 0.16, h * 0.3, "#f1ebe2", WDL, 2);
+      case "diningChair":
       case "dchair":
         return r(w * 0.08, h * 0.2, w * 0.84, h * 0.75, "#c8d6c3", "#8fa58a", 10) + r(w * 0.12, 0, w * 0.76, h * 0.24, "#aebfa9", "#8fa58a", 6);
+      case "kimchi":
+      case "styler":
       case "fridge":
         return r(0, 0, w, h, "#e9ecef", "#9aa3ad", 3) + `<path d="M${w / 2} 0V${h * 0.85}" stroke="#9aa3ad" stroke-width="${sw}"/>`;
       case "island":
         return r(0, 0, w, h, "#f1eee9", "#a9a196", 3) + r(w * 0.6, h * 0.2, w * 0.28, h * 0.5, "#dde3e8", "#9aa3ad", 4);
+      case "dryer":
+      case "robotDock":
       case "washer":
         return r(0, 0, w, h, "#eef0f2", "#9aa3ad", 5) + `<circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) * 0.3}" fill="#d7e3ec" stroke="#9aa3ad" stroke-width="${sw}"/>`;
       case "plant": {
@@ -570,7 +643,7 @@
     let out="", pairs=0, doors=0, outside=0; const bad=new Set();
     const items=p.items.filter(i=>i.k!=="rug");
     if(checks33){
-      const SEAT=["dchair","chair"], TABLE=["desk","dine4","dine6","island","ctable"];
+      const SEAT=["dchair","chair","diningChair","lounge","stool","bench"], TABLE=["desk","kidDesk","bigDesk","dine2","roundDining","dine4","dine6","island","ctable","side"];
       const okPair=(a,b)=>(SEAT.includes(a.k)&&TABLE.includes(b.k))||(SEAT.includes(b.k)&&TABLE.includes(a.k));
       items.forEach((i,n)=>{const b=ibox(i);
         items.slice(n+1).forEach(j=>{if(!okPair(i,j)&&overlap33(b,ibox(j))){pairs++;bad.add(i);bad.add(j);}});
@@ -593,11 +666,13 @@
   $("measure33").onclick=()=>{measure33=!measure33;$("measure33").setAttribute("aria-pressed",measure33);draw();};
   $("lock33").onclick=()=>{const sb=selBox(P());if(sb&&sb.k==="item")commit(()=>sb.o.locked=!sb.o.locked);};
   let moveFrame = null;
+  let recentSignature;
   function draw() {
     if (moveFrame !== null) cancelAnimationFrame(moveFrame);
     moveFrame = null;
     const p = P();
     if (!p) return;
+    if (tab === "furn" && $("furnList") && recentSignature !== recentKeys(p).join(",")) renderFurniture();
     const fs = Math.max(10, Math.min(vb.w, vb.h * 1.4) / 34);
     let s = planBody(p, { fs });
     const sb = selBox(p);
@@ -860,13 +935,38 @@
     void s;
     return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><g transform="translate(${(W - w * k2) / 2} ${(H - h * k2) / 2}) scale(${k2})">${furnSvg(k, w, h)}</g></svg>`;
   };
+  let furnQuery = "";
+  const furnText = value => value.toLowerCase().replace(/\s/g, "").replace(/쇼파/g, "소파");
+  function recentKeys(p) {
+    const keys = new Set();
+    for (let i = p.items.length - 1; i >= 0 && keys.size < 5; i--) keys.add(p.items[i].k);
+    return [...keys];
+  }
+  function renderFurniture() {
+    const query = furnText(furnQuery);
+    const list = FURN.filter(f => query ? furnText(f.n).includes(query) : cat === "전체" || f.cat === cat);
+    const keys = recentKeys(P());
+    recentSignature = keys.join(",");
+    const recent = query ? [] : keys.map(k => FURN.find(f => f.k === k)).filter(Boolean);
+    const card = f => `<button type="button" class="it" data-add="${f.k}">${miniSvg(f.k, f.w, f.d)}<b>${f.n}</b><span>${f.w}×${f.d}</span></button>`;
+    $("tray").querySelectorAll("[data-cat]").forEach(b =>
+      b.setAttribute("aria-pressed", b.dataset.cat === (query ? "전체" : cat)));
+    $("furnList").innerHTML = (recent.length ? `<b class="recent-title">최근 사용</b><div class="recent-furn">${recent.map(card).join("")}</div>` : "") +
+      (list.length ? `<div class="grid">${list.map(card).join("")}</div>` : '<p class="note">검색 결과가 없어요.</p>');
+  }
   function rTray() {
     const p = P(),
       t = $("tray");
     if (tab === "furn") {
-      const cats = ["전체", "거실", "침실", "서재", "주방", "기타"];
-      const L = FURN.filter((f) => cat === "전체" || f.cat === cat);
-      t.innerHTML = `<div class="cats">${cats.map((c) => `<button type="button" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join("")}</div><div class="grid">${L.map((f) => `<button type="button" class="it" data-add="${f.k}">${miniSvg(f.k, f.w, f.d)}<b>${f.n}</b><span>${f.w}×${f.d}</span></button>`).join("")}</div><p class="note">눌러서 놓은 다음, 한 번 더 눌러 끌어 옮기세요. 크기는 연필 버튼으로 바꿀 수 있어요.</p>`;
+      const cats = ["전체", ...new Set(FURN.map(f => f.cat))];
+      t.innerHTML = `<input class="furn-search" type="search" aria-label="전체 가구 검색" placeholder="전체 가구 검색" value="${esc(furnQuery)}">
+        <div class="cats">${cats.map(c => `<button type="button" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join("")}</div>
+        <div id="furnList"></div><p class="note">가로×깊이(cm) · 배치 후 연필 버튼으로 크기를 바꿀 수 있어요.</p>`;
+      t.querySelector(".furn-search").oninput = e => {
+        furnQuery = e.target.value;
+        renderFurniture();
+      };
+      renderFurniture();
     } else if (tab === "light") {
       t.innerHTML = `<div class="grid">${LIGHTS.map((f) => `<button type="button" class="it" data-addl="${f.k}">${miniSvg(f.k, Math.max(f.w, 30), Math.max(f.d, 30))}<b>${f.n}</b><span>${f.k === "down" ? "천장 매입" : f.w + "×" + f.d}</span></button>`).join("")}</div><p class="note">조명·에어컨·콘센트·스위치는 상담 자료에 개수로 정리돼요. 전기 설비는 위치 참고용이에요.</p>`;
     } else if (tab === "open") {
@@ -903,6 +1003,7 @@
     const d = b.dataset,
       p = P();
     if (d.cat) {
+      furnQuery = "";
       cat = d.cat;
       rTray();
     } else if (d.add) {
