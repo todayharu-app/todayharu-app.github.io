@@ -1316,7 +1316,7 @@
   }
 
   function planDialog(name) {
-    const names = ["거실","침실","주방","욕실","발코니","현관","드레스룸","기타"];
+    const names = ["거실","안방","침실","주방","욕실","발코니","현관","드레스룸","창고","기타"];
     let boxes = [], original, selected = [], left, right, top;
     dlg("평면도 캡처로 방 자동 입력",
       `<p class="note"><a href="https://m.land.naver.com" target="_blank" rel="noopener noreferrer">네이버 부동산에서 평면도 찾기 (새 탭)</a><br>검색 → 캡처 → 돌아와 첨부</p>
@@ -1334,12 +1334,20 @@
       <button type="button" id="planTrace" class="sec" hidden>이 사진으로 따라 그리기</button>
       <canvas id="planPreview" hidden aria-label="번호별 방 후보"></canvas>
       <div id="planRows"></div>
-      <label class="f">선택 영역 가로 치수(mm)<input id="planWidth" type="number" required min="300" max="300000" inputmode="numeric" placeholder="예: 11000"></label>
-      <p class="note">선택한 방의 왼쪽 끝부터 오른쪽 끝까지(파란 점선 사이) 입력하세요. 파란 점선 사이에 해당하는 도면 아래 치수 숫자의 합을 쓰면 돼요. 이름은 임시로 지정되며 생성 후 크기를 수정할 수 있어요.</p>
+      <label class="f">선택 영역 가로 치수(mm)<input id="planWidth" type="text" inputmode="numeric" aria-describedby="widthTotal" placeholder="예: 2870+2520+4320+3470"></label>
+      <div class="row"><button type="button" class="sec" id="addWidth">+ 구간 더하기</button>
+      <button type="button" class="sec" id="resetWidth">치수 초기화</button></div>
+      <output id="widthTotal" for="planWidth" role="status"></output>
+      <p class="note">선택한 방의 왼쪽 끝부터 오른쪽 끝까지(파란 점선 사이) 입력하세요. 치수를 +로 연결하거나 숫자를 하나씩 입력하고 ‘구간 더하기’를 누르세요. 이름은 임시로 지정되며 생성 후 크기를 수정할 수 있어요.</p>
       <label class="chk"><input id="planBg" type="checkbox" checked>원본 사진을 밑그림으로 저장</label>
       <button id="planSave" class="pri" value="ok" disabled>새 평면도 만들기</button>`, () => {
         if (!selected.length) return false;
-        const scale = $("planWidth").valueAsNumber / 10 / (right-left);
+        const total = updateWidth(true);
+        if (!total) {
+          width.focus();
+          return false;
+        }
+        const scale = total / 10 / (right-left);
         const p = blankP(name);
         for (const a of planRooms(selected,left,top,scale)) {
           const {x,y} = a, w = a.right-x, h = a.bottom-y;
@@ -1355,13 +1363,47 @@
     const file = $("planFile"), canvas = $("planPreview"), rows = $("planRows");
     const status = $("planStatus"), save = $("planSave"), ctx = canvas.getContext("2d");
     const trace = $("planTrace"), width = $("planWidth");
+    const add = $("addWidth"), reset = $("resetWidth"), result = $("widthTotal");
+    let accumulated = 0;
+    function updateWidth(saving = false) {
+      const input = width.value.trim();
+      const parts = input ? input.split("+").map(part=>part.trim()) : [];
+      const invalid = parts.some(part=>!/^\d+$/.test(part) || Number(part) === 0);
+      const total = accumulated + parts.reduce((sum,part)=>sum + Number(part),0);
+      const error = invalid ? "양의 정수를 +로 연결해 주세요."
+        : total > 300000 || (saving && total < 300) ? "합계는 300~300,000mm로 입력해 주세요." : "";
+      width.setAttribute("aria-invalid", String(!!error));
+      const prefix = accumulated && input ? `누적 ${accumulated.toLocaleString("ko-KR")}mm · ` : "";
+      result.textContent = prefix + (error || `합계 = ${total.toLocaleString("ko-KR")}mm`);
+      return error ? null : total;
+    }
+    function resetWidth() {
+      accumulated = 0;
+      width.value = "";
+      updateWidth();
+    }
+    width.oninput = () => updateWidth();
+    add.onclick = () => {
+      const total = updateWidth();
+      if (total && width.value.trim()) {
+        accumulated = total;
+        width.value = "";
+        updateWidth();
+      }
+      width.focus();
+    };
+    reset.onclick = () => {
+      resetWidth();
+      width.focus();
+    };
+    updateWidth();
     let source;
     trace.onclick = () => createPlan(blankP(name));
     async function createPlan(p,scale) {
       if (file.disabled || !source) return;
       const tracing = scale === undefined;
       if (tracing || $("planBg").checked) {
-        const controls = [file,edit,save,trace,width,$("planBg"),...rows.querySelectorAll("input,select")];
+        const controls = [file,edit,save,trace,width,add,reset,$("planBg"),...rows.querySelectorAll("input,select")];
         controls.forEach(el=>el.disabled=true);
         status.textContent = "밑그림 저장 중…";
         try {
@@ -1428,7 +1470,7 @@
       }
     }
     rows.onchange = e => {
-      if (e.target.type === "checkbox") width.value = "";
+      if (e.target.type === "checkbox") resetWidth();
       preview();
     };
     const crop = $("planCrop"), edit = $("cropEdit"), view = $("cropView");
@@ -1439,7 +1481,7 @@
     function clearResults() {
       boxes = []; selected = [];
       trace.hidden = edit.hidden = save.disabled = canvas.hidden = true;
-      width.value = "";
+      resetWidth();
       rows.replaceChildren();
       status.textContent = "";
     }
