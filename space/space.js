@@ -497,10 +497,73 @@
     if(Math.max(...u)<=0||Math.max(...v)<=0) return false;
     return Math.hypot(Math.max(0,Math.min(...u)),Math.max(0,Math.min(...v)))<o.len;
   }
-  function gap33(a,b){
-    const axis=(x,w,y,h)=>x+w<y?[x+w,y]:y+h<x?[x,y+h]:[Math.max(x,y),Math.max(x,y)];
-    const [x,X]=axis(a.x,a.w,b.x,b.w),[y,Y]=axis(a.y,a.h,b.y,b.h);
-    return {x,y,X,Y,d:Math.hypot(X-x,Y-y)};
+  function gaps33(a, rooms, boxes) {
+    const best = new Map();
+    function consider(vertical, sign, edge, lo, hi, wall, overlap = false) {
+      const start = vertical ? a.y : a.x;
+      const from = start + (sign > 0 ? (vertical ? a.h : a.w) : 0);
+      const cross = vertical ? a.x : a.y;
+      lo = Math.max(lo, cross);
+      hi = Math.min(hi, cross + (vertical ? a.w : a.h));
+      if (hi <= lo) return;
+      const d = overlap ? -1 : Math.max(0, sign * (edge - from));
+      const key = sign * (vertical ? 2 : 1);
+      if (best.has(key) && best.get(key).d <= d) return;
+      best.set(key, {vertical, sign, from, mid:(lo + hi) / 2, d, wall});
+    }
+    // 벽 중심선 양쪽으로 5cm씩 차지한다. 동거리에서는 벽을 우선한다.
+    for (const r of rooms) {
+      for (const x of [r.x, r.x+r.w]) {
+        const sign = x < a.x+a.w/2 ? -1 : 1;
+        consider(false, sign, x-sign*5, r.y, r.y+r.h, true);
+      }
+      for (const y of [r.y, r.y+r.h]) {
+        const sign = y < a.y+a.h/2 ? -1 : 1;
+        consider(true, sign, y-sign*5, r.x, r.x+r.w, true);
+      }
+    }
+    for (const b of boxes) {
+      const dx = b.x+b.w/2-a.x-a.w/2, dy = b.y+b.h/2-a.y-a.h/2;
+      const overlap = overlap33(a,b);
+      // 겹친 경우 분리하는 데 필요한 이동량이 작은 축에 한 번만 표시한다.
+      if (overlap ? (a.w+b.w)/2-Math.abs(dx) <= (a.h+b.h)/2-Math.abs(dy)
+                  : b.x >= a.x+a.w || b.x+b.w <= a.x) {
+        consider(false, dx < 0 ? -1 : 1, dx < 0 ? b.x+b.w : b.x, b.y, b.y+b.h, false, overlap);
+      } else {
+        consider(true, dy < 0 ? -1 : 1, dy < 0 ? b.y+b.h : b.y, b.x, b.x+b.w, false, overlap);
+      }
+    }
+    return [...best.values()];
+  }
+
+  function distanceSvg33(gaps, scale, finger) {
+    let lines = "", labels = "";
+    const used = [];
+    for (const {vertical, sign, from, mid, d, wall} of gaps) {
+      const color = d < 0 ? "#b42318" : wall ? "#176a9b" : "#087451";
+      const center = from + sign*Math.max(0,d)/2;
+      const x = vertical ? mid : center, y = vertical ? center : mid;
+      if (d > 0) {
+        const half = d/(2*scale), tip = Math.min(6,half);
+        const arrows = wall ? "" : `M${-half+tip} -3L${-half} 0l${tip} 3M${half-tip} -3L${half} 0l${-tip} 3`;
+        lines += `<path transform="translate(${x} ${y}) rotate(${vertical?90:0}) scale(${scale})" d="M${-half} 0H${half}${arrows}" fill="none" stroke="${color}" stroke-width="2" ${wall?'stroke-dasharray="5 3"':""}/>`;
+      }
+      const lx = clamp(x+(vertical?30:0)*scale,vb.x+26*scale,vb.x+vb.w-26*scale);
+      let ly = y-(vertical?0:13)*scale;
+      for (const offset of [0,-22,22,-44,44,-66,66,-88,88]) {
+        const cy = ly+offset*scale;
+        if (cy < vb.y+10*scale || cy > vb.y+vb.h-10*scale) continue;
+        if (finger && Math.abs(lx-finger.x)<56*scale && Math.abs(cy-finger.y)<45*scale) continue;
+        if (used.some(p=>Math.abs(p.x-lx)<52*scale && Math.abs(p.y-cy)<20*scale)) continue;
+        ly = cy;
+        break;
+      }
+      used.push({x:lx,y:ly});
+      if (Math.hypot(lx-x,ly-y)>32*scale)
+        lines += `<path d="M${x} ${y}L${lx} ${ly}" stroke="${color}" stroke-width="${scale}"/>`;
+      labels += `<text x="${lx}" y="${ly+4*scale}" font-size="${12*scale}" font-weight="700" text-anchor="middle" fill="${color}" stroke="white" stroke-width="${3*scale}" paint-order="stroke">${d<0?"겹침":Math.round(d)+"cm"}</text>`;
+    }
+    return `<g pointer-events="none">${lines}${labels}</g>`;
   }
   let checks33=true, measure33=true;
   function inspect33(p,sb,fs){
@@ -520,22 +583,19 @@
     $("warn33").textContent=checks33?(parts.length?parts.join(" · "):"문제 없음"):"충돌 경고 꺼짐";
     $("warn33").classList.toggle("bad33",checks33&&parts.length>0);
     if(measure33&&sb&&sb.k==="item"){
-      const a=ibox(sb.o), gs=items.filter(i=>i!==sb.o).map(i=>gap33(a,ibox(i))).sort((a,b)=>a.d-b.d);
-      // 벽은 방 테두리 가운데에 10cm 두께로 그려지므로, 실제 빈 공간은 벽 안쪽 면(5cm 안)까지로 잰다
-      const WH=5, MIN=1;
-      const line=(x,y,X,Y,d,vert)=>d<MIN?"":`<g pointer-events="none"><path d="M${x} ${y}L${X} ${Y}" stroke="#176a9b" stroke-width="${fs*.1}" stroke-dasharray="${fs*.3} ${fs*.18}"/><text x="${(x+X)/2+(vert?fs*.35:0)}" y="${(y+Y)/2-(vert?-fs*.2:fs*.25)}" font-size="${fs*.58}" text-anchor="${vert?"start":"middle"}" fill="#176a9b" stroke="white" stroke-width="${fs*.16}" paint-order="stroke">${Math.round(d)}cm</text></g>`;
-      const r=p.rooms.find(r=>a.x>=r.x&&a.y>=r.y&&a.x+a.w<=r.x+r.w&&a.y+a.h<=r.y+r.h);
-      if(r){const x=a.x+a.w/2,y=a.y+a.h/2,L=r.x+WH,T=r.y+WH,Rt=r.x+r.w-WH,Bt=r.y+r.h-WH;
-        out+=line(L,y,a.x,y,a.x-L)+line(a.x+a.w,y,Rt,y,Rt-a.x-a.w)+line(x,T,x,a.y,a.y-T,1)+line(x,a.y+a.h,x,Bt,Bt-a.y-a.h,1);}
-      const g=gs.find(q=>q.d>=MIN);
-      if(g&&(!r||g.d<Math.min(a.x-r.x,r.x+r.w-a.x-a.w,a.y-r.y,r.y+r.h-a.y-a.h)))out+=line(g.x,g.y,g.X,g.Y,g.d,Math.abs(g.X-g.x)<Math.abs(g.Y-g.y));
+      const gaps = gaps33(sb, p.rooms, items.filter(i=>i!==sb.o).map(ibox));
+      const scale = Math.max(vb.w/Math.max(1,cv.clientWidth), vb.h/Math.max(1,cv.clientHeight));
+      out += distanceSvg33(gaps, scale, drag?.finger);
     }
     return out;
   }
   $("check33").onclick=()=>{checks33=!checks33;$("check33").setAttribute("aria-pressed",checks33);draw();};
   $("measure33").onclick=()=>{measure33=!measure33;$("measure33").setAttribute("aria-pressed",measure33);draw();};
   $("lock33").onclick=()=>{const sb=selBox(P());if(sb&&sb.k==="item")commit(()=>sb.o.locked=!sb.o.locked);};
+  let moveFrame = null;
   function draw() {
+    if (moveFrame !== null) cancelAnimationFrame(moveFrame);
+    moveFrame = null;
     const p = P();
     if (!p) return;
     const fs = Math.max(10, Math.min(vb.w, vb.h * 1.4) / 34);
@@ -698,7 +758,11 @@
       if (!o) return;
       o.x = snap(drag.o0.x + dx, drag.k === "room" ? 10 : 5);
       o.y = snap(drag.o0.y + dy, drag.k === "room" ? 10 : 5);
-      draw();
+      drag.finger = c;
+      if (moveFrame === null) moveFrame = requestAnimationFrame(() => {
+        moveFrame = null;
+        draw();
+      });
     }
   });
   function up(e) {
