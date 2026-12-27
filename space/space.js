@@ -1262,11 +1262,67 @@
     return "";
   }
 
+  // 단면 길이의 급변(안쪽 모서리)과 짧은 연결부를 우선한다.
+  function proposeCut(a,{width:w,height:h,data},axis) {
+    let best;
+    for(const key of axis?[axis]:["y","x"]) {
+      const bins=new Int32Array(key==="x"?w:h);
+      for(const i of a.ids) bins[key==="x"?i%w:Math.floor(i/w)]++;
+      let sum=0;
+      for(let p=1;p<bins.length;p++) {
+        sum+=bins[p-1];
+        const ratio=Math.min(sum,a.ids.length-sum)/a.ids.length;
+        if(ratio<.12 || !bins[p]) continue;
+        const neck=Math.min(bins[p],bins[p-1]);
+        const score=Math.sqrt(ratio)*(1+Math.abs(bins[p]-bins[p-1])/bins[p])/Math.max(1,neck);
+        if(!best || score>best.score) best={key,p,score};
+      }
+    }
+    if(!best) return null;
+    // 싱크대 후보인 밝은 무채색 조리대의 중심. 단서가 없으면 좁은 쪽.
+    let sum=0,n=0;
+    for(const i of a.ids) {
+      const j=i*4;
+      if(data[j+2]>223 && Math.abs(data[j]-data[j+2])<14) {
+        sum+=best.key==="x"?i%w:Math.floor(i/w);
+        n++;
+      }
+    }
+    best.sink=n>a.ids.length*.01?sum/n:null;
+    return best;
+  }
+
+  function partitionRoom(a,w,cut) {
+    const horizontal=cut.key==="y", p=cut.p;
+    const low=[],high=[];
+    const across=new Uint8Array(horizontal?w:h);
+    for(const i of a.ids) {
+      const x=i%w,y=Math.floor(i/w),v=horizontal?y:x,u=horizontal?x:y;
+      (v<p?low:high).push(i);
+      if(v===p || v===p-1) {
+        across[u]|=v===p?1:2;
+      }
+    }
+    let start=0,end=-1;
+    for(let j=0;j<across.length;) {
+      if(across[j]!==3) { j++; continue; }
+      const left=j;
+      while(across[j]===3) j++;
+      if(j-left>end-start) { start=left; end=j; }
+    }
+    if(Math.min(low.length,high.length)<16 || end<0) return null;
+    const first=(cut.sink===null?low.length<=high.length:cut.sink<p)!==!!cut.flip;
+    return {ids:Int32Array.from(first?low:high),rest:Int32Array.from(first?high:low),
+      start,end,horizontal,p};
+  }
+
   function floorBoxes({data,width:w,height:h},tap=null) {
     const size=w*h, unit=Math.min(w,h), light=new Uint8Array(size);
     const wall=new Uint8Array(size), queue=new Int32Array(size);
     for(let i=0;i<size;i++) light[i]=(data[i*4]+2*data[i*4+1]+data[i*4+2])>>2;
 
+    const ink=light.map((v,i)=>v<115 && Math.abs(data[4*i]-data[4*i+2])<48);
+    const frames=new Uint8Array(size);
     // 같은 방향으로 이어진 두꺼운 실선만 문틀 후보로 쓴다.
     const thick=Math.max(2,Math.round(unit*.0045));
     // 양쪽 문설주를 각각 경첩으로 가정해 90도 호의 잉크를 표본 검사한다.
@@ -1295,7 +1351,7 @@
         let start=0,end=-1;
         for(let p=0;p<=len;p++) {
           let k=0;
-          while(p<len && k<thick && light[base+p*d+k*stride]<115) k++;
+          while(p<len && k<thick && ink[base+p*d+k*stride]) k++;
           if(k===thick) continue;
           if(p-start>=Math.max(9,unit*.016) || end>=0 && start-end<unit*.09 && p-start>=2*thick) {
             let from=start;
@@ -1309,6 +1365,8 @@
               }
               const door=swing(base+end*d,d,stride,gap);
               const window=gap<=unit*.35 && frame>gap*.72 && rails>gap*.5;
+              if(window || door) for(let j=end;j<start;j++)
+                for(let t=0;t<thick;t++) frames[base+j*d+t*stride]=1;
               if(door || window || gap<=unit*.115) from=end;
             }
             for(let j=from;j<p;j++) for(let t=0;t<thick;t++) wall[base+j*d+t*stride]=1;
@@ -1318,7 +1376,16 @@
         }
       }
     }
-    const rooms=[];
+    // 평행한 창틀 사이의 얇은 띠를 한 경계로 묶는다.
+    for(const d of [1,w]) for(let i=0;i<size;i++) if(frames[i] && !wall[i+d]) {
+      for(let k=2;k<=thick*2;k++) {
+        if(d===1 && i%w+k>=w) break;
+        if(!frames[i+k*d]) continue;
+        for(let j=1;j<k;j++) wall[i+j*d]=frames[i+j*d]=1;
+        break;
+      }
+    }
+    const scraps=[],rooms=[];
     let count=0;
     function visit(i) {
       if(!wall[i]) { wall[i]=2; queue[count++]=i; }
@@ -1340,7 +1407,10 @@
       if(wall[seed]) continue;
       count=0;
       visit(seed); flood();
-      if(count<unit*unit*.004) continue;
+      if(count<unit*unit*.004) {
+        scraps.push(queue.slice(0,count));
+        continue;
+      }
       let x=w,y=h,right=0,bottom=0;
       const ids=queue.slice(0,count);
       for(const i of ids) {
@@ -1412,7 +1482,7 @@
       const seams=new Map();
       for(const i of part.ids) for(const d of [1,-1,w,-w]) {
         let j=i+d;
-        while(exterior[j]===1 && light[j]>=150 && Math.abs((j-i)/d)<=thick*3) j+=d;
+        while(exterior[j]===1 && !frames[j] && light[j]>=150 && Math.abs((j-i)/d)<=thick*3) j+=d;
         const target=targets[owner[j]];
         if(!target || j===i+d) continue;
         if(target.suggestion==="드레스룸" ? Math.abs(d)!==1 || part.pixels>target.pixels :
@@ -1428,6 +1498,28 @@
       target.x=Math.min(target.x,part.x); target.y=Math.min(target.y,part.y);
       target.right=Math.max(target.right,part.right); target.bottom=Math.max(target.bottom,part.bottom);
       rooms.splice(rooms.indexOf(part),1);
+    }
+    // 작은 조각은 가상 경계의 밝은 틈을 통해서만 연결한다.
+    owner.fill(0);
+    rooms.forEach((a,j)=>{for(const i of a.ids) owner[i]=j+1;});
+    for(const ids of scraps) {
+      const contacts=new Map();
+      for(const i of ids) for(const d of [1,-1,w,-w]) {
+        let j=i+d;
+        while(exterior[j]===1 && !frames[j] && light[j]>=150 && Math.abs((j-i)/d)<=3*thick) j+=d;
+        if(!owner[j] || j===i+d) continue;
+        const target=rooms[owner[j]-1];
+        if(!contacts.has(target)) contacts.set(target,{length:0,gap:new Set()});
+        const contact=contacts.get(target);
+        contact.length++;
+        for(let k=i+d;k!==j;k+=d) contact.gap.add(k);
+      }
+      const winner=[...contacts].sort((a,b)=>b[1].length-a[1].length)[0];
+      if(!winner) continue;
+      const [a,{gap}]=winner;
+      a.ids=Int32Array.from([...a.ids,...ids,...gap]);
+      a.pixels=a.ids.length;
+      for(const i of [...ids,...gap]) owner[i]=rooms.indexOf(a)+1;
     }
     return tap===null?rooms:rooms.find(a=>a.ids.includes(tap))||null;
   }
@@ -1450,7 +1542,14 @@
       x=Math.min(x,u); right=Math.max(right,u+1);
       y=Math.min(y,v); bottom=Math.max(bottom,v+1);
     }
-    function edge(u,v,r,b) { outline.moveTo(u,v); outline.lineTo(r,b); }
+    const lines=new Map();
+    function edge(u,v,r,b) {
+      const vertical=u===r, key=vertical?~u:v, pos=vertical?v:u;
+      if(!lines.has(key)) lines.set(key,[]);
+      const runs=lines.get(key);
+      if(runs.at(-1)?.[1]===pos) runs.at(-1)[1]++;
+      else runs.push([pos,pos+1]);
+    }
     for (let v=y;v<bottom;v++) {
       const stack=[];
       let start;
@@ -1479,6 +1578,22 @@
         }
         stack.push(u);
       }
+    }
+    for(const [key,runs] of lines) for(const [lo,hi] of runs) {
+      // 한두 픽셀씩 어긋난 단차는 이어지는 긴 벽선에 맞춘다.
+      let snapped=key,length=hi-lo;
+      for(const delta of [-1,1,-2,2]) {
+        const next=key+delta;
+        if((next<0)!==(key<0)) continue;
+        for(const [l,r] of lines.get(next)||[]) {
+          if((r===lo || l===hi) && r-l>length && r-l>=10) {
+            snapped=next;
+            length=r-l;
+          }
+        }
+      }
+      if(key<0) { outline.moveTo(~snapped,lo); outline.lineTo(~snapped,hi); }
+      else { outline.moveTo(lo,snapped); outline.lineTo(hi,snapped); }
     }
     Object.assign(a,{x,y,right,bottom,fill,outline,pixels:a.ids.length});
   }
@@ -1656,7 +1771,7 @@
   }
 
   function planDialog(name) {
-    const names = ["거실","거실·주방","안방","침실","주방","욕실","발코니","현관","드레스룸","다용도실","수납","창고","창고/붙박이장","복도","식당","대피공간 후보","미확정","기타"];
+    const names = ["주방/식당","거실","거실·주방","안방","침실","주방","욕실","발코니","현관","드레스룸","다용도실","수납","창고","창고/붙박이장","복도","식당","대피공간 후보","미확정","기타"];
     let boxes = [], original, selected = [], left, right, top;
     dlg("평면도 캡처로 방 자동 입력",
       `<p class="note"><a href="https://m.land.naver.com" target="_blank" rel="noopener noreferrer">네이버 부동산에서 평면도 찾기 (새 탭)</a><br>검색 → 캡처 → 돌아와 첨부</p>
@@ -1682,6 +1797,8 @@
       </div>
       <canvas id="planPreview" hidden aria-label="공간별 바닥 영역"></canvas>
       <div id="areaActions" hidden>
+        <button type="button" class="sec" id="cutAxis" hidden>방향 전환</button>
+        <button type="button" class="sec" id="cutFlip" hidden>이름 바꾸기</button>
         <button type="button" class="pri" id="areaConfirm">적용</button>
         <button type="button" class="sec" id="areaCancel">취소</button>
       </div>
@@ -1741,7 +1858,7 @@
       width.value = "";
       updateWidth();
     }
-    width.oninput = () => updateWidth();
+    width.oninput = () => cut?preview():updateWidth();
     add.onclick = () => {
       const total = updateWidth();
       if (total && width.value.trim()) {
@@ -1795,6 +1912,22 @@
     let focusBox=null;
     const chips=$("planChips");
     let operation, owners, colorIndex=0;
+    let cut;
+    function updateCut(next) {
+      if(next) {
+        const parts=partitionRoom(focusBox,canvas.width,next);
+        if(parts) { cut=next; draft=parts; }
+      }
+      preview();
+    }
+    $("cutAxis").onclick=()=>updateCut(proposeCut(focusBox,original,cut.key==="x"?"y":"x"));
+    $("cutFlip").onclick=()=>updateCut({...cut,flip:!cut.flip});
+    function restorePair(pair) {
+      boxes=boxes.filter(b=>b.pair!==pair);
+      focusBox=pair.original;
+      boxes.splice(pair.index,0,focusBox);
+      renderRows();
+    }
     function renderRows() {
       rows.replaceChildren();
       owners=new Uint16Array(canvas.width*canvas.height);
@@ -1836,14 +1969,33 @@
           <button type="button" class="sec">다시 그리기</button>
           ${boxes.length>1 ? '<div class="row"><select aria-label="합칠 공간"></select><button type="button" class="sec">합치기</button></div>' : ""}</details>`;
         const [split,redraw,merge]=chips.querySelectorAll("button");
-        split.onclick=()=>{ setMode("rect","split"); preview(); };
+        split.onclick=()=>{
+          const next=proposeCut(a,original);
+          if(!next) return;
+          setMode("cut","split");
+          updateCut(next);
+        };
+        if(a.pair) {
+          const back=document.createElement("button");
+          back.type="button";
+          back.className="sec";
+          back.textContent="분할 실행 취소";
+          back.onclick=()=>restorePair(a.pair);
+          chips.prepend(back);
+          chips.querySelector("details").open=true;
+        }
         redraw.onclick=()=>{ setMode("rect","redraw"); preview(); };
         if (merge) {
-          const others=boxes.filter(b=>b!==a), target=chips.querySelector("select");
+          const others=boxes.filter(b=>b!==a).sort((b,c)=>a.pair?Number(c.pair===a.pair)-Number(b.pair===a.pair):0), target=chips.querySelector("select");
           for (const b of others) target.add(new Option(b.n+" · "+b.type.value));
           merge.onclick=()=>{
             const b=others[target.selectedIndex];
             $("planLegend").hidden=true;
+            if(a.pair && a.pair===b.pair) return restorePair(a.pair);
+            for(const item of boxes) if(item.pair && (item.pair===a.pair || item.pair===b.pair)) {
+              const old=item.pair;
+              for(const sibling of boxes) if(sibling.pair===old) delete sibling.pair;
+            }
             const ids=new Int32Array(a.ids.length+b.ids.length);
             ids.set(a.ids); ids.set(b.ids,a.ids.length);
             a.ids=ids;
@@ -1865,6 +2017,9 @@
     const hint = $("areaHint"), confirmArea = $("areaConfirm");
     let mode, draft, anchor;
     function setMode(next,action=null) {
+      cut=null;
+      $("cutAxis").hidden=action!=="split";
+      $("cutFlip").hidden=action!=="split" || focusBox.type.value!=="거실·주방";
       operation=action;
       if (action) $("planLegend").hidden=true;
       $("areaTap").hidden=$("areaRect").hidden=!!action;
@@ -1873,7 +2028,7 @@
       $("areaStart").hidden = !!mode;
       $("areaModes").hidden = $("areaActions").hidden = !mode;
       canvas.classList.toggle("addingArea",!!mode);
-      hint.textContent = action==="split" ? (focusBox.type.value==="거실·주방"?"주방으로 나눌 부분을 드래그하세요.":"별도 공간으로 나눌 부분을 드래그하세요.") : mode==="tap" ? "추가할 바닥을 탭하세요. 색이 새거나 너무 작으면 사각형을 그려 주세요." :
+      hint.textContent = action==="split" ? "손잡이를 이동하세요." : mode==="tap" ? "추가할 바닥을 탭하세요. 색이 새거나 너무 작으면 사각형을 그려 주세요." :
         "한쪽 모서리에서 반대쪽까지 드래그하세요. 다시 그릴 수도 있어요.";
     }
     $("areaStart").onclick = $("areaTap").onclick = ()=>{ setMode("tap"); preview(); };
@@ -1890,13 +2045,20 @@
       if (!mode || !e.isPrimary || e.button!==0) return;
       canvas.setPointerCapture(e.pointerId);
       anchor = {...point(e),id:e.pointerId};
-      draft = null;
+      if(cut) anchor.offset=cut.p-anchor[cut.key];
+      else draft = null;
       preview();
     };
     canvas.onpointermove = canvas.onpointerup = e=>{
       if (anchor?.id!==e.pointerId) return;
       const {x,y} = point(e);
       const done = e.type==="pointerup";
+      if(cut) {
+        const p=(cut.key==="x"?x:y)+anchor.offset;
+        if(done) anchor=null;
+        updateCut({...cut,p});
+        return;
+      }
       if (mode==="tap") {
         if (!done) return;
         const w = canvas.width, h = canvas.height;
@@ -1915,33 +2077,42 @@
       preview();
     };
     canvas.onlostpointercapture = e=>{
-      if (anchor?.id===e.pointerId) { anchor = draft = null; preview(); }
+      if (anchor?.id===e.pointerId) { anchor=null; if(!cut) draft=null; preview(); }
     };
     confirmArea.onclick = ()=>{
       if (!draft || draft.small || anchor) return;
       const a=focusBox, w=canvas.width;
+      if(cut) {
+        const index=boxes.indexOf(a), kitchen=a.type.value==="거실·주방";
+        if(a.pair) {
+          const old=a.pair;
+          for(const sibling of boxes) if(sibling.pair===old) delete sibling.pair;
+        }
+        const pair={original:a,index};
+        focusBox={ids:draft.rest,pair,color:a.color,manual:true,suggestion:kitchen?"거실":a.type.value};
+        boxes.splice(index,1,focusBox,{ids:draft.ids,pair,color:"#bc5200",manual:true,
+          suggestion:kitchen?"주방/식당":"미확정"});
+        setMode(null);
+        renderRows();
+        return;
+      }
       if (!draft.ids) {
         const span=draft.right-draft.x;
         draft.ids=Int32Array.from({length:draft.pixels},(_,i)=>
           (draft.y+Math.floor(i/span))*w+draft.x+i%span);
       }
-      const ids=draft.ids.filter(i=>operation==="split" ? owners[i]===a.n :
-        !owners[i] || (operation==="redraw" && owners[i]===a.n));
-      if (ids.length<16 || (operation==="split" && a.ids.length-ids.length<16)) {
+      const ids=draft.ids.filter(i=>!owners[i] || (operation==="redraw" && owners[i]===a.n));
+      if(ids.length<16) {
         hint.textContent="다른 공간과 겹치지 않게 면적을 다시 잡아 주세요.";
         return;
       }
-      if (operation==="redraw") {
+      if(operation==="redraw") {
+        const old=a.pair;
+        if(old) for(const sibling of boxes) if(sibling.pair===old) delete sibling.pair;
         a.ids=ids;
         a.check.checked=true;
       } else {
-        if (operation==="split") {
-          const part=new Set(ids);
-          a.ids=a.ids.filter(i=>!part.has(i));
-        }
-        const kitchen=operation==="split" && a.type.value==="거실·주방";
-        if(kitchen) a.type.value="거실";
-        focusBox={ids,suggestion:kitchen?"주방":draft.suggestion,manual:true};
+        focusBox={ids,suggestion:draft.suggestion,manual:true};
         boxes.push(focusBox);
       }
       resetWidth();
@@ -1962,7 +2133,7 @@
         right=Math.max(...selected.map(a=>a.right));
         top=Math.min(...selected.map(a=>a.y));
       }
-      updateWidth();
+      const total=updateWidth();
       ctx.putImageData(original,0,0);
       const unit=Math.max(.5,canvas.width/400);
       for (const a of boxes) {
@@ -1970,6 +2141,7 @@
         a.row.classList.toggle("viewing",active);
         a.row.classList.toggle("mutedRoom",muted);
         ctx.save();
+        if(active && cut) { ctx.restore(); continue; }
         const alpha=muted ? .22 : active || a.check.checked ? 1 : .38;
         ctx.globalAlpha=alpha*(active ? .58 : .35);
         ctx.fillStyle=ctx.strokeStyle=a.color;
@@ -1977,7 +2149,10 @@
         ctx.globalAlpha=alpha;
         ctx.lineWidth=(active?3:2)*unit;
         ctx.lineCap="round";
+        ctx.save();
+        ctx.clip(a.fill);
         ctx.stroke(a.outline);
+        ctx.restore();
         const r=a.rect, u=(r.x+r.right)/2,v=(r.y+r.bottom)/2;
         const font=Math.min(13*unit,(r.bottom-r.y)*.75,(r.right-r.x)*.7);
         ctx.font=`bold ${font}px sans-serif`;
@@ -1990,7 +2165,32 @@
         ctx.fillText(text,u,v);
         ctx.restore();
       }
-      if (draft) {
+      if(cut && draft) {
+        const {horizontal,p,ids,rest}=draft, w=canvas.width,h=canvas.height;
+        const first=(horizontal?Math.floor(ids[0]/w):ids[0]%w)<p;
+        const kitchen=focusBox.type.value==="거실·주방";
+        const scale=selected.length && total>=300?total/1000/(right-left):0;
+        const area=n=>scale?`약 ${(n*scale*scale).toFixed(1)}㎡`:`${(100*n/focusBox.pixels).toFixed(1)}% (${n}px²)`;
+        hint.textContent=`손잡이를 드래그하세요 · 주황 ${kitchen?"주방/식당":"A"} ${area(ids.length)} · 청록 ${kitchen?"거실":"B"} ${area(rest.length)}`;
+        ctx.save();
+        ctx.clip(focusBox.fill);
+        ctx.fillStyle=first?"#00897899":"#ed770099";
+        ctx.fillRect(horizontal?0:p,horizontal?p:0,w,h);
+        ctx.fillStyle=first?"#ed770099":"#00897899";
+        ctx.fillRect(0,0,horizontal?w:p,horizontal?p:h);
+        ctx.beginPath();
+        ctx.moveTo(horizontal?draft.start:p,horizontal?p:draft.start);
+        ctx.lineTo(horizontal?draft.end:p,horizontal?p:draft.end);
+        ctx.setLineDash([6*unit,4*unit]);
+        ctx.strokeStyle="#16283d"; ctx.lineWidth=2*unit; ctx.stroke();
+        ctx.restore();
+        const mid=(draft.start+draft.end)/2;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(horizontal?mid:p,horizontal?p:mid,10*unit,0,2*Math.PI);
+        ctx.fillStyle="#16283d"; ctx.fill();
+        ctx.strokeStyle="white"; ctx.lineWidth=2*unit; ctx.stroke();
+        ctx.restore();
+      } else if (draft) {
         ctx.fillStyle="#ff8a0066";
         if (draft.ids) ctx.fill(draft.fill);
         else ctx.fillRect(draft.x,draft.y,draft.right-draft.x,draft.bottom-draft.y);
