@@ -277,3 +277,10 @@ button:focus-visible,[data-model]:focus-visible{outline:2px solid var(--accent);
 #scene22 [data-badge].visible{display:block}
 #scene22 li.active::marker{color:var(--accent)}
 #scene22 svg{border:1px solid var(--line)}
+
+#scene22.has3d > svg{display:none}
+.room3d canvas{display:block;width:100%;height:clamp(220px,40dvh,440px);margin:12px 0 8px;border-radius:12px;cursor:grab;touch-action:pan-y}
+.room3d canvas:active{cursor:grabbing}
+.camera25{display:flex;justify-content:center;gap:5px}
+.camera25 .sec{min-width:44px;min-height:44px;padding:0 8px}
+.room3d output{display:block;color:var(--oak2);font-size:14px;margin:8px 0}

@@ -3491,7 +3491,7 @@
       [x,a,y], [y,d,w-x-a], [w-x-a,a,h-y-d], [h-y-d,d,x]
     ][side];
   }
-  function roomPreview(p,r,side){
+  function roomPreview(p,r,side,solids){
     const {w,h}=r, iso=side<0, span=side%2?h:w, ceiling=230;
     const floor=fl(r.fl), wall=wl(r.wl);
     const rows=[];
@@ -3579,6 +3579,7 @@
         }
         function part(u,v,U,V,l,L,c){
           const [a,b]=local(u,v),[d,e]=local(U,V);
+          solids.push({x:a,y:b,X:d,Y:e,z:l*z,Z:L*z,c,num,k});
           parts.push({bottom:l,depth:a+b+d+e,shape:block(Math.min(a,d),Math.min(b,e),Math.max(a,d),Math.max(b,e),l*z,L*z,c)});
         }
         if(['sofa2','sofa3','chair','module','chaise','lounge','massage'].includes(k)){
@@ -3605,6 +3606,7 @@
           });
           part(.27,.27,.73,.73,0,.05,metal);
           part(.44,.44,.56,.56,.05,.92,metal);
+          solids.push({x,y,X:x+W,Y:y+H,z:.92*z,Z:z,c:oak,num,k});
           const edge=rim(.92*z), surface=rim(z);
           parts.push({bottom:.92,shape:face(edge,shade(oak,.7))+face(surface,oak)});
         }else if(/^(dine|desk|kidDesk|bigDesk|ctable|side|bench|stool|dresser|dchair|diningChair)/.test(k)){
@@ -3619,6 +3621,31 @@
         }else if(/Shelf$|^shelf$/.test(k)){
           for(const u of [0,.95])part(u,0,u+.05,1,0,1,oak);
           for(let j=0;j<=3;j++)part(.05,0,.95,1,j*.32,j*.32+.04,oak);
+        }else if(k==='bunk'){
+          for(const u of [0,.93])for(const v of [0,.95])part(u,v,u+.07,v+.05,0,1,oak);
+          for(const l of [.08,.76]){
+            part(0,0,1,1,l,l+.05,oak);
+            part(.07,.05,.93,.95,l+.05,l+.13,white);
+          }
+          part(0,.05,.07,.95,.92,1,oak);
+        }else if(k==='plant'){
+          part(.22,.22,.78,.78,0,.38,white);
+          part(.46,.46,.54,.54,.38,.9,oak);
+          part(0,.18,.55,.82,.48,.76,fabric);
+          part(.42,0,1,.68,.63,.9,'#56745D');
+          part(.23,.38,.69,1,.74,1,fabric);
+        }else if(['ward','cab','shoeCab','fridge','kimchi','drawers','night','tv'].includes(k)){
+          const appliance=['fridge','kimchi'].includes(k);
+          const drawers=['drawers','night'].includes(k);
+          const n=drawers?3:2;
+          part(0,0,1,.93,0,1,appliance?white:oak);
+          for(let j=0;j<n;j++){
+            const u=drawers?0:j/n, v=drawers?j/n:0;
+            const U=drawers?1:(j+1)/n, V=drawers?(j+1)/n:1;
+            part(u+.01,.93,U-.01,.98,v+.01,V-.01,appliance?'#D8DBDC':oak);
+            const mid=(u+U)/2;
+            part(mid-.07,.98,mid+.07,1,(v+V)/2,(v+V)/2+.025,metal);
+          }
         }else if(k==='rug')part(0,0,1,1,0,1,fabric);
         else{
           const wood=/^(tv|ward|night|drawers|cab|audioCab|coffeeCab|shoeCab|island)$/.test(k);
@@ -3656,13 +3683,30 @@
     dlg("조감·입면 · 읽기 전용",`<label class="f">공간<select id="room22">${p.rooms.map((r,j)=>`<option value="${j}" ${r===(focused()||p.rooms.find(q=>q.id===sel))?'selected':''}>${esc(r.n)}</option>`).join('')}</select></label>
       <div id="views22">${['조감','위벽','오른벽','아래벽','왼벽'].map((n,j)=>`<button type="button" class="sec" data-side="${j-1}">${n}</button>`).join('')}</div>
       <div id="scene22" aria-live="polite"></div>`,null);
-    let side=-1;
-    function refresh(){
+    let side=-1, dispose;
+    const dialog=$("dlg");
+    const release=()=>{dispose?.(); dispose=null;};
+    dialog.addEventListener("close",release,{once:true});
+    async function refresh(){
+      release();
       for(const b of $("views22").children)b.setAttribute("aria-pressed",Number(b.dataset.side)===side);
-      $("scene22").innerHTML=roomPreview(p,p.rooms[$("room22").value],side);
+      const r=p.rooms[$("room22").value], solids=[];
+      scene.innerHTML=roomPreview(p,r,side,solids);
+      if(side>=0)return;
+      const svg=scene.querySelector("svg");
+      const current=()=>dialog.open && svg.isConnected;
+      try{
+        if(!window.WebGLRenderingContext)return;
+        const {mount}=await import("./room3d.js");
+        if(current())dispose=mount(scene,r,p.ops,solids,fl(r.fl).c,wl(r.wl).c,release);
+      }catch{
+        // 로드 실패나 WebGL 초기화 실패 시 기존 SVG를 그대로 사용한다.
+        if(current())release();
+      }
     }
     const scene=$("scene22");
     scene.onclick=e=>{
+      if(e.target.closest(".room3d"))return;
       const model=e.target.closest('[data-model]');
       const selected=model?.getAttribute('aria-pressed')==='false'?model.dataset.model:null;
       for(const g of scene.querySelectorAll('[data-model]'))g.setAttribute('aria-pressed',g.dataset.model===selected);

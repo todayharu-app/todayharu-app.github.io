@@ -1,5 +1,5 @@
 // 하루공간 - 오프라인에서도 열리도록 화면 파일을 보관합니다. 평면도 기록은 이 기기 저장소에 있습니다.
-const C = "space-20261227-v0540-plan24";
+const C = "space-20261227-v0540-plan25";
 const VENDOR = new URL("./vendor/",self.location.href).pathname;
 const CORE = ["./", "./index.html", "./space.css", "./space.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./maskable-512.png", "./apple-touch-icon.png", "./privacy.html", "./PretendardVariable.woff2"];
 self.addEventListener("install", (e) => {
@@ -18,7 +18,7 @@ self.addEventListener("fetch", (e) => {
   if (q.method !== "GET") return;
   const u = new URL(q.url);
   if (u.origin !== location.origin) return;
-  // OCR 번들과 각 조각은 처음 사용할 때 URL별로 보관한다.
+  // OCR·3D 번들과 각 조각은 처음 사용할 때 URL별로 보관한다.
   if (u.pathname.startsWith(VENDOR) && /\.(?:js|part[0-3])$/.test(u.pathname)) {
     e.respondWith((async ()=>{
       const cache = await caches.open(C);
