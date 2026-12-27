@@ -420,6 +420,10 @@
     cat = "전체",
     bgSrc = "";
   const cv = $("cv");
+  const stage = $("stage");
+  for (const type of ["contextmenu", "selectstart", "dragstart"]) {
+    stage.addEventListener(type, (event) => event.preventDefault(), { capture: true });
+  }
   function opSvg(o, print) {
     const len = o.len,
       dir = o.fl ? -1 : 1;
@@ -443,7 +447,7 @@
     if (!o.print && p.bg && p.bg.show !== false && bgSrc) {
       const W = p.bg.w * p.bg.sc,
         H = p.bg.h * p.bg.sc;
-      s += `<image href="${esc(bgSrc)}" x="${p.bg.x}" y="${p.bg.y}" width="${W}" height="${H}" opacity="${p.bg.op || 0.55}" preserveAspectRatio="none"${p.bg.flip ? ` transform="translate(${2 * p.bg.x + W} 0) scale(-1 1)"` : ""}/>`;
+      s += `<image draggable="false" href="${esc(bgSrc)}" x="${p.bg.x}" y="${p.bg.y}" width="${W}" height="${H}" opacity="${p.bg.op || 0.55}" preserveAspectRatio="none"${p.bg.flip ? ` transform="translate(${2 * p.bg.x + W} 0) scale(-1 1)"` : ""}/>`;
     }
     p.rooms.forEach((r) => {
       s += `<g data-id="${r.id}" data-k="room"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="url(#pf-${fl(r.fl).id})" ${!o.print && p.bg && p.bg.show !== false ? 'fill-opacity="0.72"' : ""}/><rect x="${r.x + 9}" y="${r.y + 9}" width="${Math.max(1, r.w - 18)}" height="${Math.max(1, r.h - 18)}" fill="none" stroke="${wl(r.wl).c}" stroke-width="6" ${r.wl === "wW" ? 'stroke-opacity="0"' : ""}/></g>`;
