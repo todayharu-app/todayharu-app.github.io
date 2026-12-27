@@ -1046,23 +1046,11 @@
     e.target.value = "";
     if (!f) return;
     try {
-      const bmp = await loadImg(f),
-        M = 1800,
-        k = Math.min(1, M / Math.max(bmp.width, bmp.height)),
-        w = Math.round(bmp.width * k),
-        h = Math.round(bmp.height * k);
-      const c = document.createElement("canvas");
-      c.width = w;
-      c.height = h;
-      c.getContext("2d").drawImage(bmp, 0, 0, w, h);
-      const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
-      const id = "bg_" + uid(),
-        p = P(),
-        old = p.bg && p.bg.id;
-      await imgPut(id, blob);
-      const sc = 1000 / w;
+      const p = P(), old = p.bg && p.bg.id;
+      const bg = await storePhoto(f);
+      if (P() !== p) return imgDel(bg.id);
       bgSrc = "";
-      commit((p) => (p.bg = { id, w, h, sc, x: 0, y: 0, flip: false, op: 0.55, show: true }));
+      commit((p) => (p.bg = bg));
       if (old) imgDel(old);
       bgSrc = await bgUrl(P());
       fit();
@@ -1072,6 +1060,30 @@
       toast("사진을 열지 못했어요. 다른 사진으로 해 주세요.");
     }
   });
+  async function decodePhoto(f) {
+    try { return await createImageBitmap(f); }
+    catch { return loadImg(f); }
+  }
+  async function storePhoto(f) {
+    const bmp = await decodePhoto(f),
+      M = 1800,
+      k = Math.min(1, M / Math.max(bmp.width, bmp.height)),
+      w = Math.round(bmp.width * k),
+      h = Math.round(bmp.height * k);
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0,0,w,h);
+    try { ctx.drawImage(bmp, 0, 0, w, h); }
+    finally { bmp.close?.(); }
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+    if (!blob) throw new Error();
+    const id = "bg_" + uid();
+    await imgPut(id, blob);
+    return { id, w, h, sc: 1000/w, x: 0, y: 0, flip: false, op: 0.55, show: true };
+  }
   function loadImg(f) {
     return new Promise((ok, no) => {
       const u = URL.createObjectURL(f),
@@ -1080,7 +1092,7 @@
         ok(i);
         setTimeout(() => URL.revokeObjectURL(u), 1000);
       };
-      i.onerror = no;
+      i.onerror = (e) => { URL.revokeObjectURL(u); no(e); };
       i.src = u;
     });
   }
@@ -1148,6 +1160,7 @@
       $("dlg").close();
       openP();
     } else if ("newp" in d) newDlg();
+    else if (d.plan) planDialog($("dlgF").elements.pn.value.trim());
     else if (d.tpl) {
       const f = $("dlgF").elements,
         name = (f.pn && f.pn.value.trim()) || "우리 집";
@@ -1191,12 +1204,240 @@
       toast("지웠어요.", "되돌리기", () => { swap(undo, redo); if ($("dlg").open) menuAct(view); });
     }
   });
+  // 밝기와 색차를 양자화하고 비슷한 이웃 픽셀을 4방향으로 연결한다.
+  function floorBoxes({ data, width: w, height: h }) {
+    const size = w * h, colors = new Uint16Array(size), queue = new Int32Array(size);
+    for (let i = 0; i < size; i++) {
+      const j = i * 4, r = data[j], g = data[j+1], b = data[j+2];
+      const light = (r + 2*g + b) / 4;
+      if (light < 95 || (light > 241 && Math.max(r,g,b)-Math.min(r,g,b) < 10)) continue;
+      colors[i] = (light >> 4) << 12 | ((r-g+256) >> 4) << 6 | ((b-g+256) >> 4);
+    }
+    const boxes = [];
+    let tail;
+    function visit(i, c) {
+      const v = colors[i];
+      if (!v || Math.abs((v>>12)-(c>>12)) > 1 ||
+          Math.abs((v>>6 & 63)-(c>>6 & 63)) > 1 || Math.abs((v&63)-(c&63)) > 1) return;
+      colors[i] = 0;
+      queue[tail++] = i;
+    }
+    for (let start = 0; start < size; start++) {
+      const seed = colors[start];
+      if (!seed) continue;
+      tail = 1;
+      queue[0] = start;
+      colors[start] = 0;
+      let x = w, y = h, right = 0, bottom = 0;
+      for (let k = 0; k < tail; k++) {
+        const i = queue[k], a = i % w, b = Math.floor(i / w);
+        x = Math.min(x,a); y = Math.min(y,b);
+        right = Math.max(right,a+1); bottom = Math.max(bottom,b+1);
+        if (a) visit(i-1,seed);
+        if (a+1 < w) visit(i+1,seed);
+        if (b) visit(i-w,seed);
+        if (b+1 < h) visit(i+w,seed);
+      }
+      const width = right-x, height = bottom-y, area = width*height;
+      if (tail < Math.max(100,size*.004) || tail < area*.48 || area > size*.85 ||
+          Math.min(width,height) < Math.max(10,Math.min(w,h)*.045) ||
+          Math.max(width,height) > 7*Math.min(width,height) ||
+          (x===0)+(y===0)+(right===w)+(bottom===h) >= 3) continue;
+      boxes.push({x,y,right,bottom,area,score:tail*tail/area});
+    }
+    const kept = [];
+    for (const a of boxes.sort((a,b)=>b.score-a.score)) {
+      a.overlap = kept.some(b => !b.overlap && Math.max(0,Math.min(a.right,b.right)-Math.max(a.x,b.x)) *
+          Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)) > .15*Math.min(a.area,b.area));
+      kept.push(a);
+    }
+    return kept;
+  }
+
+  function planRooms(selected, left, top, scale) {
+    const rooms = selected.map(a => ({
+      x:(a.x-left)*scale, right:(a.right-left)*scale,
+      y:(a.y-top)*scale, bottom:(a.bottom-top)*scale, name:a.type.value
+    }));
+    // 긴 벽 하나에 여러 방이 닿으면 연결된 변 전체를 같은 중심선에 맞춘다.
+    const edges = [];
+    for (const [lo,hi,start,end] of [["x","right","y","bottom"],["y","bottom","x","right"]]) {
+      const pairs = rooms.map(r => [lo,hi].map(key => {
+        const edge = {r,key,value:r[key]};
+        edge.group = [edge];
+        edges.push(edge);
+        return edge;
+      }));
+      for (const [,a] of pairs) for (const [b] of pairs) {
+        const gap = b.value-a.value;
+        if (gap < 0 || gap > 25+1e-8 || a.group === b.group ||
+            Math.min(a.r[end],b.r[end]) <= Math.max(a.r[start],b.r[start])) continue;
+        const group = a.group.concat(b.group);
+        for (const edge of group) edge.group = group;
+      }
+    }
+    for (const edge of edges) {
+      const values = edge.group.map(e=>e.value);
+      edge.r[edge.key] = Math.round((Math.min(...values)+Math.max(...values))/20)*10;
+    }
+    return rooms;
+  }
+
+  function planDialog(name) {
+    const names = ["거실","침실","주방","욕실","발코니","현관","드레스룸","기타"];
+    let boxes = [], original, selected = [], left, right, top;
+    dlg("평면도 캡처로 방 자동 입력",
+      `<p class="note">도면만 잘라 올려 주세요. 사진은 이 기기에서만 분석하고 밑그림으로 선택하면 기기에 저장해요.</p>
+      <input id="planFile" type="file" accept="image/*,.heic,.heif" aria-label="평면도 캡처">
+      <p id="planStatus" class="note" role="status"></p>
+      <button type="button" id="planTrace" class="sec" hidden>이 사진으로 따라 그리기</button>
+      <canvas id="planPreview" hidden aria-label="번호별 방 후보"></canvas>
+      <div id="planRows"></div>
+      <label class="f">선택 영역 가로 치수(mm)<input id="planWidth" type="number" required min="300" max="300000" inputmode="numeric" placeholder="예: 11000"></label>
+      <p class="note">선택한 방의 왼쪽 끝부터 오른쪽 끝까지(파란 점선 사이) 입력하세요. 이름은 임시로 지정되며 생성 후 크기를 수정할 수 있어요.</p>
+      <label class="chk"><input id="planBg" type="checkbox" checked>원본 사진을 밑그림으로 저장</label>
+      <button id="planSave" class="pri" value="ok" disabled>새 평면도 만들기</button>`, () => {
+        if (!selected.length) return false;
+        const scale = $("planWidth").valueAsNumber / 10 / (right-left);
+        const p = blankP(name);
+        for (const a of planRooms(selected,left,top,scale)) {
+          const {x,y} = a, w = a.right-x, h = a.bottom-y;
+          if (Math.min(w,h)<30 || Math.max(w,h)>3000) {
+            toast("각 방의 가로와 세로가 30~3000cm가 되도록 치수나 선택을 확인해 주세요.");
+            return false;
+          }
+          p.rooms.push(R(a.name,x,y,w,h));
+        }
+        createPlan(p,scale);
+        return false;
+      });
+    const file = $("planFile"), canvas = $("planPreview"), rows = $("planRows");
+    const status = $("planStatus"), save = $("planSave"), ctx = canvas.getContext("2d");
+    const trace = $("planTrace"), width = $("planWidth");
+    let source;
+    trace.onclick = () => createPlan(blankP(name));
+    async function createPlan(p,scale) {
+      if (file.disabled || !source) return;
+      const tracing = scale === undefined;
+      if (tracing || $("planBg").checked) {
+        const controls = [file,save,trace,width,$("planBg"),...rows.querySelectorAll("input,select")];
+        controls.forEach(el=>el.disabled=true);
+        status.textContent = "밑그림 저장 중…";
+        try {
+          p.bg = await storePhoto(source);
+        } catch {
+          controls.forEach(el=>el.disabled=false);
+          save.disabled = !selected.length;
+          status.textContent = "밑그림을 저장하지 못했어요. 사진이나 저장 공간을 확인해 주세요.";
+          return;
+        }
+        if (!file.isConnected || !$("dlg").open) return imgDel(p.bg.id);
+        if (!tracing) {
+          p.bg.sc = scale*canvas.width/p.bg.w;
+          p.bg.x = -left*scale;
+          p.bg.y = -top*scale;
+        }
+      }
+      showEditor();
+      dropSample();
+      D.projects.push(p);
+      D.current = p.id;
+      undo = []; redo = []; sel = null;
+      persist();
+      $("dlg").close();
+      await openP();
+      if (P() !== p) return;
+      setTab("room");
+      if (tracing) startCal();
+    }
+    function preview() {
+      selected = boxes.filter(a=>a.check.checked);
+      save.disabled = !selected.length;
+      status.textContent = boxes.length ? `후보 ${boxes.length}개 중 ${selected.length}개 선택` :
+        "방을 찾지 못했어요. 바닥색이 뚜렷한 도면을 올려 주세요.";
+      trace.hidden = boxes.length > 1;
+      if (boxes.length === 1) status.textContent += " · 방이 합쳐졌을 수 있어요.";
+      if (boxes.some(a=>a.overlap)) status.textContent += " · 겹친 후보는 처음에 선택에서 제외했어요.";
+      ctx.putImageData(original,0,0);
+      const unit = Math.max(1,canvas.width/400);
+      ctx.lineWidth = 2*unit;
+      if (selected.length) {
+        left = Math.min(...selected.map(a=>a.x));
+        right = Math.max(...selected.map(a=>a.right));
+        top = Math.min(...selected.map(a=>a.y));
+      }
+      boxes.forEach((a,i)=>{
+        const color = a.check.checked ? "#006452" : "#555";
+        const x = (a.x+a.right)/2, y = (a.y+a.bottom)/2;
+        ctx.fillStyle = color+"33";
+        ctx.strokeStyle = color;
+        ctx.fillRect(a.x,a.y,a.right-a.x,a.bottom-a.y);
+        ctx.strokeRect(a.x,a.y,a.right-a.x,a.bottom-a.y);
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(x,y,11*unit,0,2*Math.PI); ctx.fill();
+        ctx.fillStyle = "white"; ctx.font = `bold ${13*unit}px sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(i+1,x,y);
+      });
+      if (selected.length) {
+        ctx.strokeStyle = "#1764ed";
+        ctx.setLineDash([5*unit,4*unit]);
+        ctx.strokeRect(left,-5,right-left,canvas.height+10);
+        ctx.setLineDash([]);
+      }
+    }
+    rows.onchange = e => {
+      if (e.target.type === "checkbox") width.value = "";
+      preview();
+    };
+    file.onchange = async () => {
+      const image = file.files[0];
+      if (!image) return;
+      boxes = []; selected = []; source = null;
+      trace.hidden = true;
+      width.value = "";
+      rows.replaceChildren();
+      save.disabled = canvas.hidden = true;
+      status.textContent = "분석 중…";
+      let bitmap;
+      try {
+        bitmap = await decodePhoto(image);
+        if (!file.isConnected || !$("dlg").open || file.files[0] !== image) return;
+        const ratio = Math.min(1,960/Math.max(bitmap.width,bitmap.height));
+        canvas.width = Math.round(bitmap.width*ratio);
+        canvas.height = Math.round(bitmap.height*ratio);
+        ctx.fillStyle = "white";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+        original = ctx.getImageData(0,0,canvas.width,canvas.height);
+        source = image;
+        boxes = floorBoxes(original);
+        boxes.forEach((a,i)=>{
+          const row = document.createElement("div");
+          row.className = "row";
+          row.innerHTML = `<label class="chk"><input type="checkbox">후보 ${i+1}${a.overlap ? " (겹침)" : ""}</label>
+            <label class="f"><select aria-label="후보 ${i+1} 이름">${names.map(n=>`<option>${n}</option>`).join("")}</select></label>`;
+          a.check = row.querySelector("input");
+          a.check.checked = !a.overlap;
+          a.type = row.querySelector("select");
+          a.type.value = i ? "침실" : "거실";
+          rows.append(row);
+        });
+        canvas.hidden = false;
+        preview();
+      } catch {
+        if (file.files[0] === image) status.textContent = "이미지를 읽지 못했어요. PNG, JPEG, WebP 파일을 선택해 주세요.";
+      } finally { bitmap?.close?.(); }
+    };
+    $("dlgF").scrollTop = 0;
+  }
+
   function newDlg(first) {
     dlg(
       first ? "하루 공간에 오신 걸 환영해요" : "새 평면도",
       (first ? `<p class="note">평면도에 가구와 바닥·벽지를 배치해 보고, 매장 상담에 쓸 도면으로 뽑을 수 있어요. 기록은 이 휴대폰에만 저장돼요.</p>` : "") +
         `<label class="f">이름<input name="pn" maxlength="20" value="${D.projects.some((x) => !x.sample) ? "이사 갈 집" : "우리 집"}"></label>` +
-        `<div class="ops"><button type="button" class="op big" data-photo="1"><b>평면도 사진으로 따라 그리기</b><span>내 평면도 사진을 깔고 길이를 맞춘 뒤 그려요</span></button>${Object.entries(TPL)
+        `<div class="ops"><button type="button" class="op big" data-photo="1"><b>평면도 사진으로 따라 그리기</b><span>내 평면도 사진을 깔고 길이를 맞춘 뒤 그려요</span></button><button type="button" class="op big" data-plan="1"><b>평면도 캡처로 방 자동 입력 (베타)</b><span>바닥색으로 찾은 방을 확인하고 새 도면을 만들어요</span></button>${Object.entries(TPL)
           .map(([k, t]) => `<button type="button" class="op" data-tpl="${k}">${preview31(t.make())}<b>${t.n.split(" (")[0]}</b><span>${t.n.includes("(") ? t.n.split("(")[1].replace(")", "") : ""}</span></button>`)
           .join("")}<button type="button" class="op" data-tpl="blank">${preview31({rooms:[],ops:[]})}<b>빈 도면</b><span>방을 직접 그려요</span></button></div>`,
       null,
