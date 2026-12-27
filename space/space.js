@@ -1248,39 +1248,124 @@
         Math.max(width,height) > 7*Math.min(width,height) ||
         (x===0)+(y===0)+(right===w)+(bottom===h) >= 3;
       const box = {x,y,right,bottom,area,pixels:tail,review};
-      if (tap !== null) {
-        const mask = new ImageData(w,h);
-        for (let k=0;k<tail;k++) {
-          const offset = queue[k]*4;
-          mask.data[offset] = 255;
-          mask.data[offset+1] = 138;
-          mask.data[offset+3] = 145;
-        }
-        return {...box,small,mask};
-      }
-      if ((small || review) && tail < Math.max(100,size*.02)) continue;
+      if (tap === null && (small || review) && tail < Math.max(100,size*.02)) continue;
+      box.ids = queue.slice(0,tail);
+      box.small = small;
       boxes.push(box);
     }
-    if (tap !== null) return null;
-    boxes.sort(byFloorSize);
-    const checked = [];
+    // 바깥에서 닿지 않는 글자·가구 구멍만 채운다.
+    const mask = new Uint8Array(size);
     for (const a of boxes) {
-      a.overlap = checked.some(b=>planOverlap(a,b));
-      if (!a.review && !a.overlap) checked.push(a);
+      const {x,y,right,bottom} = a;
+      for (const i of a.ids) mask[i] = 1;
+      tail = 0;
+      function outside(i) {
+        if (mask[i]) return;
+        mask[i] = 2;
+        queue[tail++] = i;
+      }
+      for (let u=x;u<right;u++) { outside(y*w+u); outside((bottom-1)*w+u); }
+      for (let v=y;v<bottom;v++) { outside(v*w+x); outside(v*w+right-1); }
+      for (let k=0;k<tail;k++) {
+        const i=queue[k];
+        if (i%w>x) outside(i-1);
+        if (i%w<right-1) outside(i+1);
+        if (i>=w*(y+1)) outside(i-w);
+        if (i<w*(bottom-1)) outside(i+w);
+      }
+      let count=0, edges=0, walls=0;
+      const dark = i => data[i*4]+2*data[i*4+1]+data[i*4+2]<420;
+      for (let v=y;v<bottom;v++) for (let u=x;u<right;u++) {
+        const i=v*w+u;
+        if (mask[i]===2) continue;
+        queue[count++]=i;
+        for (const d of [-1,1,-w,w]) {
+          if (mask[i+d]!==2 && !(d===-1 && u===x || d===1 && u===right-1 ||
+              d===-w && v===y || d===w && v===bottom-1)) continue;
+          edges++;
+          const along = Math.abs(d)===1 ? w : 1;
+          for (let j=1;j<=3;j++) {
+            const p=i+j*d;
+            if (Math.abs(p%w-u)>3) break;
+            if (dark(p) && dark(p-along) && dark(p+along)) { walls++; break; }
+          }
+        }
+      }
+      a.fit = walls/edges + .12*a.pixels/count;
+      a.ids = queue.slice(0,count);
+      a.pixels = count;
+      for (let v=y;v<bottom;v++) mask.fill(0,v*w+x,v*w+right);
     }
-    return boxes;
+    if (tap !== null) return boxes[0] || null;
+    // 비슷한 범위는 실선 지지율 순으로, 안에 별도 방이 있으면 작은 방 우선.
+    const kept=[];
+    for (const a of boxes.sort((a,b)=>b.fit-a.fit)) {
+      for (const i of a.ids) mask[i]=1;
+      const duplicate=kept.some(b=>{
+        if (Math.min(a.area,b.area)<.55*Math.max(a.area,b.area)) return false;
+        let common=0;
+        for (const i of b.ids) common+=mask[i];
+        return common>=.8*Math.min(a.pixels,b.pixels);
+      });
+      for (const i of a.ids) mask[i]=0;
+      if (!duplicate) kept.push(a);
+    }
+    for (const a of kept.sort((a,b)=>a.pixels-b.pixels)) {
+      a.ids=a.ids.filter(i=>!mask[i]);
+      for (const i of a.ids) mask[i]=1;
+      a.pixels=a.ids.length;
+    }
+    return kept.filter(a=>a.pixels>=Math.max(100,size*.004)).sort((a,b)=>b.pixels-a.pixels);
   }
 
-  function byFloorSize(a,b) { return b.pixels-a.pixels; }
-  function planOverlap(a,b) {
-    return Math.max(0,Math.min(a.right,b.right)-Math.max(a.x,b.x)) *
-      Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)) > .15*Math.min(a.area,b.area);
+  // 행별 연속 높이와 단조 스택으로 마스크 안의 최대 직사각형을 구한다.
+  function roomShape(a,w,h) {
+    const mask=new Uint8Array(w*h), heights=new Int32Array(w+1);
+    const outline=new Path2D(), fill=new Path2D();
+    let x=w,y=h,right=0,bottom=0,best=0;
+    for (const i of a.ids) {
+      mask[i]=1;
+      const u=i%w,v=Math.floor(i/w);
+      x=Math.min(x,u); right=Math.max(right,u+1);
+      y=Math.min(y,v); bottom=Math.max(bottom,v+1);
+    }
+    function edge(u,v,r,b) { outline.moveTo(u,v); outline.lineTo(r,b); }
+    for (let v=y;v<bottom;v++) {
+      const stack=[];
+      let start;
+      for (let u=x;u<=right;u++) {
+        const i=v*w+u;
+        if (u<right && mask[i]) {
+          heights[u]++;
+          if (start===undefined) { start=u; edge(u,v,u,v+1); }
+          if (!mask[i-w]) edge(u,v,u+1,v);
+          if (!mask[i+w]) edge(u,v+1,u+1,v+1);
+        } else {
+          heights[u]=0;
+          if (start!==undefined) {
+            fill.rect(start,v,u-start,1);
+            edge(u,v,u,v+1);
+            start=undefined;
+          }
+        }
+        while (stack.length && heights[stack.at(-1)]>heights[u]) {
+          const height=heights[stack.pop()], left=stack.length ? stack.at(-1)+1 : x;
+          const area=height*(u-left);
+          if (area>best) {
+            best=area;
+            a.rect={x:left,y:v+1-height,right:u,bottom:v+1};
+          }
+        }
+        stack.push(u);
+      }
+    }
+    Object.assign(a,{x,y,right,bottom,fill,outline,pixels:a.ids.length});
   }
 
   function planRooms(selected, left, top, scale) {
-    const rooms = selected.map(a => ({
+    const rooms = selected.map(({rect:a,type}) => ({
       x:(a.x-left)*scale, right:(a.right-left)*scale,
-      y:(a.y-top)*scale, bottom:(a.bottom-top)*scale, name:a.type.value
+      y:(a.y-top)*scale, bottom:(a.bottom-top)*scale, name:type.value
     }));
     // 긴 벽 하나에 여러 방이 닿으면 연결된 변 전체를 같은 중심선에 맞춘다.
     const edges = [];
@@ -1450,7 +1535,7 @@
   }
 
   function planDialog(name) {
-    const names = ["거실","안방","침실","주방","욕실","발코니","현관","드레스룸","창고","기타"];
+    const names = ["거실","거실·주방","안방","침실","주방","욕실","발코니","현관","드레스룸","창고","기타"];
     let boxes = [], original, selected = [], left, right, top;
     dlg("평면도 캡처로 방 자동 입력",
       `<p class="note"><a href="https://m.land.naver.com" target="_blank" rel="noopener noreferrer">네이버 부동산에서 평면도 찾기 (새 탭)</a><br>검색 → 캡처 → 돌아와 첨부</p>
@@ -1471,16 +1556,15 @@
         <div id="areaModes" hidden>
           <button type="button" class="sec" id="areaTap">바닥 탭</button>
           <button type="button" class="sec" id="areaRect">사각형 그리기</button>
-          <p class="note">L자 거실과 주방은 큰 후보의 체크를 풀고 사각형 2개로 나눠 각각 추가하세요.</p>
           <p class="note" role="status" id="areaHint"></p>
         </div>
       </div>
-      <canvas id="planPreview" hidden aria-label="번호별 방 후보"></canvas>
+      <canvas id="planPreview" hidden aria-label="공간별 바닥 영역"></canvas>
       <div id="areaActions" hidden>
-        <button type="button" class="pri" id="areaConfirm">후보 추가</button>
+        <button type="button" class="pri" id="areaConfirm">적용</button>
         <button type="button" class="sec" id="areaCancel">취소</button>
       </div>
-      <div id="planChips"></div><p id="planLegend" class="note" hidden>번호를 눌러 위치 확인 · 실선 사용 / 점선 미사용 / 빗금 ! 확인 필요 · 크기는 가로×세로</p><div id="planRows"></div>
+      <div id="planChips"></div><p id="planLegend" class="note" hidden></p><div id="planRows"></div>
       <button type="button" class="sec" id="scanDimensions" hidden>치수 자동 인식</button>
       <div id="scanStatus" class="note" role="status"></div>
       <div id="dimensionReview"></div>
@@ -1488,7 +1572,7 @@
       <div class="row"><button type="button" class="sec" id="addWidth">+ 구간 더하기</button>
       <button type="button" class="sec" id="resetWidth">치수 초기화</button></div>
       <output id="widthTotal" for="planWidth" role="status"></output>
-      <p class="note">선택한 방의 왼쪽 끝부터 오른쪽 끝까지(파란 점선 사이) 입력하세요. 치수를 +로 연결하거나 숫자를 하나씩 입력하고 ‘구간 더하기’를 누르세요. 이름은 임시로 지정되며 생성 후 크기를 수정할 수 있어요.</p>
+      <p class="note">선택한 방의 왼쪽 끝부터 오른쪽 끝까지 입력하세요. 치수를 +로 연결하거나 숫자를 하나씩 입력하고 ‘구간 더하기’를 누르세요. 방은 색칠한 영역 안의 가장 큰 직사각형으로 만들어요. L자는 나누기로 두 방으로 만들 수 있어요.</p>
       <label class="chk"><input id="planBg" type="checkbox" checked>잘린 이미지를 밑그림으로 저장</label>
       <button id="planSave" class="pri" value="ok" disabled>새 평면도 만들기</button>`, () => {
         if (mode || !selected.length) return false;
@@ -1525,6 +1609,10 @@
       width.setAttribute("aria-invalid", String(!!error));
       const prefix = accumulated && input ? `누적 ${accumulated.toLocaleString("ko-KR")}mm · ` : "";
       result.textContent = prefix + (error || `합계 = ${total.toLocaleString("ko-KR")}mm`);
+      for (const a of boxes) {
+        const scale=!error && total>=300 && selected.length ? total/1000/(right-left) : 0;
+        if (a.row) a.row.querySelector("small").textContent=scale ? `약 ${(a.pixels*scale*scale).toFixed(1)}㎡` : "";
+      }
       return error ? null : total;
     }
     function resetWidth() {
@@ -1583,131 +1671,87 @@
       setTab("room");
       if (tracing) startCal();
     }
-    let groups = [], focusBox = null;
-    const chips = $("planChips");
-    const sizeText = a => `${a.right-a.x}×${a.bottom-a.y}px`;
-    function sameSpace(a,b) {
-      const area = Math.max(0,Math.min(a.right,b.right)-Math.max(a.x,b.x)) *
-        Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y));
-      return area >= .8*Math.min(a.area,b.area) || area >= .75*(a.area+b.area-area);
-    }
-    function newGroup(a,use) {
-      const row = document.createElement("section");
-      row.innerHTML = `<div class="row"><label class="chk"><input type="checkbox">사용</label>
-        <button type="button" class="rangeView"></button>
-        <label class="f"><select><option></option><optgroup label="추천 이름">${names.map(n=>`<option>${n}</option>`).join("")}</optgroup></select></label></div>
-        <details><summary>다른 범위 보기</summary><div></div></details>`;
-      const check = row.querySelector("input"), type = row.querySelector("select");
-      check.checked = use;
-      const g = {row,check,type,current:a,items:[a],details:row.querySelector("details")};
-      groups.push(g);
-      rows.append(row);
-      row.onclick = e=>{
-        if (!e.target.closest("label,input,select,summary,details")) inspect(g.current);
-      };
-      return g;
+    let focusBox=null;
+    const chips=$("planChips");
+    let operation, owners, colorIndex=0;
+    function renderRows() {
+      rows.replaceChildren();
+      owners=new Uint16Array(canvas.width*canvas.height);
+      boxes.forEach((a,i)=>{
+        const n=i+1;
+        a.color ??= `hsl(${(165+colorIndex++*137.508)%360},75%,35%)`;
+        roomShape(a,canvas.width,canvas.height);
+        for (const id of a.ids) owners[id]=n;
+        const row=document.createElement("section");
+        row.className="row";
+        row.innerHTML=`<button type="button" class="spaceChip" aria-label="공간 ${n} 선택"><canvas width="64" height="64"></canvas></button>
+          <label class="f"><select aria-label="공간 ${n} 이름"><option>공간 ${n}</option>${names.map(name=>`<option>${name}</option>`).join("")}</select></label>
+          <small></small><label class="chk"><input type="checkbox" aria-label="공간 ${n} 사용">사용</label>`;
+        const c=row.querySelector("canvas").getContext("2d");
+        c.fillStyle=a.color;
+        c.beginPath(); c.arc(32,32,31,0,Math.PI*2); c.fill();
+        c.fillStyle="white"; c.font="bold 30px sans-serif"; c.textAlign="center";
+        c.fillText(n,32,43);
+        const type=row.querySelector("select"), check=row.querySelector("input");
+        type.selectedIndex=a.type?.selectedIndex ?? 0;
+        check.checked=a.check?.checked ?? true;
+        Object.assign(a,{row,type,check,n});
+        row.onclick=()=>inspect(a);
+        row.onchange=e=>{
+          if (e.target===check) resetWidth();
+          inspect(a);
+        };
+        rows.append(row);
+      });
+      inspect(focusBox);
     }
     function inspect(a,scroll=false) {
-      focusBox = a;
-      if (a && scroll) {
-        if (a!==a.group.current) a.group.details.open = true;
-        (a.group.details.open ? a.option : a.group.row.querySelector(".row")).scrollIntoView({block:"nearest"});
+      focusBox=a;
+      chips.replaceChildren();
+      if (a) {
+        chips.innerHTML=`<details><summary>${a.n}번 공간 수정</summary>
+          <button type="button" class="sec">나누기</button>
+          <button type="button" class="sec">다시 그리기</button>
+          ${boxes.length>1 ? '<div class="row"><select aria-label="합칠 공간"></select><button type="button" class="sec">합치기</button></div>' : ""}</details>`;
+        const [split,redraw,merge]=chips.querySelectorAll("button");
+        split.onclick=()=>{ setMode("rect","split"); preview(); };
+        redraw.onclick=()=>{ setMode("rect","redraw"); preview(); };
+        if (merge) {
+          const others=boxes.filter(b=>b!==a), target=chips.querySelector("select");
+          for (const b of others) target.add(new Option(b.n+" · "+b.type.value));
+          merge.onclick=()=>{
+            const b=others[target.selectedIndex];
+            $("planLegend").hidden=true;
+            const ids=new Int32Array(a.ids.length+b.ids.length);
+            ids.set(a.ids); ids.set(b.ids,a.ids.length);
+            a.ids=ids;
+            boxes=boxes.filter(item=>item!==b);
+            a.check.checked=true;
+            resetWidth();
+            renderRows();
+          };
+        }
+        if (scroll) a.row.scrollIntoView({block:"nearest"});
       }
       preview();
     }
-    function renderRows(added) {
-      chips.replaceChildren();
-      if (added) {
-        newGroup(added,!added.overlap);
-        focusBox = added;
-      } else if (!groups.length) {
-        for (const a of boxes) {
-          const g = groups.find(b=>sameSpace(a,b.current));
-          if (g) g.items.push(a);
-          else newGroup(a,!a.overlap && !a.review);
-        }
-      }
-      groups.forEach((g,i)=>{
-        const n = i+1, list = g.details.querySelector("div");
-        g.type.options[0].textContent = `공간 ${n}`;
-        g.type.setAttribute("aria-label",`공간 ${n} 이름`);
-        g.check.setAttribute("aria-label",`공간 ${n} 사용`);
-        g.details.hidden = g.items.length===1;
-        list.replaceChildren();
-        const largest = Math.max(...g.items.map(a=>a.area));
-        const split = g.items.some(a=>a.area<largest*.8);
-        g.items.forEach((a,j)=>{
-          a.group = g;
-          a.type = g.type;
-          a.code = g.items.length===1 ? String(n) : n+"-"+String.fromCharCode(65+j);
-          a.warn = a.review || a.overlap || split;
-          const option = a.option = document.createElement("div");
-          option.className = "rangeOption";
-          const part = split && a.area<largest*.8;
-          const title = split ? (part ? "나누기 · 부분" : "하나로 쓰기") : "범위";
-          option.innerHTML = `<input type="radio" name="range${n}" aria-label="${a.code} ${title} 선택">
-            <button type="button" class="rangeView">${a.code} ${title}${a.warn?" !":""}<br>${sizeText(a)}</button>
-            <button type="button" class="sec">별도 공간으로 추가</button>`;
-          const radio = option.querySelector("input");
-          radio.checked = a===g.current;
-          radio.onchange = ()=>{
-            g.current = a;
-            if (g.check.checked) resetWidth();
-            inspect(a);
-          };
-          option.querySelector(".rangeView").onclick = ()=>inspect(a);
-          option.querySelector(".sec").onclick = ()=>{
-            g.items.splice(j,1);
-            if (g.current===a) g.current = g.items[0];
-            newGroup(a,true);
-            renderRows();
-            resetWidth();
-            inspect(a,true);
-          };
-          if (part) {
-            const draw = document.createElement("button");
-            draw.type = "button";
-            draw.className = "sec";
-            draw.textContent = "이 부분 선택 후 나머지 그리기";
-            draw.onclick = ()=>{
-              radio.click();
-              g.check.checked = true;
-              resetWidth();
-              setMode("rect");
-              preview();
-              canvas.scrollIntoView({block:"center"});
-            };
-            option.append(draw);
-          }
-          list.append(option);
-        });
-      });
-    }
-    canvas.onclick = e=>{
+    canvas.onclick=e=>{
       if (mode) return;
-      const {x,y} = point(e);
-      const hits = boxes.filter(a=>x>=a.x && x<=a.right && y>=a.y && y<=a.bottom).sort((a,b)=>a.area-b.area);
-      chips.replaceChildren();
-      if (hits.length>1) for (const a of hits) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "sec";
-        button.textContent = a.code+" · "+sizeText(a);
-        button.onclick = ()=>inspect(a,true);
-        chips.append(button);
-      }
-      inspect(hits[0] || null,true);
+      const {x,y}=point(e);
+      inspect(boxes[owners[y*canvas.width+x]-1] || null,true);
     };
     const hint = $("areaHint"), confirmArea = $("areaConfirm");
-    const overlay = document.createElement("canvas");
     let mode, draft, anchor;
-    function setMode(next) {
+    function setMode(next,action=null) {
+      operation=action;
+      if (action) $("planLegend").hidden=true;
+      $("areaTap").hidden=$("areaRect").hidden=!!action;
       mode = next;
       draft = anchor = null;
       $("areaStart").hidden = !!mode;
       $("areaModes").hidden = $("areaActions").hidden = !mode;
       canvas.classList.toggle("addingArea",!!mode);
-      hint.textContent = mode==="tap" ? "추가할 바닥을 탭하세요. 색이 새거나 너무 작으면 사각형을 그려 주세요." :
+      hint.textContent = action==="split" ? "별도 공간으로 나눌 부분을 드래그하세요." : mode==="tap" ? "추가할 바닥을 탭하세요. 색이 새거나 너무 작으면 사각형을 그려 주세요." :
         "한쪽 모서리에서 반대쪽까지 드래그하세요. 다시 그릴 수도 있어요.";
     }
     $("areaStart").onclick = $("areaTap").onclick = ()=>{ setMode("tap"); preview(); };
@@ -1716,8 +1760,8 @@
     function point(e) {
       const r = canvas.getBoundingClientRect();
       return {
-        x:Math.max(0,Math.min(canvas.width,Math.round((e.clientX-r.left)*canvas.width/r.width))),
-        y:Math.max(0,Math.min(canvas.height,Math.round((e.clientY-r.top)*canvas.height/r.height)))
+        x:Math.max(0,Math.min(canvas.width,Math.floor((e.clientX-r.left)*canvas.width/r.width))),
+        y:Math.max(0,Math.min(canvas.height,Math.floor((e.clientY-r.top)*canvas.height/r.height)))
       };
     }
     canvas.onpointerdown = e=>{
@@ -1735,20 +1779,15 @@
         if (!done) return;
         const w = canvas.width, h = canvas.height;
         draft = floorBoxes(original,Math.min(y,h-1)*w+Math.min(x,w-1));
-        if (draft) {
-          overlay.width = w;
-          overlay.height = h;
-          overlay.getContext("2d").putImageData(draft.mask,0,0);
-          delete draft.mask;
-        }
+        if (draft) roomShape(draft,w,h);
         hint.textContent = !draft || draft.small ? "바닥이 너무 작거나 감지되지 않았어요. 다시 탭하거나 사각형을 그려 주세요." :
           draft.review ? "다른 방까지 번졌다면 사각형 그리기를 선택하세요." :
-          "주황색은 감지한 바닥이고 테두리는 생성할 방이에요. 맞으면 후보로 추가하세요.";
+          "주황색 바닥이 맞으면 적용하세요.";
       } else {
         const w = Math.abs(x-anchor.x), h = Math.abs(y-anchor.y);
         draft = {x:Math.min(x,anchor.x),y:Math.min(y,anchor.y),right:Math.max(x,anchor.x),
           bottom:Math.max(y,anchor.y),pixels:w*h,area:w*h,small:Math.min(w,h)<4};
-        hint.textContent = draft.small ? "조금 더 크게 그려 주세요." : "테두리가 맞으면 후보로 추가하세요.";
+        hint.textContent = draft.small ? "조금 더 크게 그려 주세요." : "영역이 맞으면 적용하세요.";
       }
       if (done) anchor = null;
       preview();
@@ -1758,103 +1797,81 @@
     };
     confirmArea.onclick = ()=>{
       if (!draft || draft.small || anchor) return;
-      const added = draft;
-      added.overlap = selected.some(b=>planOverlap(added,b));
-      boxes.push(added);
-      renderRows(added);
-      if (added.group.check.checked) resetWidth();
-      setMode(null);
-      preview();
-      status.textContent += ` · 후보 ${added.code} 추가됨`;
-    };
-    function preview() {
-      selected = groups.filter(g=>g.check.checked).map(g=>g.current);
-      $("planLegend").hidden = !groups.length || !!mode;
-      rows.hidden = !!mode;
-      chips.hidden = !!mode;
-      for (const g of groups) {
-        const a = g.current;
-        g.row.classList.toggle("viewing",focusBox?.group===g);
-        g.row.querySelector(".rangeView").textContent = a.code+(a.warn?" ! 확인 필요":"")+" · "+sizeText(a);
-        for (const b of g.items) b.option.classList.toggle("viewing",b===focusBox);
+      const a=focusBox, w=canvas.width;
+      if (!draft.ids) {
+        const span=draft.right-draft.x;
+        draft.ids=Int32Array.from({length:draft.pixels},(_,i)=>
+          (draft.y+Math.floor(i/span))*w+draft.x+i%span);
       }
-      save.disabled = !!mode || !selected.length;
-      confirmArea.disabled = !draft || draft.small || !!anchor;
-      status.textContent = boxes.length ? `공간 ${groups.length}개 중 ${selected.length}개 선택` :
-        "방을 찾지 못했어요. 바닥색이 뚜렷한 도면을 올려 주세요.";
-      trace.hidden = !!mode || groups.length > 1;
-      if (groups.length === 1) status.textContent += " · 방이 합쳐졌을 수 있어요.";
-
-      ctx.putImageData(original,0,0);
-      if (mode) {
-        if (!draft) return;
-        if (mode==="tap") ctx.drawImage(overlay,0,0);
-        else {
-          ctx.fillStyle = "#ff8a0055";
-          ctx.fillRect(draft.x,draft.y,draft.right-draft.x,draft.bottom-draft.y);
-        }
-        ctx.strokeStyle = "#ba4800";
-        ctx.lineWidth = Math.max(2,canvas.width/180);
-        ctx.strokeRect(draft.x,draft.y,draft.right-draft.x,draft.bottom-draft.y);
+      const ids=draft.ids.filter(i=>operation==="split" ? owners[i]===a.n :
+        !owners[i] || (operation==="redraw" && owners[i]===a.n));
+      if (ids.length<16 || (operation==="split" && a.ids.length-ids.length<16)) {
+        hint.textContent="다른 공간과 겹치지 않게 면적을 다시 잡아 주세요.";
         return;
       }
-      const unit = Math.max(1,canvas.width/400);
-      ctx.lineWidth = 2*unit;
-      if (selected.length) {
-        left = Math.min(...selected.map(a=>a.x));
-        right = Math.max(...selected.map(a=>a.right));
-        top = Math.min(...selected.map(a=>a.y));
+      if (operation==="redraw") {
+        a.ids=ids;
+        a.check.checked=true;
+      } else {
+        if (operation==="split") {
+          const part=new Set(ids);
+          a.ids=a.ids.filter(i=>!part.has(i));
+        }
+        focusBox={ids};
+        boxes.push(focusBox);
       }
-      const visible = groups.map(g=>g.current).filter(a=>a.group!==focusBox?.group);
-      if (focusBox) visible.push(focusBox);
-      for (const a of visible) {
-        const active = focusBox===a, used = a.group.current===a && a.group.check.checked;
-        const {x,y} = a, w = a.right-x, h = a.bottom-y;
-        const color = used ? "#006452" : "#494453";
+      resetWidth();
+      setMode(null);
+      renderRows();
+    };
+    function preview() {
+      selected=boxes.filter(a=>a.check.checked);
+      rows.hidden=!!mode;
+      chips.hidden=!!mode;
+      save.disabled=!!mode || !selected.length;
+      confirmArea.disabled=!draft || draft.small || !!anchor;
+      status.textContent=boxes.length ? `공간 ${boxes.length}개 중 ${selected.length}개 사용` :
+        "방을 찾지 못했어요. 바닥색이 뚜렷한 도면을 올려 주세요.";
+      trace.hidden=!!mode || boxes.length>1;
+      if (selected.length) {
+        left=Math.min(...selected.map(a=>a.x));
+        right=Math.max(...selected.map(a=>a.right));
+        top=Math.min(...selected.map(a=>a.y));
+      }
+      updateWidth();
+      ctx.putImageData(original,0,0);
+      const unit=Math.max(.5,canvas.width/400);
+      for (const a of boxes) {
+        const active=a===focusBox, muted=!!focusBox && !active;
+        a.row.classList.toggle("viewing",active);
+        a.row.classList.toggle("mutedRoom",muted);
         ctx.save();
-        if (focusBox && !active) ctx.globalAlpha = .23;
-        if (active) {
-          ctx.fillStyle = "#008aff38";
-          ctx.fillRect(x,y,w,h);
-        }
-        if (a.warn) {
-          ctx.save();
-          ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
-          ctx.strokeStyle = "#ac510055";
-          ctx.lineWidth = unit;
-          ctx.beginPath();
-          for (let d=-h;d<w;d+=10*unit) {
-            ctx.moveTo(x+d,y+h); ctx.lineTo(x+d+h,y);
-          }
-          ctx.stroke();
-          ctx.restore();
-        }
-        ctx.strokeStyle = active ? "#004fb3" : color;
-        ctx.lineWidth = (active?4:used?2:1.4)*unit;
-        ctx.setLineDash(used ? [] : [4*unit,3*unit]);
-        ctx.strokeRect(x,y,w,h);
-        const label = a.code+(a.warn?" !":"")+(active?" · "+sizeText(a):"");
-        ctx.font = `bold ${12*unit}px sans-serif`;
-        const bw = ctx.measureText(label).width+10*unit;
-        const u = Math.max(bw/2,Math.min(canvas.width-bw/2,x+w/2)), v = y+h/2;
-        ctx.fillStyle = ctx.strokeStyle;
-        ctx.fillRect(u-bw/2,v-10*unit,bw,20*unit);
-        ctx.fillStyle = "white";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(label,u,v);
+        const alpha=muted ? .22 : active || a.check.checked ? 1 : .38;
+        ctx.globalAlpha=alpha*(active ? .58 : .35);
+        ctx.fillStyle=ctx.strokeStyle=a.color;
+        ctx.fill(a.fill);
+        ctx.globalAlpha=alpha;
+        ctx.lineWidth=(active?3:2)*unit;
+        ctx.lineCap="round";
+        ctx.stroke(a.outline);
+        const r=a.rect, u=(r.x+r.right)/2,v=(r.y+r.bottom)/2;
+        const font=Math.min(13*unit,(r.bottom-r.y)*.75,(r.right-r.x)*.7);
+        ctx.font=`bold ${font}px sans-serif`;
+        const label=a.n+" "+a.type.value;
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        const text=ctx.measureText(label).width+6*unit<=r.right-r.x ? label : String(a.n);
+        ctx.strokeStyle="white"; ctx.lineWidth=3*unit;
+        ctx.strokeText(text,u,v);
+        ctx.fillStyle="#14212c";
+        ctx.fillText(text,u,v);
         ctx.restore();
       }
-      if (selected.length) {
-        ctx.strokeStyle = "#1764ed";
-        ctx.setLineDash([5*unit,4*unit]);
-        ctx.strokeRect(left,-5,right-left,canvas.height+10);
-        ctx.setLineDash([]);
+      if (draft) {
+        ctx.fillStyle="#ff8a0066";
+        if (draft.ids) ctx.fill(draft.fill);
+        else ctx.fillRect(draft.x,draft.y,draft.right-draft.x,draft.bottom-draft.y);
       }
     }
-    rows.onchange = e => {
-      if (e.target.type === "checkbox") resetWidth();
-      preview();
-    };
     const crop = $("planCrop"), edit = $("cropEdit"), view = $("cropView");
     const stage = $("cropStage");
     const full = document.createElement("canvas"), photo = full.getContext("2d");
@@ -1873,7 +1890,7 @@
       const id = ++scanId;
       const active = ()=>scan.isConnected && id===scanId && $("dlg").open;
       scan.disabled = true;
-      review.innerHTML = '<p class="note">원본 띠를 옆으로 밀어 숫자를 대조하세요. 주황색 !는 신뢰도가 낮은 값입니다. 파란 점선 범위와 일치하는 가로 합계만 확인해 주세요. 적용하면 기존 입력을 대체합니다.</p>';
+      review.innerHTML = '<p class="note">원본 띠를 옆으로 밀어 숫자를 대조하세요. 주황색 !는 신뢰도가 낮은 값입니다. 선택한 방의 전체 폭와 일치하는 가로 합계만 확인해 주세요. 적용하면 기존 입력을 대체합니다.</p>';
       progress.textContent = "기기에서 인식 도구를 준비하고 있어요…";
       let worker, image;
       const totals = [];
@@ -1955,7 +1972,7 @@
       resetScan();
       setMode(null);
       $("areaTools").hidden = true;
-      boxes = []; selected = []; groups = []; focusBox = null; chips.replaceChildren(); $("planLegend").hidden = true;
+      boxes = []; selected = []; focusBox = null; chips.replaceChildren(); $("planLegend").hidden = true;
       trace.hidden = edit.hidden = save.disabled = canvas.hidden = true;
       resetWidth();
       rows.replaceChildren();
@@ -2041,10 +2058,22 @@
       scan.hidden = false;
       boxes = floorBoxes(original);
       $("areaTools").hidden = false;
-      groups = []; focusBox = null; rows.replaceChildren();
-      renderRows();
+      focusBox = null; rows.replaceChildren();
       canvas.hidden = false;
-      preview();
+      colorIndex=0;
+      renderRows();
+      const uncertain=boxes.filter(a=>a.review);
+      if (uncertain.length) {
+        const legend=$("planLegend");
+        legend.hidden=false;
+        legend.textContent=uncertain.map(a=>a.n+"번").join(", ")+" 영역이 맞나요? ";
+        const ok=document.createElement("button");
+        ok.type="button";
+        ok.className="sec";
+        ok.textContent="맞아요";
+        ok.onclick=()=>legend.hidden=true;
+        legend.append(ok);
+      }
     };
     file.onchange = async () => {
       const image = file.files[0];
