@@ -258,3 +258,11 @@ label.chk small{color:var(--sub);font-size:12px}
 .planCard{padding:12px;border:1px solid #ded8ce;border-radius:14px;margin-block:10px;overflow-wrap:anywhere}
 .planCard.active{border-color:#42765e;background:#42765e0a}
 .familyPlan{width:100%;height:auto;border-radius:12px}
+
+#scene22 svg{display:block;width:100%;max-height:40vh;background:#f7f6f2;border-radius:14px;margin:12px 0}
+#scene22 ol{padding-left:24px;font-size:14px;line-height:1.9;overflow-wrap:anywhere}
+#scene22 li::marker{color:var(--oak2);font-weight:700}
+#views22{display:flex;gap:6px}
+#views22 button{flex:1;min-height:42px}
+#views22 [aria-pressed=true]{background:var(--oakbg);border-color:var(--oak);color:var(--oak2)}
+#views22 .sec{padding:0 3px;font-size:13px;white-space:nowrap}

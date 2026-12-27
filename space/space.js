@@ -474,7 +474,7 @@
     return (
       "<defs>" +
       FLOORS.map((f) => {
-        if (f.k === "plank") return `<pattern id="pf-${f.id}" width="120" height="18" patternUnits="userSpaceOnUse"><rect width="120" height="18" fill="${f.c}"/><path d="M0 18H120M60 0V9M0 9H60M120 9H120M30 9V18M90 9V18" stroke="${f.l}" stroke-width="1.2" fill="none"/></pattern>`;
+        if (f.k === "plank") return `<pattern id="pf-${f.id}" width="120" height="18" patternUnits="userSpaceOnUse"><rect width="120" height="18" fill="${f.c}"/><path d="M0 18H120M60 0V9M0 9H60M60 9H120M30 9V18M90 9V18" stroke="${f.l}" stroke-width="1.2" fill="none"/><path d="M4 5Q25 2 54 5M68 4Q88 7 112 4M35 14Q60 11 83 14" stroke="${f.l}" opacity=".55" fill="none"/></pattern>`;
         if (f.k === "herring") return `<pattern id="pf-${f.id}" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="${f.c}"/><path d="M0 20L20 0M20 40L40 20M0 0L40 40M-10 30L10 50" stroke="${f.l}" stroke-width="1.2" fill="none"/></pattern>`;
         const t = f.k === "tile60" ? 60 : 30;
         return `<pattern id="pf-${f.id}" width="${t}" height="${t}" patternUnits="userSpaceOnUse"><rect width="${t}" height="${t}" fill="${f.c}"/><path d="M${t} 0V${t}H0" stroke="${f.l}" stroke-width="1.2" fill="none"/></pattern>`;
@@ -1383,6 +1383,8 @@
       dlg(
         sb.k === "lt" ? "조명·에어컨 정보" : "가구 정보",
         `<label class="f">이름<input name="n" maxlength="24" value="${esc(o.n)}"></label><div class="row"><label class="f">가로(cm)<input name="w" inputmode="decimal" value="${esc(o.w)}"></label><label class="f">세로(cm)<input name="d" inputmode="decimal" value="${esc(o.d)}"></label></div>` +
+          (sb.k==="item"||["socket","switch"].includes(o.k)
+            ? `<label class="f">${sb.k==="item"?"높이":"바닥부터 중심 높이"}(cm) · 비우면 기본값<input type="number" min="1" max="3000" step="any" name="actualHeight" inputmode="decimal" value="${measuredHeight(o)||""}" placeholder="${sb.k==="item"?itemHeight(o):o.k==="socket"?30:110}"></label>` : "") +
           (sb.k === "item"
             ? `<label class="f">색·자재 메모<input name="memo" maxlength="30" value="${esc(o.memo || "")}" placeholder="그레이 패브릭"></label>${productFields(o,bl?"buy":o.use||"buy")}`
             : "") +
@@ -1395,6 +1397,12 @@
             o.n = f.n.value.trim() || o.n;
             o.w = clamp(num(f.w.value, o.w), 1, 3000);
             o.d = clamp(num(f.d.value, o.d), 1, 3000);
+            if(f.actualHeight){
+              delete o.height;
+              delete o.heightCm;
+              if(f.actualHeight.value)o.h=Number(f.actualHeight.value);
+              else delete o.h;
+            }
             if (f.memo) o.memo = f.memo.value.trim();
             if(f.price){
               Object.assign(o,productData(f));
@@ -3332,7 +3340,103 @@
   const statuses51={take:'가져가기',discard:'폐기',sell:'중고판매'};
   const own51=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
   /* 가구 종류별 기본 높이(cm, 임시값) */
-  const H51={sofa3:85,sofa2:85,chair:80,ctable:45,tv:50,rug:5,bedQ:45,bedK:45,bedS:45,night:55,ward:200,dresser:75,desk:75,dchair:90,shelf:180,dine4:75,dine6:75,fridge:180,island:90,washer:85,cab:90,plant:80};
+  const H51={sofa3:85,sofa2:85,chair:80,ctable:45,tv:50,rug:5,bedQ:45,bedK:45,bedS:45,night:55,ward:200,dresser:75,desk:75,dchair:90,shelf:180,dine4:75,dine6:75,fridge:180,island:90,washer:85,cab:90,plant:80,
+    module:85,chaise:85,lounge:80,side:50,floorLamp:160,lowShelf:85,modShelf:120,audioCab:75,stool:45,
+    single:45,mirror:170,drawers:90,hanger:165,bench:45,bunk:170,kidBed:40,kidDesk:60,toyShelf:80,bigDesk:75,
+    dine2:75,roundDining:75,diningChair:85,kimchi:180,coffeeCab:100,dryer:100,styler:185,floorAC:190,
+    purifier:75,robotDock:55,massage:120,shoeCab:210,catTower:160,treadmill:135,bike:120};
+  function measuredHeight(i){
+    return [i.h,i.height,i.heightCm].find(v=>Number.isFinite(v)&&v>0);
+  }
+  const itemHeight=i=>measuredHeight(i) || (own51(H51,i.k)?H51[i.k]:80);
+
+  // 방 내부에서 각 벽을 바라본 좌우 좌표와 벽까지의 거리
+  function wallProjection(b,w,h,side){
+    const {x,y,w:a,h:d}=b;
+    return [
+      [x,a,y], [y,d,w-x-a], [w-x-a,a,h-y-d], [h-y-d,d,x]
+    ][side];
+  }
+  function roomPreview(p,r,side){
+    const {w,h}=r, iso=side<0, span=side%2?h:w, ceiling=230;
+    const floor=fl(r.fl), wall=wl(r.wl);
+    const rows=[];
+    function add(i,fixture){
+      const b=ibox(i);
+      if(i.x<r.x||i.y<r.y||i.x>r.x+w||i.y>r.y+h)return;
+      const x=Math.max(0,b.x-r.x), y=Math.max(0,b.y-r.y);
+      const box={x,y,w:Math.min(w,b.x+b.w-r.x)-x,h:Math.min(h,b.y+b.h-r.y)-y};
+      const [left,width,gap]=wallProjection(box,w,h,iso?0:side);
+      const ac=fixture && ['ac1','ac4'].includes(i.k);
+      if(fixture&&!ac){
+        if(!['socket','switch'].includes(i.k))return;
+        const distances=[i.y-r.y,r.x+w-i.x,r.y+h-i.y,i.x-r.x];
+        if(distances[side]!==Math.min(...distances))return;
+      }
+      const z=fixture?(ac?ceiling:measuredHeight(i)||(i.k==='socket'?30:110)):itemHeight(i);
+      rows.push({...box,left,width,gap,z,fixture,ac,i,num:rows.length+1});
+    }
+    p.items.forEach(i=>add(i,false));
+    if(!iso)p.lts.forEach(i=>add(i,true));
+    const top=Math.max(ceiling,...rows.map(a=>a.z));
+    const size=Math.max(iso?(w+h)*.866:span,top)/23;
+    const pad=size*1.6;
+    const point=(x,y,z)=>[(x-y)*.866,(x+y)/2-z];
+    const face=(pts,color)=>`<polygon points="${pts.join(' ')}" fill="${color}" stroke="#655d50" stroke-width="1"/>`;
+    const badge=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="${size*.64}" fill="#354f49"/><text x="${x}" y="${y+size*.31}" font-size="${size*.88}" text-anchor="middle" fill="white">${n}</text>`;
+    let svg,view;
+    if(iso){
+      view=[-h*.866-pad,-top-pad,(w+h)*.866+2*pad,top+(w+h)/2+2*pad];
+      svg=patDefs().replaceAll('pf-','view22-')+
+        face([point(0,0,0),point(w,0,0),point(w,0,ceiling),point(0,0,ceiling)],wall.c)+
+        face([point(0,0,0),point(0,h,0),point(0,h,ceiling),point(0,0,ceiling)],wall.c)+
+        `<rect width="${w}" height="${h}" transform="matrix(.866 .5 -.866 .5 0 0)" fill="url(#view22-${floor.id})" stroke="#867962"/>`;
+      const depth=a=>a.i.k==='rug'?-1:a.x+a.y+(a.w+a.h)/2;
+      for(const a of [...rows].sort((a,b)=>depth(a)-depth(b))){
+        const {x,y,z}=a,X=x+a.w,Y=y+a.h;
+        svg+=face([point(x,Y,0),point(X,Y,0),point(X,Y,z),point(x,Y,z)],'#b79879')+
+          face([point(X,y,0),point(X,Y,0),point(X,Y,z),point(X,y,z)],'#92745b')+
+          face([point(x,y,z),point(X,y,z),point(X,Y,z),point(x,Y,z)],a.i.k==='rug'?'#b1c4bc':'#efdbc2')+
+          badge(...point((x+X)/2,(y+Y)/2,z),a.num);
+      }
+    }else{
+      view=[-pad,-top-pad,span+2*pad,top+2*pad];
+      svg=`<rect y="-230" width="${span}" height="230" fill="${wall.c}" stroke="#827364"/><rect width="${span}" height="8" fill="${floor.c}"/>`;
+      for(const a of [...rows].sort((a,b)=>Number(a.fixture)-Number(b.fixture)||a.gap-b.gap)){
+        const {left,width,z,fixture,ac}=a,c=left+width/2;
+        if(fixture){
+          svg+=`<rect x="${left}" y="${-z-(ac?0:5)}" width="${width}" height="10" fill="${ac?'#287ba1':'#cc5428'}" stroke="white"/>`+
+            badge(c,-z+(ac?1:-1)*size*1.25,a.num);
+        }else{
+          svg+=`<rect x="${left}" y="${-z}" width="${width}" height="${z}" fill="#dfbd94" fill-opacity=".64" stroke="#70573f"/>`+badge(c,-z+Math.min(z/2,size),a.num);
+        }
+      }
+    }
+    return `<svg role="img" aria-label="${iso?'조감도':'벽 입면도'}" viewBox="${view.join(' ')}">${svg}</svg>
+      <b>${iso?w+' × '+h+' cm · '+floor.n+' · '+wall.n:'벽 폭 '+span+' cm · 천장 230 cm 가정'}</b>
+      <p class="note">${iso?'가구를 단순한 상자로 표시해요.':'방 전체를 투영해요. 주황은 가장 가까운 벽의 콘센트·스위치, 파랑은 천장 에어컨이에요. 겹침은 벽과의 거리도 확인하세요.'}</p>
+      <ol>${rows.map(a=>`<li>${esc(a.i.n)} · ${a.ac?'천장':a.fixture?'중심':'높이'} ${f1(a.z)} cm${a.ac||!measuredHeight(a.i)?' (추정)':''}${iso?'':' · 벽에서 '+f1(a.gap)+' cm'}</li>`).join('')}</ol>
+      <p class="note">문·창은 생략했어요. 추정값은 현장에서 확인해 주세요.</p>`;
+  }
+  $("preview22").onclick=()=>{
+    const p=P();
+    if(!p.rooms.length)return toast("방을 먼저 추가해 주세요");
+    dlg("조감·입면 · 읽기 전용",`<label class="f">공간<select id="room22">${p.rooms.map((r,j)=>`<option value="${j}" ${r===(focused()||p.rooms.find(q=>q.id===sel))?'selected':''}>${esc(r.n)}</option>`).join('')}</select></label>
+      <div id="views22">${['조감','위벽','오른벽','아래벽','왼벽'].map((n,j)=>`<button type="button" class="sec" data-side="${j-1}">${n}</button>`).join('')}</div>
+      <div id="scene22" aria-live="polite"></div>`,null);
+    let side=-1;
+    function refresh(){
+      for(const b of $("views22").children)b.setAttribute("aria-pressed",Number(b.dataset.side)===side);
+      $("scene22").innerHTML=roomPreview(p,p.rooms[$("room22").value],side);
+    }
+    $("room22").onchange=refresh;
+    $("views22").onclick=e=>{
+      if(e.target.dataset.side===undefined)return;
+      side=Number(e.target.dataset.side);
+      refresh();
+    };
+    refresh();
+  };
   const BOX51={b4:{n:'우체국 4호',w:41,d:31,h:28},b5:{n:'우체국 5호',w:48,d:38,h:34},b6:{n:'우체국 6호',w:52,d:48,h:40}};
   const valid51=p=>(p.moving51===undefined||Array.isArray(p.moving51)&&p.moving51.every(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&own51(statuses51,x.status)&&[x.w,x.d,x.h,x.qty].every(n=>Number.isFinite(n)&&n>0)&&Number.isInteger(x.qty)&&(x.kg===null||x.kg===undefined||Number.isFinite(x.kg)&&x.kg>=0)))&&(p.truck51==null||typeof p.truck51==='object'&&['cw','cd','ch','ck'].every(k=>p.truck51[k]==null||Number.isFinite(p.truck51[k])&&p.truck51[k]>0)&&Number.isFinite(p.truck51.mg)&&p.truck51.mg>=0&&p.truck51.mg<=100);
   const r51=n=>Math.round(n*10)/10;
@@ -3355,7 +3459,7 @@
     const back=b51('list','이삿짐 목록');
     if(a==='list'){const m=margin51(p),c=calc51(L,m),n=counts51(L);dlg('이삿짐 관리',`<div class="sum51"><span><b>${n.take}</b>가져가기</span><span><b>${n.discard}</b>폐기</span><span><b>${n.sell}</b>중고판매</span></div><p class="note">가져갈 짐 예상 부피 ${f1(c.volume)}m³ · 포장 여유 ${m}% 포함 ${f1(c.packed)}m³</p><div class="lst">${L.map(x=>`<div class="li"><button type="button" class="row41" data-move51="edit" data-mid51="${esc(x.id)}"><b>${esc(x.title)} × ${x.qty}</b><small>${esc(x.room||'미분류')} · <em class="st51 s-${x.status}">${statuses51[x.status]}</em> · ${x.w}×${x.d}×${x.h}cm · ${accuracy52(x)==='measured'?'실측':accuracy52(x)==='spec'?'제품 제원':accuracy52(x)==='estimate'?'추정':'미확인'}</small></button>${x51(x.id,x.title)}</div>`).join('')||'<p class="note">물품을 추가해 주세요. 도면 가구를 가져오거나 박스를 한 번에 넣을 수 있어요.</p>'}</div><div class="ops51">${b51('edit','+ 물품')}${b51('box','+ 박스')}${b51('plan','도면 가구')}${b51('recommend','차량 자동 추천')}${b51('calc','직접 차량 입력')}${b51('report','상담 자료')}</div>${btn41('main','프로젝트 관리')}`,null);return;}
     if(a==='delete'){const i=L.findIndex(y=>y.id===id),x=L[i];if(!x)return;change52(q=>q.moving51=list51(q).filter(y=>y.id!==id));move51('list');toast('지웠어요.','되돌리기',()=>{if(P().id===p.id&&!list51(P()).some(y=>y.id===x.id)){change52(q=>{const A=[...list51(q)];A.splice(Math.min(i,A.length),0,x);q.moving51=A;});if($('dlg').open)move51('list');}});return;}
-    if(a==='plan'){const fresh=p.items.filter(i=>!L.some(x=>x.itemId===i.id));dlg('도면 가구 가져오기',`<p class="note">도면이 새 집 기준이라면, 지금 가진 가구 중 실제로 가져갈 것만 고르세요. 높이는 가구 종류별 기본값이라 실제 치수로 고쳐 주세요.</p><div class="lst">${fresh.map((i,k)=>`<label class="chk"><input type="checkbox" name="i${k}"><span>${esc(i.n)}<small> · ${Math.round(i.w)}×${Math.round(i.d)}×${H51[i.k]||80}cm</small></span></label>`).join('')||'<p class="note">가져올 가구가 없어요.</p>'}</div>${fresh.length?'<button class="pri" value="ok">고른 가구 가져오기</button>':''}${back}`,f=>{const selected=fresh.filter((i,k)=>f['i'+k]&&f['i'+k].checked);if(!selected.length){toast('가구를 하나 이상 골라 주세요.');return false;}change52(q=>q.moving51=[...list51(q),...selected.map(i=>({id:uid(),title:String(i.n).slice(0,80),room:roomAt(q,i.x,i.y)?.n||'',w:Math.max(1,Math.round(i.w)),d:Math.max(1,Math.round(i.d)),h:H51[i.k]||80,qty:1,kg:null,status:'take',itemId:i.id,source:'plan',estimated:true}))]);setTimeout(()=>{move51('list');toast(selected.length+'개를 가져왔어요.');},50);});return;}
+    if(a==='plan'){const fresh=p.items.filter(i=>!L.some(x=>x.itemId===i.id));dlg('도면 가구 가져오기',`<p class="note">도면이 새 집 기준이라면, 지금 가진 가구 중 실제로 가져갈 것만 고르세요. 높이가 없으면 품목별 기본값을 사용해요.</p><div class="lst">${fresh.map((i,k)=>`<label class="chk"><input type="checkbox" name="i${k}"><span>${esc(i.n)}<small> · ${Math.round(i.w)}×${Math.round(i.d)}×${itemHeight(i)}cm</small></span></label>`).join('')||'<p class="note">가져올 가구가 없어요.</p>'}</div>${fresh.length?'<button class="pri" value="ok">고른 가구 가져오기</button>':''}${back}`,f=>{const selected=fresh.filter((i,k)=>f['i'+k]&&f['i'+k].checked);if(!selected.length){toast('가구를 하나 이상 골라 주세요.');return false;}change52(q=>q.moving51=[...list51(q),...selected.map(i=>({id:uid(),title:String(i.n).slice(0,80),room:roomAt(q,i.x,i.y)?.n||'',w:Math.max(1,Math.round(i.w)),d:Math.max(1,Math.round(i.d)),h:itemHeight(i),qty:1,kg:null,status:'take',itemId:i.id,source:'plan',estimated:!measuredHeight(i)}))]);setTimeout(()=>{move51('list');toast(selected.length+'개를 가져왔어요.');},50);});return;}
     if(a==='box'){dlg('박스 한 번에 넣기',`<label class="f">박스 크기<select name="bx">${Object.entries(BOX51).map(([k,b])=>`<option value="${k}" ${k==='b5'?'selected':''}>${b.n} · ${b.w}×${b.d}×${b.h}cm</option>`).join('')}</select></label><div class="row"><label class="f">개수<input name="qty" inputmode="numeric" placeholder="30"></label><label class="f">개당 무게(kg, 선택)<input name="kg" inputmode="decimal" placeholder="10"></label></div><label class="f">현재 집 공간(선택)<input name="rm" maxlength="60" placeholder="거실"></label><p class="note">같은 크기·같은 공간의 박스가 이미 있으면 개수에 더해요.</p><button class="pri" value="ok">넣기</button>${back}`,f=>{const k=f.bx.value,b=own51(BOX51,k)?BOX51[k]:null,qty=Math.round(num(f.qty.value.replace(/[^0-9]/g,''),0)),kg=f.kg.value.trim()===''?null:r51(num(f.kg.value,NaN)),rm=f.rm.value.trim().slice(0,60);if(!b||!(qty>0)||qty>10000){toast('박스 개수를 적어 주세요.');return false;}if(kg!==null&&!(kg>=0)){toast('무게는 숫자로 적어 주세요.');return false;}change52(q=>{const ex=list51(q).find(x=>x.box===k&&(x.room||'')===rm&&x.status==='take');if(ex){ex.qty=Math.min(10000,ex.qty+qty);if(kg!==null)ex.kg=kg;}else q.moving51=[...list51(q),{id:uid(),title:'이삿짐 박스 ('+b.n+')',room:rm,w:b.w,d:b.d,h:b.h,qty,kg,status:'take',box:k,source:'box',estimated:false,accuracy52:'spec',orientation52:'rotate'}];});setTimeout(()=>{move51('list');toast('박스 '+qty+'개를 넣었어요.');},50);});return;}
     if(a==='edit'){const x=L.find(y=>y.id===id)||{};const nf=(k,t)=>`<label class="f">${t}<input type="number" name="${k}" step="${k==='qty'?1:'any'}" inputmode="${k==='qty'?'numeric':'decimal'}" value="${x[k]??(k==='qty'?1:'')}"></label>`;dlg(x.id?'이삿짐 물품':'새 물품',`<label class="f">품목<input name="ti" maxlength="80" value="${esc(x.title||'')}" placeholder="세탁기"></label><label class="f">현재 집 공간<input name="rm" maxlength="60" value="${esc(x.room||'')}" placeholder="거실"></label><div class="row">${nf('w','가로(cm)')}${nf('d','깊이(cm)')}</div><div class="row">${nf('h','높이(cm)')}${nf('qty','수량')}</div><label class="f">개당 무게(kg, 모르면 비워 두기)<input type="number" name="kg" step="any" inputmode="decimal" value="${x.kg??''}"></label><label class="f">분류<select name="st">${Object.entries(statuses51).map(([k,v])=>`<option value="${k}" ${(x.status||'take')===k?'selected':''}>${v}</option>`).join('')}</select></label><label class="f">치수 확인 방식<select name="ac">${[['unknown','미확인'],['estimate','추정'],['measured','실측'],['spec','제품 제원']].map(([k,v])=>`<option value="${k}" ${accuracy52(x)===k?'selected':''}>${v}</option>`).join('')}</select></label><label class="f">운반 방향<select name="ori">${[['unknown','미확인 (세운 상태로 계산)'],['upright','세워서'],['rotate','회전 가능']].map(([k,v])=>`<option value="${k}" ${(x.orientation52||'unknown')===k?'selected':''}>${v}</option>`).join('')}</select></label><label class="chk"><input type="checkbox" name="pk" ${x.packed52?'checked':''}>포장 후 치수 입력</label><button class="pri" value="ok">저장</button>${back}`,f=>{const v=k=>r51(num(f[k].value,NaN));const y={...x,id:x.id||uid(),title:f.ti.value.trim().slice(0,80),room:f.rm.value.trim().slice(0,60),w:v('w'),d:v('d'),h:v('h'),qty:Math.round(num(f.qty.value,NaN)),kg:f.kg.value===''?null:v('kg'),status:own51(statuses51,f.st.value)?f.st.value:'take',source:x.source||'manual',estimated:f.ac.value==='estimate',accuracy52:f.ac.value,orientation52:f.ori.value,packed52:f.pk.checked};if(!y.title){toast('품목 이름을 적어 주세요.');return false;}if(!valid51({moving51:[y]})||y.w>2000||y.d>2000||y.h>2000||y.qty>10000){toast('치수와 수량을 숫자로 확인해 주세요.');return false;}change52(q=>save51(q,y));setTimeout(()=>move51('list'),50);});return;}
     if(a==='recommend'){recommend52(p);return;}
