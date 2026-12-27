@@ -183,3 +183,13 @@ label.chk small{color:var(--sub);font-size:12px}
 #planPreview.addingArea{touch-action:none;cursor:crosshair}
 #areaTools,#areaActions{margin:8px 0}
 #planRows .justAdded{background:#e1f5ed;border-radius:8px}
+#dimensionReview section{border-top:1px solid #ccc;padding:10px 0}
+.dimensionStrip{overflow-x:auto;margin:6px 0}
+.dimensionStrip canvas{display:block;height:100px;max-width:none;width:auto}
+.segments{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.segments span{display:flex;align-items:center;border:1px solid #88aba4;border-radius:14px}
+.segments span input{width:7ch;padding:5px;border:0;background:transparent;font-size:16px;text-align:center}
+.segments span button{width:36px;min-height:44px;background:transparent;color:inherit}
+.segments .uncertain,.largeDifference{background:#fff0d6;color:#893800;border-color:#c56812}
+.uncertain::before{content:"!";padding-left:6px;font-weight:700}
+.difference{font-size:14px;margin:6px 0}

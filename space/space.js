@@ -1344,6 +1344,111 @@
     return [Math.max(0,x-pad),Math.min(w,r+pad),Math.max(0,y-pad),Math.min(h,b+pad)];
   }
 
+  const vendorPath = new URL("vendor/", document.baseURI).href;
+  async function dimensionWorker() {
+    if (!window.Tesseract) await new Promise((resolve,reject)=>{
+      const script = document.createElement("script");
+      script.src = vendorPath+"tesseract.min.js";
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
+    return window.Tesseract.createWorker("eng",1,{
+      workerPath:new URL("ocr-worker.js",document.baseURI).href, workerBlobURL:false,
+      cacheMethod:"none", gzip:true,
+      errorHandler:err=>console.warn("치수 인식 실패",err)
+    });
+  }
+
+  function dimensionBand(image,region,side) {
+    const [x,y,w,h] = region.map((v,i)=>Math.round(v*(i%2 ? image.height : image.width)));
+    const vertical = side>=2;
+    const length = vertical?h:w;
+    const radius = Math.ceil(Math.max(w,h)*.065);
+    const edge = [y,y+h,x,x+w][side];
+    const start = Math.max(0,edge-radius);
+    const end = Math.min(vertical?image.width:image.height,edge+radius);
+    const canvas = document.createElement("canvas");
+    canvas.width = vertical ? end-start : length;
+    canvas.height = vertical ? length : end-start;
+    const g = canvas.getContext("2d");
+    g.fillStyle = "white";
+    g.fillRect(0,0,canvas.width,canvas.height);
+    g.drawImage(image, vertical ? -start : -x, vertical ? -y : -start);
+    const rgba = g.getImageData(0,0,canvas.width,canvas.height).data;
+    const pixels = new Uint8Array(length*(end-start));
+    const counts = [];
+    for (let row=0;row<end-start;row++) {
+      let ink=0;
+      for (let col=0;col<length;col++) {
+        const px = vertical ? row : col;
+        const py = vertical ? h-1-col : row;
+        const i = (py*canvas.width+px)*4;
+        const gray = (rgba[i]+2*rgba[i+1]+rgba[i+2])>>2;
+        pixels[row*length+col]=gray;
+        if (gray<155) ink++;
+      }
+      counts.push(ink);
+    }
+    // 벽선과 눈금을 제외하고 경계에서 가장 가까운 숫자 행을 찾는다.
+    let lo=0, hi=counts.length, best=Infinity;
+    for (let i=0;i<counts.length;) {
+      if (counts[i]<length*.025) { i++; continue; }
+      const first=i;
+      while (counts[i]>=length*.025) i++;
+      const distance=Math.abs((first+i)/2+start-edge);
+      if (i-first>=5 && i-first<=radius*.55 && distance<best) {
+        best=distance;
+        lo=Math.max(0,first-4);
+        hi=Math.min(counts.length,i+4);
+      }
+    }
+    return {pixels,length,lo,hi};
+  }
+
+  function enlargeBand({pixels,length,lo,hi},scale) {
+    const width=length*scale, height=(hi-lo)*scale;
+    const data=new Uint8Array(width*height);
+    for (let y=0;y<height;y++) {
+      const sy=Math.max(0,lo+(y+.5)/scale-.5);
+      const row=Math.max(0,Math.floor(sy))*length;
+      const next=Math.min(row+length,pixels.length-length);
+      const dy=sy-Math.floor(sy);
+      for (let x=0;x<width;x++) {
+        const sx=Math.max(0,(x+.5)/scale-.5);
+        const j=Math.floor(sx), k=Math.min(j+1,length-1), dx=sx-j;
+        const top=pixels[row+j]*(1-dx)+pixels[row+k]*dx;
+        const bottom=pixels[next+j]*(1-dx)+pixels[next+k]*dx;
+        data[y*width+x]=top*(1-dy)+bottom*dy;
+      }
+    }
+    return {data,width,height};
+  }
+
+  function dimensionStrip(image,region,side) {
+    const band = dimensionBand(image,region,side);
+    const scale = Math.max(1,Math.min(4,Math.floor(8000/band.length)));
+    const {data,width,height} = enlargeBand(band,scale);
+    const strip = document.createElement("canvas");
+    strip.width = width;
+    strip.height = height;
+    const g = strip.getContext("2d");
+    const pixels = g.createImageData(width,height);
+    for (let i=0;i<data.length;i++) {
+      pixels.data[4*i]=pixels.data[4*i+1]=pixels.data[4*i+2]=data[i];
+      pixels.data[4*i+3]=255;
+    }
+    g.putImageData(pixels,0,0);
+    const binary = document.createElement("canvas");
+    binary.width = width;
+    binary.height = height;
+    for (let i=0;i<data.length;i++) {
+      pixels.data[4*i]=pixels.data[4*i+1]=pixels.data[4*i+2]=data[i]<165 ? 0 : 255;
+    }
+    binary.getContext("2d").putImageData(pixels,0,0);
+    return {strip,binary};
+  }
+
   function planDialog(name) {
     const names = ["거실","안방","침실","주방","욕실","발코니","현관","드레스룸","창고","기타"];
     let boxes = [], original, selected = [], left, right, top;
@@ -1376,6 +1481,9 @@
         <button type="button" class="sec" id="areaCancel">취소</button>
       </div>
       <div id="planRows"></div>
+      <button type="button" class="sec" id="scanDimensions" hidden>치수 자동 인식</button>
+      <div id="scanStatus" class="note" role="status"></div>
+      <div id="dimensionReview"></div>
       <label class="f">선택 영역 가로 치수(mm)<input id="planWidth" type="text" inputmode="numeric" aria-describedby="widthTotal" placeholder="예: 2870+2520+4320+3470"></label>
       <div class="row"><button type="button" class="sec" id="addWidth">+ 구간 더하기</button>
       <button type="button" class="sec" id="resetWidth">치수 초기화</button></div>
@@ -1593,7 +1701,7 @@
       }
       const badges = [];
       boxes.forEach((a,i)=>{
-        const color = a.check.checked ? "#006452" : "#555";
+        const color = a.check.checked ? "#006452" : "#555555";
         let x = (a.x+a.right)/2, y = (a.y+a.bottom)/2;
         // 겹친 후보도 번호가 가려지지 않게 중심에서 가까운 빈 위치를 찾는다.
         const step = 23*unit;
@@ -1608,13 +1716,13 @@
           }
         }
         badges.push({x,y,color});
-        ctx.fillStyle = color+"33";
-        ctx.strokeStyle = color;
-        ctx.fillRect(a.x,a.y,a.right-a.x,a.bottom-a.y);
+        ctx.strokeStyle = color+"bb";
+        ctx.setLineDash(a.review || !a.check.checked ? [4*unit,3*unit] : []);
         ctx.strokeRect(a.x,a.y,a.right-a.x,a.bottom-a.y);
       });
+      ctx.setLineDash([]);
       badges.forEach(({x,y,color},i)=>{
-        ctx.fillStyle = color;
+        ctx.fillStyle = color+"da";
         ctx.beginPath(); ctx.arc(x,y,11*unit,0,2*Math.PI); ctx.fill();
         ctx.fillStyle = "white"; ctx.font = `bold ${13*unit}px sans-serif`;
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -1636,7 +1744,99 @@
     const full = document.createElement("canvas"), photo = full.getContext("2d");
     const pen = view.getContext("2d");
     let edges, estimate, drag, region;
+    const scan = $("scanDimensions"), review = $("dimensionReview"), progress = $("scanStatus");
+    let scanId = 0;
+    function resetScan() {
+      scanId++;
+      scan.hidden = true;
+      scan.disabled = false;
+      progress.textContent = "";
+      review.replaceChildren();
+    }
+    scan.onclick = async ()=>{
+      const id = ++scanId;
+      const active = ()=>scan.isConnected && id===scanId && $("dlg").open;
+      scan.disabled = true;
+      review.innerHTML = '<p class="note">원본 띠를 옆으로 밀어 숫자를 대조하세요. 주황색 !는 신뢰도가 낮은 값입니다. 파란 점선 범위와 일치하는 가로 합계만 확인해 주세요. 적용하면 기존 입력을 대체합니다.</p>';
+      progress.textContent = "기기에서 인식 도구를 준비하고 있어요…";
+      let worker, image;
+      const totals = [];
+      try {
+        worker = await dimensionWorker();
+        if (!active()) return;
+        await worker.setParameters({tessedit_char_whitelist:"0123456789 ",tessedit_pageseg_mode:"7"});
+        if (!active()) return;
+        image = await decodePhoto(source);
+        for (const [side,label] of ["위","아래","왼쪽","오른쪽"].entries()) {
+          if (!active()) return;
+          progress.textContent = label+" 치수 인식 중…";
+          const {strip,binary} = dimensionStrip(image,region,side);
+          const {data} = await worker.recognize(binary,{},{tsv:true});
+          if (!active()) return;
+          const section = document.createElement("section");
+          section.innerHTML = `<strong></strong><div class="dimensionStrip"></div><div class="segments"></div>
+            <button type="button" class="sec">${label} 구간 추가</button>
+            ${side<2?'<button type="button" class="sec applyWidth">'+label+' 합계 확인·적용</button>':""}
+            <p class="difference" role="status"></p>`;
+          review.append(section);
+          section.querySelector(".dimensionStrip").append(strip);
+          const chips = section.querySelector(".segments");
+          const apply = section.querySelector(".applyWidth");
+          function values() {
+            return Array.from(chips.querySelectorAll("input"),el=>el.value);
+          }
+          function refresh() {
+            const parts = values();
+            const valid = parts.every(v=>/^\d+$/.test(v) && +v>0);
+            const total = totals[side] = valid ? parts.reduce((sum,v)=>sum+Number(v),0) : 0;
+            section.querySelector("strong").textContent = label+" · "+(!parts.length?"구간 없음":valid?total.toLocaleString("ko-KR")+"mm":"양의 정수를 입력하세요");
+            if (apply) apply.disabled = total<300 || total>300000;
+            const pair = side-side%2;
+            const warning = review.querySelectorAll(".difference")[pair+1];
+            if (!warning) return;
+            const a = totals[pair], b = totals[pair+1];
+            const diff = Math.abs(a-b), ratio = diff/Math.max(a,b);
+            warning.classList.toggle("largeDifference",!!a && !!b && ratio>0.005);
+            warning.textContent = a && b ? `${pair?"좌우":"위아래"} 차이 ${diff}mm (${(ratio*100).toFixed(2)}%)`+
+              (ratio>0.005?" · 0.5% 초과, 누락이나 오인식을 확인하세요.":"") : "양쪽 구간을 입력하면 합계를 비교합니다.";
+          }
+          function insert(value,low) {
+            const chip = document.createElement("span");
+            chip.classList.toggle("uncertain",low);
+            chip.innerHTML = `<input inputmode="numeric" aria-label="${label} 구간 mm${low?", 신뢰도 낮음":""}"><button type="button" aria-label="${label} 구간 삭제">×</button>`;
+            const field = chip.querySelector("input");
+            field.value = value;
+            field.oninput = refresh;
+            field.onfocus = ()=>field.select();
+            chip.querySelector("button").onclick = ()=>{chip.remove(); refresh();};
+            chips.append(chip);
+            return field;
+          }
+          const words = data.tsv.split("\n").map(line=>line.trim().split("\t"))
+            .filter(cols=>cols[0]==="5" && /^\d+$/.test(cols[11]))
+            .sort((a,b)=>a[6]-b[6]);
+          for (const word of words) insert(word[11],+word[10]<75 || word[11].length<3);
+          section.querySelector("button.sec").onclick = ()=>{insert("",false).focus(); refresh();};
+          if (apply) apply.onclick = ()=>{
+            if (file.disabled) return;
+            accumulated = 0;
+            width.value = values().join("+");
+            updateWidth();
+            result.scrollIntoView({block:"nearest"});
+          };
+          refresh();
+        }
+        progress.textContent = "인식이 끝났어요. 숫자를 확인하고 필요한 구간을 수정하세요.";
+      } catch {
+        if (active()) progress.textContent = "인식을 마치지 못했어요. 다시 시도하거나 가로 치수를 직접 입력하세요.";
+      } finally {
+        image?.close?.();
+        worker?.terminate();
+        if (id===scanId) scan.disabled = false;
+      }
+    };
     function clearResults() {
+      resetScan();
       setMode(null);
       $("areaTools").hidden = true;
       boxes = []; selected = [];
@@ -1722,6 +1922,7 @@
       original = photo.getImageData(x,y,r-x,b-y);
       crop.hidden = true;
       edit.hidden = false;
+      scan.hidden = false;
       boxes = floorBoxes(original);
       $("areaTools").hidden = false;
       renderRows();
