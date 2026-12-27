@@ -1207,23 +1207,213 @@
       toast("지웠어요.", "되돌리기", () => { swap(undo, redo); if ($("dlg").open) menuAct(view); });
     }
   });
-  // 밝기와 색차를 양자화하고 비슷한 이웃 픽셀을 4방향으로 연결한다.
-  function floorBoxes({ data, width: w, height: h }, tap = null) {
-    const size = w * h, colors = new Uint16Array(size), queue = new Int32Array(size);
-    for (let i = 0; i < size; i++) {
-      const j = i * 4, r = data[j], g = data[j+1], b = data[j+2];
-      const light = (r + 2*g + b) / 4;
-      if (light < 95 || (light > 241 && Math.max(r,g,b)-Math.min(r,g,b) < 10)) continue;
-      colors[i] = (light >> 4) << 12 | ((r-g+256) >> 4) << 6 | ((b-g+256) >> 4);
+  // 사진의 미세한 색 변화와 긴 수평·수직 벽선의 비율을 함께 본다.
+  function furnishedView({data,width:w,height:h}) {
+    let samples=0, texture=0, straight=0;
+    const dark=i=>data[i]+2*data[i+1]+data[i+2]<420;
+    for (let y=4;y<h-4;y++) for (let x=4;x<w-4;x++) {
+      const i=4*(y*w+x);
+      if (dark(i)) {
+        for (const d of [4,w*4]) {
+          if (dark(i-4*d) && dark(i+4*d) && (!dark(i- (d===4?w*4:4)) ||
+              !dark(i+ (d===4?w*4:4)))) straight++;
+        }
+      }
+      if (Math.min(data[i],data[i+1],data[i+2])>244) continue;
+      samples++;
+      const delta=d=>Math.abs(data[i]-data[i+d])+Math.abs(data[i+1]-data[i+d+1])+Math.abs(data[i+2]-data[i+d+2]);
+      const a=delta(4),b=delta(w*4);
+      if (a>=6 && b>=6 && Math.max(a,b)<180) texture++;
     }
-    const boxes = [];
+    return samples>w*h*.15 && texture>samples*.27 && straight<samples*.018;
+  }
+
+  // 타일 줄눈은 양방향으로 반복되고 체크는 밝은 칸과 어두운 칸이 교차한다.
+  function floorTexture(a,w,light) {
+    const {x,y,right,bottom}=a;
+    const cols=new Uint16Array(right-x),rows=new Uint16Array(bottom-y);
+    let white=0, checks=0;
+    for (const i of a.ids) {
+      const u=i%w,v=Math.floor(i/w);
+      if (light[i]>243) white++;
+      if (u>x && Math.abs(light[i]-light[i-1])>=9) cols[u-x]++;
+      if (v>y && Math.abs(light[i]-light[i-w])>=9) rows[v-y]++;
+      if (u>x && v>y && light[i]>243 && light[i-w-1]>243 && light[i-1]<232 && light[i-w]<232) checks++;
+    }
+    function repeated(lines,len) {
+      let runs=0,last=-4;
+      lines.forEach((n,i)=>{
+        if (n<len*.42 || i<2 || i>=lines.length-2) return;
+        if (i-last>2) runs++;
+        last=i;
+      });
+      return runs>=2;
+    }
+    if (repeated(cols,rows.length) && repeated(rows,cols.length)) {
+      if (a.family===4 && (checks>=2 || white>a.pixels*.24)) return "현관";
+      if (a.family===1) return "발코니";
+    }
+    return "";
+  }
+
+  function watermarkZone(i,w,h) {
+    return Math.abs(i%w-w/2)<w*.14 && Math.abs(Math.floor(i/w)-h/2)<h*.045;
+  }
+
+  // 목재 바닥을 가로지르는 좁은 통로, 흰 띠, 떨어진 글자 덩어리 사이를 찾는다.
+  function splitWood(a,w,light) {
+    let best=0,cut;
+    for (const horizontal of [true,false]) {
+      const pos=i=>horizontal?i%w:Math.floor(i/w);
+      const lo=horizontal?a.x:a.y,hi=horizontal?a.right:a.bottom;
+      const span=horizontal?a.bottom-a.y:a.right-a.x;
+      const width=new Int32Array(hi),white=new Int32Array(hi),ink=new Int32Array(hi);
+      for (const i of a.ids) {
+        const p=pos(i);
+        width[p]++;
+        if (light[i]>244 && !watermarkZone(i,w,light.length/w)) white[p]++;
+        if (light[i]<105) ink[p]++;
+      }
+      const labels=[];
+      for (let p=lo;p<hi;p++) if (ink[p]>=2 && ink[p]<span*.18) {
+        if (!labels.length || p-labels.at(-1).end>Math.max(4,span*.04)) labels.push({start:p});
+        labels.at(-1).end=p;
+      }
+      const centers=labels.filter(l=>l.end-l.start>=5).map(l=>(l.start+l.end)/2);
+      const margin=Math.max(10,Math.ceil((hi-lo)*.18));
+      let left=0;
+      for (let p=lo;p<hi;p++) {
+        left+=width[p];
+        if (p<lo+margin || p>=hi-margin || Math.min(left,a.pixels-left)<a.pixels*.16) continue;
+        const before=left/(p-lo+1),after=(a.pixels-left)/(hi-p-1);
+        const neck=width[p]/Math.min(before,after);
+        const counter=white[p]>.52*span && white[p+1]>.52*span;
+        const between=centers.some((c,j)=>j && c-centers[j-1]>(hi-lo)*.32 &&
+          Math.abs(p-(c+centers[j-1])/2)<1);
+        const score=(neck<.48?3-neck:counter?2:between?1:0)-Math.abs(left/a.pixels-.5)*.2;
+        if (score>best) { best=score; cut=i=>pos(i)<=p; }
+      }
+    }
+    if (!cut) return [a];
+    return [true,false].map(side=>{
+      const ids=a.ids.filter(i=>cut(i)===side);
+      const b={...a,ids,pixels:ids.length,x:w,y:Infinity,right:0,bottom:0,review:true,suggestion:"거실·주방"};
+      for (const i of ids) {
+        const x=i%w,y=Math.floor(i/w);
+        b.x=Math.min(b.x,x); b.y=Math.min(b.y,y);
+        b.right=Math.max(b.right,x+1); b.bottom=Math.max(b.bottom,y+1);
+      }
+      return b;
+    });
+  }
+
+  function floorBoxes({ data, width: w, height: h }, tap = null) {
+    const size=w*h, colors=new Uint16Array(size), queue=new Int32Array(size);
+    const light=new Uint8Array(size), wall=new Uint8Array(size);
+    for (let i=0;i<size;i++) {
+      const j=i*4,r=data[j],g=data[j+1],b=data[j+2];
+      const l=light[i]=(r+2*g+b)>>2;
+      if (l<105) continue;
+      const spread=Math.max(r,g,b)-Math.min(r,g,b);
+      if (spread<9 && l>242) continue;
+      if (b-r>=12 && g>r && b>=g-6) colors[i]=3;
+      else if (r>=g-4 && g-b>=6 && r-b>=10)
+        colors[i]=r-g>=Math.max(14,(g-b)*.48)?2:1;
+      else if (spread<=12 && l>=155) colors[i]=4;
+      else colors[i]=0x8000 | (l>>5)<<10 | ((r-g+256)>>4)<<5 | ((b-g+256)>>4);
+    }
+    // 긴 검정 선은 내부 구멍을 채울 때도 제외한다.
+    const unit=Math.min(w,h);
+    for (const d of [1,w]) {
+      const len=d===1?w:h;
+      for (let line=0;line<size/len;line++) {
+        const base=d===1?line*w:line;
+        let start=0;
+        for (let p=0;p<=len;p++) {
+          if (p<len && light[base+p*d]<105) continue;
+          if (p-start>=Math.max(8,unit*.035))
+            for (let q=start;q<p;q++) wall[base+q*d]=1;
+          start=p+1;
+        }
+      }
+    }
+    // 흰 틈 양쪽의 반복 명암이 다르면 서로 다른 바닥이다.
+    function textured(i,d) {
+      if (i<0 || i>=size) return false;
+      let changes=0;
+      for (let k=1;k<=Math.min(45,unit*.15);k++) {
+        const j=i+k*d;
+        if (j<0 || j>=size || (Math.abs(d)===1 && Math.floor(j/w)!==Math.floor(i/w)) || light[j]<105) break;
+        if (Math.abs(light[j]-light[j-d])>=10 && ++changes>=2) return true;
+      }
+      return false;
+    }
+    function gridNear(i,d) {
+      return textured(i,d) || textured(i+(Math.abs(d)===1?w:1),d);
+    }
+    // 같은 계열 사이의 흰 문·설비·카운터와 중립색 줄눈을 잇는다.
+    // 중앙 반투명 워터마크는 색이 옅어진 획까지 허용한다.
+    for (const d of [1,w]) {
+      const len=d===1?w:h;
+      for (let line=0;line<size/len;line++) {
+        const base=d===1?line*w:line;
+        let last=-1;
+        for (let p=0;p<len;p++) {
+          const i=base+p*d,c=colors[i];
+          if (light[i]<105) { last=-1; continue; }
+          if (!c || c===4 && light[i]>175) continue;
+          if (last>=0 && p-last<=Math.max(6,unit*.14) && colors[base+last*d]===c &&
+              (p-last<=3 || c!==1 || gridNear(base+last*d,-d)===gridNear(i,d)))
+            for (let q=last+1;q<p;q++) colors[base+q*d]=c;
+          last=p;
+        }
+      }
+    }
+    // 체크의 흰 칸과 중앙의 반투명 글자만 양쪽 바닥색으로 복원한다.
+    for (const d of [1,w]) {
+      const len=d===1?w:h;
+      for (let line=0;line<size/len;line++) {
+        const base=d===1?line*w:line;
+        let last=-1;
+        for (let p=0;p<len;p++) {
+          const i=base+p*d,c=colors[i];
+          const center=watermarkZone(i,w,h);
+          if (light[i]<105) { last=-1; continue; }
+          if (!c || center && light[i]>228) continue;
+          if (last>=0 && p-last>1 && p-last<=unit*.09 && colors[base+last*d]===c &&
+              (center || c===4 && textured(base+last*d,-d) && textured(i,d)))
+            for (let q=last+1;q<p;q++) colors[base+q*d]=c;
+          last=p;
+        }
+      }
+    }
+    // 흰 사각형의 중심에서 네 변과 양 대각선을 확인한다.
+    for (let i=0;i<size;i++) {
+      if (light[i]>175 || wall[i] || colors[i]===5) continue;
+      const x=i%w,y=Math.floor(i/w);
+      function reach(d,max) {
+        for (let k=1;k<=Math.min(max,unit*.25);k++) if (wall[i+k*d]) return k;
+        return 0;
+      }
+      const l=reach(-1,x),r=reach(1,w-x-1),t=reach(-w,y),b=reach(w,h-y-1);
+      if (Math.min(l,r,t,b)<4 || Math.abs(l-r)>3 || Math.abs(t-b)>3) continue;
+      let hits=0,white=0;
+      for (let k=1;k<10;k++) for (const f of [k,10-k]) {
+        const j=i+Math.round((l+r)*k/10)-l+(Math.round((t+b)*f/10)-t)*w;
+        if (Math.min(light[j],light[j-1],light[j+1],light[j-w],light[j+w])<180) hits++;
+      }
+      if (hits<15) continue;
+      for (let v=-t+1;v<b;v++) for (let u=-l+1;u<r;u++) if (light[i+v*w+u]>235) white++;
+      if (white<(l+r-1)*(t+b-1)*.55) continue;
+      for (let v=-t+1;v<b;v++) colors.fill(5,i+v*w-l+1,i+v*w+r);
+    }
+    const original=colors.slice();
+    const boxes=[];
     let tail;
-    function visit(i, c) {
-      const v = colors[i];
-      if (!v || Math.abs((v>>12)-(c>>12)) > 1 ||
-          Math.abs((v>>6 & 63)-(c>>6 & 63)) > 1 || Math.abs((v&63)-(c&63)) > 1) return;
-      colors[i] = 0;
-      queue[tail++] = i;
+    function visit(i,c) {
+      if (colors[i]!==c) return;
+      colors[i]=0;
+      queue[tail++]=i;
     }
     for (let start = tap ?? 0; start < (tap === null ? size : tap+1); start++) {
       const seed = colors[start];
@@ -1247,8 +1437,8 @@
       const review = tail < area*.48 || area > size*.85 ||
         Math.max(width,height) > 7*Math.min(width,height) ||
         (x===0)+(y===0)+(right===w)+(bottom===h) >= 3;
-      const box = {x,y,right,bottom,area,pixels:tail,review};
-      if (tap === null && (small || review) && tail < Math.max(100,size*.02)) continue;
+      const box = {x,y,right,bottom,area,pixels:tail,review,family:seed};
+      if (tap === null && seed!==5 && (small || review) && tail < Math.max(100,size*.02)) continue;
       box.ids = queue.slice(0,tail);
       box.small = small;
       boxes.push(box);
@@ -1277,7 +1467,7 @@
       const dark = i => data[i*4]+2*data[i*4+1]+data[i*4+2]<420;
       for (let v=y;v<bottom;v++) for (let u=x;u<right;u++) {
         const i=v*w+u;
-        if (mask[i]===2) continue;
+        if (mask[i]===2 || wall[i] || !mask[i] && original[i] && original[i]!==a.family) continue;
         queue[count++]=i;
         for (const d of [-1,1,-w,w]) {
           if (mask[i+d]!==2 && !(d===-1 && u===x || d===1 && u===right-1 ||
@@ -1294,6 +1484,8 @@
       a.fit = walls/edges + .12*a.pixels/count;
       a.ids = queue.slice(0,count);
       a.pixels = count;
+      a.suggestion=([1,4].includes(a.family) && floorTexture(a,w,light)) ||
+        ["","침실","거실·주방","욕실","드레스룸","창고/붙박이장"][a.family] || "";
       for (let v=y;v<bottom;v++) mask.fill(0,v*w+x,v*w+right);
     }
     if (tap !== null) return boxes[0] || null;
@@ -1315,7 +1507,25 @@
       for (const i of a.ids) mask[i]=1;
       a.pixels=a.ids.length;
     }
-    return kept.filter(a=>a.pixels>=Math.max(100,size*.004)).sort((a,b)=>b.pixels-a.pixels);
+    const rooms=kept.filter(a=>a.pixels>=Math.max(100,size*.004) || a.family===5 && a.pixels>=64)
+      .flatMap(a=>a.family===2?splitWood(a,w,light):[a]).sort((a,b)=>b.pixels-a.pixels);
+    const beds=rooms.filter(a=>a.suggestion==="침실");
+    const near=(a,b)=> {
+      const dx=Math.max(a.x-b.right,b.x-a.right),dy=Math.max(a.y-b.bottom,b.y-a.bottom);
+      return Math.max(dx,dy)<=unit*.055 && Math.min(dx,dy)<-unit*.025;
+    };
+    const master=beds.find(a=>a.pixels>=beds[0].pixels*.85 && a.pixels>=size*.04 &&
+      rooms.some(b=>["드레스룸","욕실"].includes(b.suggestion) && near(a,b)));
+    if (master) master.suggestion="안방";
+    const wood=rooms.filter(a=>a.family===2);
+    if (wood.length>1) {
+      wood[0].suggestion="거실";
+      for (const a of wood.slice(1)) {
+        const ratio=(a.right-a.x)/(a.bottom-a.y);
+        a.suggestion=ratio>3 || ratio<1/3?"복도":"주방";
+      }
+    }
+    return rooms;
   }
 
   // 행별 연속 높이와 단조 스택으로 마스크 안의 최대 직사각형을 구한다.
@@ -1535,7 +1745,7 @@
   }
 
   function planDialog(name) {
-    const names = ["거실","거실·주방","안방","침실","주방","욕실","발코니","현관","드레스룸","창고","기타"];
+    const names = ["거실","거실·주방","안방","침실","주방","욕실","발코니","현관","드레스룸","창고","창고/붙박이장","복도","식당","기타"];
     let boxes = [], original, selected = [], left, right, top;
     dlg("평면도 캡처로 방 자동 입력",
       `<p class="note"><a href="https://m.land.naver.com" target="_blank" rel="noopener noreferrer">네이버 부동산에서 평면도 찾기 (새 탭)</a><br>검색 → 캡처 → 돌아와 첨부</p>
@@ -1693,7 +1903,7 @@
         c.fillStyle="white"; c.font="bold 30px sans-serif"; c.textAlign="center";
         c.fillText(n,32,43);
         const type=row.querySelector("select"), check=row.querySelector("input");
-        type.selectedIndex=a.type?.selectedIndex ?? 0;
+        type.selectedIndex=a.type?.selectedIndex ?? (names.indexOf(a.suggestion)+1);
         check.checked=a.check?.checked ?? true;
         Object.assign(a,{row,type,check,n});
         row.onclick=()=>inspect(a);
@@ -1817,7 +2027,7 @@
           const part=new Set(ids);
           a.ids=a.ids.filter(i=>!part.has(i));
         }
-        focusBox={ids};
+        focusBox={ids,suggestion:draft.suggestion};
         boxes.push(focusBox);
       }
       resetWidth();
@@ -2055,6 +2265,10 @@
       original = photo.getImageData(x,y,r-x,b-y);
       crop.hidden = true;
       edit.hidden = false;
+      if (furnishedView(original)) {
+        status.textContent="3D 가구배치 이미지로 보여요. 가구가 없는 2D 평면도를 첨부해 주세요.";
+        return;
+      }
       scan.hidden = false;
       boxes = floorBoxes(original);
       $("areaTools").hidden = false;
