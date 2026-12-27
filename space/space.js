@@ -1480,7 +1480,7 @@
         <button type="button" class="pri" id="areaConfirm">후보 추가</button>
         <button type="button" class="sec" id="areaCancel">취소</button>
       </div>
-      <div id="planRows"></div>
+      <div id="planChips"></div><p id="planLegend" class="note" hidden>번호를 눌러 위치 확인 · 실선 사용 / 점선 미사용 / 빗금 ! 확인 필요 · 크기는 가로×세로</p><div id="planRows"></div>
       <button type="button" class="sec" id="scanDimensions" hidden>치수 자동 인식</button>
       <div id="scanStatus" class="note" role="status"></div>
       <div id="dimensionReview"></div>
@@ -1553,7 +1553,7 @@
       if (file.disabled || !source) return;
       const tracing = scale === undefined;
       if (tracing || $("planBg").checked) {
-        const controls = [file,edit,save,trace,$("areaStart"),width,add,reset,$("planBg"),...rows.querySelectorAll("input,select")];
+        const controls = [file,edit,save,trace,$("areaStart"),width,add,reset,$("planBg"),...rows.querySelectorAll("input,select,button")];
         controls.forEach(el=>el.disabled=true);
         status.textContent = "밑그림 저장 중…";
         try {
@@ -1583,24 +1583,121 @@
       setTab("room");
       if (tracing) startCal();
     }
+    let groups = [], focusBox = null;
+    const chips = $("planChips");
+    const sizeText = a => `${a.right-a.x}×${a.bottom-a.y}px`;
+    function sameSpace(a,b) {
+      const area = Math.max(0,Math.min(a.right,b.right)-Math.max(a.x,b.x)) *
+        Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y));
+      return area >= .8*Math.min(a.area,b.area) || area >= .75*(a.area+b.area-area);
+    }
+    function newGroup(a,use) {
+      const row = document.createElement("section");
+      row.innerHTML = `<div class="row"><label class="chk"><input type="checkbox">사용</label>
+        <button type="button" class="rangeView"></button>
+        <label class="f"><select><option></option><optgroup label="추천 이름">${names.map(n=>`<option>${n}</option>`).join("")}</optgroup></select></label></div>
+        <details><summary>다른 범위 보기</summary><div></div></details>`;
+      const check = row.querySelector("input"), type = row.querySelector("select");
+      check.checked = use;
+      const g = {row,check,type,current:a,items:[a],details:row.querySelector("details")};
+      groups.push(g);
+      rows.append(row);
+      row.onclick = e=>{
+        if (!e.target.closest("label,input,select,summary,details")) inspect(g.current);
+      };
+      return g;
+    }
+    function inspect(a,scroll=false) {
+      focusBox = a;
+      if (a && scroll) {
+        if (a!==a.group.current) a.group.details.open = true;
+        (a.group.details.open ? a.option : a.group.row.querySelector(".row")).scrollIntoView({block:"nearest"});
+      }
+      preview();
+    }
     function renderRows(added) {
-      boxes.sort(byFloorSize);
-      boxes.forEach((a,i)=>{
-        if (!a.row) {
-          a.row = document.createElement("div");
-          a.row.innerHTML = `<label class="chk"><input type="checkbox"><span></span></label>
-            <label class="f"><select><option></option><optgroup label="추천 이름">${names.map(n=>`<option>${n}</option>`).join("")}</optgroup></select></label>`;
-          a.check = a.row.querySelector("input");
-          a.check.checked = !a.overlap && (!a.review || a===added);
-          a.type = a.row.querySelector("select");
+      chips.replaceChildren();
+      if (added) {
+        newGroup(added,!added.overlap);
+        focusBox = added;
+      } else if (!groups.length) {
+        for (const a of boxes) {
+          const g = groups.find(b=>sameSpace(a,b.current));
+          if (g) g.items.push(a);
+          else newGroup(a,!a.overlap && !a.review);
         }
-        a.row.className = a===added ? "row justAdded" : "row";
-        a.row.querySelector("span").textContent = `후보 ${i+1}${a.review ? " · 확인 필요" : ""}${a.overlap ? " (겹침)" : ""}`;
-        a.type.options[0].textContent = `공간 ${i+1}`;
-        a.type.setAttribute("aria-label",`후보 ${i+1} 이름`);
-        rows.append(a.row);
+      }
+      groups.forEach((g,i)=>{
+        const n = i+1, list = g.details.querySelector("div");
+        g.type.options[0].textContent = `공간 ${n}`;
+        g.type.setAttribute("aria-label",`공간 ${n} 이름`);
+        g.check.setAttribute("aria-label",`공간 ${n} 사용`);
+        g.details.hidden = g.items.length===1;
+        list.replaceChildren();
+        const largest = Math.max(...g.items.map(a=>a.area));
+        const split = g.items.some(a=>a.area<largest*.8);
+        g.items.forEach((a,j)=>{
+          a.group = g;
+          a.type = g.type;
+          a.code = g.items.length===1 ? String(n) : n+"-"+String.fromCharCode(65+j);
+          a.warn = a.review || a.overlap || split;
+          const option = a.option = document.createElement("div");
+          option.className = "rangeOption";
+          const part = split && a.area<largest*.8;
+          const title = split ? (part ? "나누기 · 부분" : "하나로 쓰기") : "범위";
+          option.innerHTML = `<input type="radio" name="range${n}" aria-label="${a.code} ${title} 선택">
+            <button type="button" class="rangeView">${a.code} ${title}${a.warn?" !":""}<br>${sizeText(a)}</button>
+            <button type="button" class="sec">별도 공간으로 추가</button>`;
+          const radio = option.querySelector("input");
+          radio.checked = a===g.current;
+          radio.onchange = ()=>{
+            g.current = a;
+            if (g.check.checked) resetWidth();
+            inspect(a);
+          };
+          option.querySelector(".rangeView").onclick = ()=>inspect(a);
+          option.querySelector(".sec").onclick = ()=>{
+            g.items.splice(j,1);
+            if (g.current===a) g.current = g.items[0];
+            newGroup(a,true);
+            renderRows();
+            resetWidth();
+            inspect(a,true);
+          };
+          if (part) {
+            const draw = document.createElement("button");
+            draw.type = "button";
+            draw.className = "sec";
+            draw.textContent = "이 부분 선택 후 나머지 그리기";
+            draw.onclick = ()=>{
+              radio.click();
+              g.check.checked = true;
+              resetWidth();
+              setMode("rect");
+              preview();
+              canvas.scrollIntoView({block:"center"});
+            };
+            option.append(draw);
+          }
+          list.append(option);
+        });
       });
     }
+    canvas.onclick = e=>{
+      if (mode) return;
+      const {x,y} = point(e);
+      const hits = boxes.filter(a=>x>=a.x && x<=a.right && y>=a.y && y<=a.bottom).sort((a,b)=>a.area-b.area);
+      chips.replaceChildren();
+      if (hits.length>1) for (const a of hits) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "sec";
+        button.textContent = a.code+" · "+sizeText(a);
+        button.onclick = ()=>inspect(a,true);
+        chips.append(button);
+      }
+      inspect(hits[0] || null,true);
+    };
     const hint = $("areaHint"), confirmArea = $("areaConfirm");
     const overlay = document.createElement("canvas");
     let mode, draft, anchor;
@@ -1665,20 +1762,29 @@
       added.overlap = selected.some(b=>planOverlap(added,b));
       boxes.push(added);
       renderRows(added);
-      if (added.check.checked) resetWidth();
+      if (added.group.check.checked) resetWidth();
       setMode(null);
       preview();
-      status.textContent += ` · 후보 ${boxes.indexOf(added)+1} 추가됨`;
+      status.textContent += ` · 후보 ${added.code} 추가됨`;
     };
     function preview() {
-      selected = boxes.filter(a=>a.check.checked);
+      selected = groups.filter(g=>g.check.checked).map(g=>g.current);
+      $("planLegend").hidden = !groups.length || !!mode;
+      rows.hidden = !!mode;
+      chips.hidden = !!mode;
+      for (const g of groups) {
+        const a = g.current;
+        g.row.classList.toggle("viewing",focusBox?.group===g);
+        g.row.querySelector(".rangeView").textContent = a.code+(a.warn?" ! 확인 필요":"")+" · "+sizeText(a);
+        for (const b of g.items) b.option.classList.toggle("viewing",b===focusBox);
+      }
       save.disabled = !!mode || !selected.length;
       confirmArea.disabled = !draft || draft.small || !!anchor;
-      status.textContent = boxes.length ? `후보 ${boxes.length}개 중 ${selected.length}개 선택` :
+      status.textContent = boxes.length ? `공간 ${groups.length}개 중 ${selected.length}개 선택` :
         "방을 찾지 못했어요. 바닥색이 뚜렷한 도면을 올려 주세요.";
-      trace.hidden = !!mode || boxes.length > 1;
-      if (boxes.length === 1) status.textContent += " · 방이 합쳐졌을 수 있어요.";
-      if (boxes.some(a=>a.overlap)) status.textContent += " · 겹친 후보는 처음에 선택에서 제외했어요.";
+      trace.hidden = !!mode || groups.length > 1;
+      if (groups.length === 1) status.textContent += " · 방이 합쳐졌을 수 있어요.";
+
       ctx.putImageData(original,0,0);
       if (mode) {
         if (!draft) return;
@@ -1699,35 +1805,45 @@
         right = Math.max(...selected.map(a=>a.right));
         top = Math.min(...selected.map(a=>a.y));
       }
-      const badges = [];
-      boxes.forEach((a,i)=>{
-        const color = a.check.checked ? "#006452" : "#555555";
-        let x = (a.x+a.right)/2, y = (a.y+a.bottom)/2;
-        // 겹친 후보도 번호가 가려지지 않게 중심에서 가까운 빈 위치를 찾는다.
-        const step = 23*unit;
-        search: for (let ring=0;ring<=4;ring++) {
-          for (let dx=-ring;dx<=ring;dx++) for (let dy=-ring;dy<=ring;dy++) {
-            if (Math.max(Math.abs(dx),Math.abs(dy))!==ring) continue;
-            const u=x+dx*step, v=y+dy*step;
-            if (u<a.x || u>a.right || v<a.y || v>a.bottom) continue;
-            if (badges.some(b=>Math.hypot(b.x-u,b.y-v)<step)) continue;
-            x=u; y=v;
-            break search;
-          }
+      const visible = groups.map(g=>g.current).filter(a=>a.group!==focusBox?.group);
+      if (focusBox) visible.push(focusBox);
+      for (const a of visible) {
+        const active = focusBox===a, used = a.group.current===a && a.group.check.checked;
+        const {x,y} = a, w = a.right-x, h = a.bottom-y;
+        const color = used ? "#006452" : "#494453";
+        ctx.save();
+        if (focusBox && !active) ctx.globalAlpha = .23;
+        if (active) {
+          ctx.fillStyle = "#008aff38";
+          ctx.fillRect(x,y,w,h);
         }
-        badges.push({x,y,color});
-        ctx.strokeStyle = color+"bb";
-        ctx.setLineDash(a.review || !a.check.checked ? [4*unit,3*unit] : []);
-        ctx.strokeRect(a.x,a.y,a.right-a.x,a.bottom-a.y);
-      });
-      ctx.setLineDash([]);
-      badges.forEach(({x,y,color},i)=>{
-        ctx.fillStyle = color+"da";
-        ctx.beginPath(); ctx.arc(x,y,11*unit,0,2*Math.PI); ctx.fill();
-        ctx.fillStyle = "white"; ctx.font = `bold ${13*unit}px sans-serif`;
+        if (a.warn) {
+          ctx.save();
+          ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+          ctx.strokeStyle = "#ac510055";
+          ctx.lineWidth = unit;
+          ctx.beginPath();
+          for (let d=-h;d<w;d+=10*unit) {
+            ctx.moveTo(x+d,y+h); ctx.lineTo(x+d+h,y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.strokeStyle = active ? "#004fb3" : color;
+        ctx.lineWidth = (active?4:used?2:1.4)*unit;
+        ctx.setLineDash(used ? [] : [4*unit,3*unit]);
+        ctx.strokeRect(x,y,w,h);
+        const label = a.code+(a.warn?" !":"")+(active?" · "+sizeText(a):"");
+        ctx.font = `bold ${12*unit}px sans-serif`;
+        const bw = ctx.measureText(label).width+10*unit;
+        const u = Math.max(bw/2,Math.min(canvas.width-bw/2,x+w/2)), v = y+h/2;
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.fillRect(u-bw/2,v-10*unit,bw,20*unit);
+        ctx.fillStyle = "white";
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(i+1,x,y);
-      });
+        ctx.fillText(label,u,v);
+        ctx.restore();
+      }
       if (selected.length) {
         ctx.strokeStyle = "#1764ed";
         ctx.setLineDash([5*unit,4*unit]);
@@ -1839,7 +1955,7 @@
       resetScan();
       setMode(null);
       $("areaTools").hidden = true;
-      boxes = []; selected = [];
+      boxes = []; selected = []; groups = []; focusBox = null; chips.replaceChildren(); $("planLegend").hidden = true;
       trace.hidden = edit.hidden = save.disabled = canvas.hidden = true;
       resetWidth();
       rows.replaceChildren();
@@ -1925,6 +2041,7 @@
       scan.hidden = false;
       boxes = floorBoxes(original);
       $("areaTools").hidden = false;
+      groups = []; focusBox = null; rows.replaceChildren();
       renderRows();
       canvas.hidden = false;
       preview();
