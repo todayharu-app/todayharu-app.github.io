@@ -207,3 +207,6 @@ label.chk small{color:var(--sub);font-size:12px}
 #planChips details{margin:6px 0}
 #planChips summary{cursor:pointer;padding:10px;font-weight:bold}
 #planChips select{width:auto}
+.planChoices{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:6px 0}
+.planChoices button.sec{padding:6px;font-size:13px;border-radius:18px}
+.planChoices button[aria-pressed=true]{background:#225da0;color:white}

@@ -1380,9 +1380,64 @@
           near("발코니") && a.external) a.suggestion="대피공간 후보";
       if(["미확정","침실"].includes(a.suggestion) && master && a.pixels<master.pixels*.4 &&
           adjacent(a,master) && near("욕실")) a.suggestion="드레스룸";
-      a.review=["미확정","대피공간 후보"].includes(a.suggestion);
+      if(a.family===4 && a.suggestion==="미확정" && a.pixels<unit*unit*.02) {
+        // 흰 바탕 위 두 대각선 모두를 확인한다.
+        const topLeft=a.ids[0]%w;
+        const diagonal=reverse=>{
+          let hits=0;
+          for(let j=1;j<20;j++) {
+            const t=j/20;
+            const left=reverse?a.x:topLeft;
+            const x=Math.floor(left+(a.right-left)*t);
+            const y=Math.floor(a.y+(a.bottom-a.y)*(reverse?1-t:t));
+            const i=y*w+x;
+            if([0,1,-1,w,-w,2,-2,2*w,-2*w].some(d=>light[i+d]<210)) hits++;
+          }
+          return hits>=14;
+        };
+        if(a.ids.filter(i=>light[i]>242).length>a.pixels*.55 &&
+            diagonal(false) && diagonal(true)) a.suggestion="수납";
+      }
+      a.review=a.suggestion==="미확정" && a.pixels>=unit*unit*.012;
+    }
+    // 문틈을 메우며 생긴 가상 경계만 복원한다. 실제 벽과 외부는 통과하지 않는다.
+    const owner=new Uint16Array(size);
+    const targets=[null,...rooms];
+    for(const a of rooms) if(["드레스룸","거실·주방","주방"].includes(a.suggestion))
+      { const index=targets.indexOf(a); for(const i of a.ids) owner[i]=index; }
+    for(const part of rooms.slice()) {
+      if(part.suggestion!=="미확정" || part.pixels>unit*unit*.04 ||
+          part.ids.filter(i=>light[i]>242).length<part.pixels*.6) continue;
+      const dx=part.right-part.x,dy=part.bottom-part.y;
+      const seams=new Map();
+      for(const i of part.ids) for(const d of [1,-1,w,-w]) {
+        let j=i+d;
+        while(exterior[j]===1 && light[j]>=150 && Math.abs((j-i)/d)<=thick*3) j+=d;
+        const target=targets[owner[j]];
+        if(!target || j===i+d) continue;
+        if(target.suggestion==="드레스룸" ? Math.abs(d)!==1 || part.pixels>target.pixels :
+            Math.max(dx,dy)<2*Math.min(dx,dy) && part.pixels>dx*dy*.55) continue;
+        if(!seams.has(target)) seams.set(target,new Set());
+        for(let k=i+d;k!==j;k+=d) seams.get(target).add(k);
+      }
+      if(seams.size!==1) continue;
+      const [[target,gap]]=seams;
+      if(gap.size<Math.min(dx,dy)*thick*.6) continue;
+      target.ids=Int32Array.from([...target.ids,...part.ids,...gap]);
+      target.pixels=target.ids.length;
+      target.x=Math.min(target.x,part.x); target.y=Math.min(target.y,part.y);
+      target.right=Math.max(target.right,part.right); target.bottom=Math.max(target.bottom,part.bottom);
+      rooms.splice(rooms.indexOf(part),1);
     }
     return tap===null?rooms:rooms.find(a=>a.ids.includes(tap))||null;
+  }
+
+  function defaultPlanUse(name) {
+    return !!name && !["수납","창고","창고/붙박이장","대피공간 후보","미확정","기타"].includes(name);
+  }
+
+  function planQuestions(boxes) {
+    return boxes.filter(a=>a.review).slice(0,3);
   }
 
   function roomShape(a,w,h) {
@@ -1601,7 +1656,7 @@
   }
 
   function planDialog(name) {
-    const names = ["거실","거실·주방","안방","침실","주방","욕실","발코니","현관","드레스룸","창고","창고/붙박이장","복도","식당","대피공간 후보","미확정","기타"];
+    const names = ["거실","거실·주방","안방","침실","주방","욕실","발코니","현관","드레스룸","다용도실","수납","창고","창고/붙박이장","복도","식당","대피공간 후보","미확정","기타"];
     let boxes = [], original, selected = [], left, right, top;
     dlg("평면도 캡처로 방 자동 입력",
       `<p class="note"><a href="https://m.land.naver.com" target="_blank" rel="noopener noreferrer">네이버 부동산에서 평면도 찾기 (새 탭)</a><br>검색 → 캡처 → 돌아와 첨부</p>
@@ -1760,11 +1815,12 @@
         c.fillText(n,32,43);
         const type=row.querySelector("select"), check=row.querySelector("input");
         type.selectedIndex=a.type?.selectedIndex ?? (names.indexOf(a.suggestion)+1);
-        check.checked=a.check?.checked ?? true;
+        check.checked=a.check?.checked ?? (a.manual || defaultPlanUse(a.suggestion));
         Object.assign(a,{row,type,check,n});
         row.onclick=()=>inspect(a);
         row.onchange=e=>{
-          if (e.target===check) resetWidth();
+          if (e.target===type) check.checked=type.selectedIndex>0 && (type.value==="창고" || defaultPlanUse(type.value));
+          resetWidth();
           inspect(a);
         };
         rows.append(row);
@@ -1775,8 +1831,8 @@
       focusBox=a;
       chips.replaceChildren();
       if (a) {
-        chips.innerHTML=`<details><summary>${a.n}번 공간 수정</summary>
-          <button type="button" class="sec">나누기</button>
+        chips.innerHTML=`<details ${a.type.value==="거실·주방"?"open":""}><summary>${a.n}번 공간 수정</summary>
+          <button type="button" class="sec">둘로 나누기</button>
           <button type="button" class="sec">다시 그리기</button>
           ${boxes.length>1 ? '<div class="row"><select aria-label="합칠 공간"></select><button type="button" class="sec">합치기</button></div>' : ""}</details>`;
         const [split,redraw,merge]=chips.querySelectorAll("button");
@@ -1817,7 +1873,7 @@
       $("areaStart").hidden = !!mode;
       $("areaModes").hidden = $("areaActions").hidden = !mode;
       canvas.classList.toggle("addingArea",!!mode);
-      hint.textContent = action==="split" ? "별도 공간으로 나눌 부분을 드래그하세요." : mode==="tap" ? "추가할 바닥을 탭하세요. 색이 새거나 너무 작으면 사각형을 그려 주세요." :
+      hint.textContent = action==="split" ? (focusBox.type.value==="거실·주방"?"주방으로 나눌 부분을 드래그하세요.":"별도 공간으로 나눌 부분을 드래그하세요.") : mode==="tap" ? "추가할 바닥을 탭하세요. 색이 새거나 너무 작으면 사각형을 그려 주세요." :
         "한쪽 모서리에서 반대쪽까지 드래그하세요. 다시 그릴 수도 있어요.";
     }
     $("areaStart").onclick = $("areaTap").onclick = ()=>{ setMode("tap"); preview(); };
@@ -1883,7 +1939,9 @@
           const part=new Set(ids);
           a.ids=a.ids.filter(i=>!part.has(i));
         }
-        focusBox={ids,suggestion:draft.suggestion};
+        const kitchen=operation==="split" && a.type.value==="거실·주방";
+        if(kitchen) a.type.value="거실";
+        focusBox={ids,suggestion:kitchen?"주방":draft.suggestion,manual:true};
         boxes.push(focusBox);
       }
       resetWidth();
@@ -2132,18 +2190,36 @@
       canvas.hidden = false;
       colorIndex=0;
       renderRows();
-      const uncertain=boxes.filter(a=>a.review);
-      if (uncertain.length) {
-        const legend=$("planLegend");
-        legend.hidden=false;
-        legend.textContent=uncertain.map(a=>a.n+"번").join(", ")+" 영역이 맞나요? ";
-        const ok=document.createElement("button");
-        ok.type="button";
-        ok.className="sec";
-        ok.textContent="맞아요";
-        ok.onclick=()=>legend.hidden=true;
-        legend.append(ok);
+      const legend=$("planLegend");
+      const uncertain=planQuestions(boxes);
+      legend.hidden=!uncertain.length;
+      legend.textContent="이름을 선택하면 해당 공간을 사용해요. 건너뛰면 목록에만 남아요.";
+      for(const a of uncertain) {
+        const group=document.createElement("span");
+        group.className="planChoices";
+        group.textContent=a.n+"번";
+        for(const name of ["드레스룸","창고","다용도실","사용 안 함"]) {
+          const button=document.createElement("button");
+          button.type="button";
+          button.className="sec";
+          button.textContent=name;
+          button.onclick=()=>{
+            for(const b of group.querySelectorAll("button")) b.setAttribute("aria-pressed",String(b===button));
+            a.check.checked=name!=="사용 안 함";
+            a.type.value=a.check.checked?name:"미확정";
+            resetWidth();
+            inspect(a);
+          };
+          group.append(button);
+        }
+        legend.append(group);
       }
+      const skip=document.createElement("button");
+      skip.type="button";
+      skip.className="sec";
+      skip.textContent="건너뛰기";
+      skip.onclick=()=>legend.hidden=true;
+      legend.append(skip);
     };
     file.onchange = async () => {
       const image = file.files[0];
