@@ -186,15 +186,87 @@
   };
   const hasSample = () => D.projects.some((x) => x.sample);
   const blankP = (name) => ({ id: uid(), name: name || "우리 집", rooms: [], ops: [], items: [], lts: [], bg: null, move: "", budget: 0, events: [], exps: [], logs: [], tasks41: [], budgets41: {}, buys41: [], moving51: [], created: Date.now() });
+  let storageBlocked = false;
+  const record = x => x !== null && typeof x === "object" && !Array.isArray(x);
+  const identifier = x => typeof x === "string" && x || (Number.isFinite(x) ? String(x) : uid());
+  function rows(value) {
+    if (Array.isArray(value)) return value.filter(record);
+    if (!record(value)) return [];
+    if (["id","name","x","k","rooms","items","title"].some(k => Object.hasOwn(value,k))) return [value];
+    return Object.entries(value).filter(([,v]) => record(v)).map(([id,v]) => ({id,...v}));
+  }
+  function normalizeProject(source) {
+    const p = {...blankP(), ...source};
+    p.id = identifier(p.id);
+    if (typeof p.name !== "string") p.name = "우리 집";
+    if (typeof p.move !== "string") p.move = "";
+    if (p.sample !== true) delete p.sample;
+    for (const key of ["rooms","items","ops","lts","events","exps","logs","tasks41","buys41","moving51"]) {
+      p[key] = rows(p[key]).map(row => ({...row,id:identifier(row.id)}));
+    }
+    if (!Array.isArray(p.alts)) p.alts = record(p.alts) ? Object.values(p.alts) : [];
+    if (!record(p.budgets41)) p.budgets41 = {};
+    if (!record(p.bg)) p.bg = null;
+    const positive = (v,d) => num(v)>0 ? num(v) : d;
+    for (const r of p.rooms) {
+      r.w = positive(r.w,300);
+      r.h = positive(r.h,300);
+      if (typeof r.n !== "string") r.n = "공간";
+    }
+    for (const o of p.ops) {
+      o.len = positive(o.len,90);
+      o.o = o.o === "v" ? "v" : "h";
+      if (typeof o.t !== "string") o.t = "door";
+    }
+    for (const i of [...p.items,...p.lts]) {
+      const f = catalog().find(x=>x.k===i.k) || LIGHTS.find(x=>x.k===i.k);
+      if (typeof i.k !== "string") i.k = "custom";
+      if (typeof i.n !== "string") i.n = f?.n || "기타";
+      i.w = positive(i.w,f?.w || 60);
+      i.d = positive(i.d,f?.d || 60);
+      i.r = num(i.r);
+    }
+    if (p.bg) {
+      p.bg.w = positive(p.bg.w,1);
+      p.bg.h = positive(p.bg.h,1);
+      p.bg.sc = positive(p.bg.sc,1);
+    }
+    for (const x of [...p.rooms,...p.ops,...p.items,...p.lts,p.bg]) {
+      if (x) { x.x = num(x.x); x.y = num(x.y); }
+    }
+    return p;
+  }
   function load() {
     try {
-      const o = JSON.parse(localStorage.getItem(DKEY) || "null");
-      if (o && o.v === 1 && Array.isArray(o.projects)) D = o;
-    } catch (_) {}
-    D.projects = D.projects.filter((p) => p && p.id).map((p) => ({ ...blankP(), ...p }));
+      const raw = localStorage.getItem(DKEY);
+      if (raw === null) return;
+      const o = JSON.parse(raw);
+      if (!record(o) || (o.v != null && Number(o.v)!==1)) throw Error("지원하지 않는 저장 형식");
+      D = {...o,v:1,projects:[],current:String(o.current ?? ""),custom:rows(o.custom)};
+      for (const f of D.custom) {
+        f.k = identifier(f.k);
+        if (typeof f.n !== "string") f.n = "내 가구";
+        f.w = num(f.w)>0 ? num(f.w) : 60;
+        f.d = num(f.d)>0 ? num(f.d) : 60;
+      }
+      D.projects = rows(o.projects).map(normalizeProject);
+      if (JSON.stringify(D) !== raw) {
+        const key = DKEY+":before-plan23";
+        const previous = localStorage.getItem(key);
+        if (previous !== raw) localStorage.setItem(previous === null ? key : key+":"+uid(), raw);
+      }
+    } catch (error) {
+      storageBlocked = true;
+      console.error(error);
+    }
   }
   const P = () => D.projects.find((p) => p.id === D.current) || D.projects[0];
   function persist() {
+    if (storageBlocked) {
+      $("saveState").textContent = "저장 중지";
+      showIssue("저장", "원본 보호를 위해 저장을 중지했어요. 변경 사항은 백업해 주세요.");
+      return;
+    }
     try {
       localStorage.setItem(DKEY, JSON.stringify(D));
       if (D.projects.some((p) => !p.sample)) localStorage.setItem(SKEY, JSON.stringify(summary()));
@@ -509,7 +581,7 @@
     return /방|침실|드레스/.test(n) ? "침실" : "전체";
   }
   function fitRoom(r){
-    const {width,height}=cv.getBoundingClientRect();
+    const rect=cv.getBoundingClientRect(), width=rect.width||360, height=rect.height||400;
     const scale=Math.max(r.w/Math.max(1,width-36),r.h/Math.max(1,height-118));
     const w=width*scale,h=height*scale;
     vb={x:r.x+(r.w-w)/2,y:r.y+(r.h-h)/2,w,h};
@@ -755,7 +827,40 @@
   $("lock33").onclick=()=>{const sb=selBox(P());if(sb&&sb.k==="item")commit(()=>sb.o.locked=!sb.o.locked);};
   let moveFrame = null;
   let recentSignature;
+  const issues = new Map();
+  function showIssue(part, message, error) {
+    if (error && !issues.has(part)) console.error(part,error);
+    if (message) issues.set(part,message);
+    else issues.delete(part);
+    let box = $("renderIssue");
+    if (!box && issues.size) {
+      box = document.createElement("div");
+      box.id = "renderIssue";
+      box.setAttribute("role","status");
+      document.body.append(box);
+    }
+    if (box) box.textContent = [...issues.values()].join(" ");
+  }
   function draw() {
+    try {
+      if (![vb.x,vb.y,vb.w,vb.h].every(Number.isFinite) || vb.w<=0 || vb.h<=0)
+        vb = {x:0,y:0,w:1200,h:900};
+      if (!Number.isFinite(fitW) || fitW<=0) fitW = vb.w;
+      const pct = Math.round(fitW/vb.w*100);
+      $("zPct").textContent = (Number.isFinite(pct) && pct>0 ? pct : 100)+"%";
+      drawCanvas();
+      showIssue("도면");
+    } catch (error) {
+      showIssue("도면","도면 표시 오류 · 기본 윤곽만 표시해요.",error);
+      const p = P();
+      if (!p) return;
+      cv.setAttribute("viewBox", [vb.x,vb.y,vb.w,vb.h].join(" "));
+      cv.innerHTML = [...p.rooms,...p.items.map(ibox)].map(b =>
+        `<rect x="${esc(b.x)}" y="${esc(b.y)}" width="${esc(b.w)}" height="${esc(b.h)}" fill="none" stroke="#795538" stroke-width="3"/>`).join("");
+      if (tab==="furn" && !$("furnList")?.childElementCount) basicFurniture();
+    }
+  }
+  function drawCanvas() {
     if (moveFrame !== null) cancelAnimationFrame(moveFrame);
     moveFrame = null;
     const p = P();
@@ -794,7 +899,6 @@
     $("pName").textContent = p.name;
     const a = area(p);
     $("pArea").textContent = a ? f1(a) + "㎡" : "";
-    $("zPct").textContent = Math.round((fitW / vb.w) * 100) + "%";
     $("bUndo").disabled = !undo.length;
     $("bRedo").disabled = !redo.length;
     $("bBg").hidden = !p.bg;
@@ -1179,7 +1283,21 @@
       rTray();
     });
   }
+  function basicFurniture() {
+    const list = $("furnList") || $("tray");
+    list.innerHTML = '<div class="grid">' + FURN.map(f =>
+      `<button type="button" class="it" data-add="${esc(f.k)}"><b>${esc(f.n)}</b><span>${f.w}×${f.d}</span></button>`).join("") + "</div>";
+  }
   function renderFurniture() {
+    try {
+      furnitureCards();
+      showIssue("가구");
+    } catch (error) {
+      showIssue("가구","가구 표시 오류 · 기본 목록을 표시해요.",error);
+      basicFurniture();
+    }
+  }
+  function furnitureCards() {
     const query = furnText(furnQuery);
     const pool = catalog().filter(f=>cat==="전체" || (cat==="내 가구" ? f.mine : f.cat===cat || extras[cat]?.includes(f.k)));
     const list = query ? catalog().filter(f=>furnText(f.n).includes(query)) :
@@ -1197,6 +1315,15 @@
       (list.length ? `<div class="grid">${list.map(card).join("")}</div>` : '<p class="note">검색 결과가 없어요.</p>');
   }
   function rTray() {
+    try {
+      renderTray();
+      showIssue("패널");
+    } catch (error) {
+      showIssue("패널","패널 표시 오류 · 기본 가구 목록을 표시해요.",error);
+      basicFurniture();
+    }
+  }
+  function renderTray() {
     const p = P(),
       t = $("tray");
     if (tab === "furn") {
@@ -3653,8 +3780,17 @@
     D.current = requested; persist(); openP();
   } else projectHome();
   viewFamily();
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname)))
-    addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {}));
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
+    const sw = navigator.serviceWorker;
+    let controlled = !!sw.controller, refreshing = false;
+    sw.addEventListener("controllerchange", () => {
+      if (!controlled) { controlled = true; return; }
+      if (refreshing || !sw.controller) return;
+      refreshing = true;
+      location.reload();
+    });
+    addEventListener("load", () => sw.register("./sw.js", { scope: "./" }).catch(() => {}));
+  }
 })();
 
 ;;
