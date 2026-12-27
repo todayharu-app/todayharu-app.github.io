@@ -180,3 +180,6 @@ label.chk small{color:var(--sub);font-size:12px}
 #cropView{display:block;max-width:100%;max-height:45vh;width:auto;height:auto;margin:auto}
 #widthTotal{display:block;font-weight:700;font-variant-numeric:tabular-nums}
 #dlgB:has(#planWidth[aria-invalid=true]) #widthTotal{color:#a32e21}
+#planPreview.addingArea{touch-action:none;cursor:crosshair}
+#areaTools,#areaActions{margin:8px 0}
+#planRows .justAdded{background:#e1f5ed;border-radius:8px}

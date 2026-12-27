@@ -1208,7 +1208,7 @@
     }
   });
   // 밝기와 색차를 양자화하고 비슷한 이웃 픽셀을 4방향으로 연결한다.
-  function floorBoxes({ data, width: w, height: h }) {
+  function floorBoxes({ data, width: w, height: h }, tap = null) {
     const size = w * h, colors = new Uint16Array(size), queue = new Int32Array(size);
     for (let i = 0; i < size; i++) {
       const j = i * 4, r = data[j], g = data[j+1], b = data[j+2];
@@ -1225,7 +1225,7 @@
       colors[i] = 0;
       queue[tail++] = i;
     }
-    for (let start = 0; start < size; start++) {
+    for (let start = tap ?? 0; start < (tap === null ? size : tap+1); start++) {
       const seed = colors[start];
       if (!seed) continue;
       tail = 1;
@@ -1242,19 +1242,39 @@
         if (b+1 < h) visit(i+w,seed);
       }
       const width = right-x, height = bottom-y, area = width*height;
-      if (tail < Math.max(100,size*.004) || tail < area*.48 || area > size*.85 ||
-          Math.min(width,height) < Math.max(10,Math.min(w,h)*.045) ||
-          Math.max(width,height) > 7*Math.min(width,height) ||
-          (x===0)+(y===0)+(right===w)+(bottom===h) >= 3) continue;
-      boxes.push({x,y,right,bottom,area,score:tail*tail/area});
+      const small = tail < Math.max(100,size*.004) ||
+        Math.min(width,height) < Math.max(10,Math.min(w,h)*.045);
+      const review = tail < area*.48 || area > size*.85 ||
+        Math.max(width,height) > 7*Math.min(width,height) ||
+        (x===0)+(y===0)+(right===w)+(bottom===h) >= 3;
+      const box = {x,y,right,bottom,area,pixels:tail,review};
+      if (tap !== null) {
+        const mask = new ImageData(w,h);
+        for (let k=0;k<tail;k++) {
+          const offset = queue[k]*4;
+          mask.data[offset] = 255;
+          mask.data[offset+1] = 138;
+          mask.data[offset+3] = 145;
+        }
+        return {...box,small,mask};
+      }
+      if ((small || review) && tail < Math.max(100,size*.02)) continue;
+      boxes.push(box);
     }
-    const kept = [];
-    for (const a of boxes.sort((a,b)=>b.score-a.score)) {
-      a.overlap = kept.some(b => !b.overlap && Math.max(0,Math.min(a.right,b.right)-Math.max(a.x,b.x)) *
-          Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)) > .15*Math.min(a.area,b.area));
-      kept.push(a);
+    if (tap !== null) return null;
+    boxes.sort(byFloorSize);
+    const checked = [];
+    for (const a of boxes) {
+      a.overlap = checked.some(b=>planOverlap(a,b));
+      if (!a.review && !a.overlap) checked.push(a);
     }
-    return kept;
+    return boxes;
+  }
+
+  function byFloorSize(a,b) { return b.pixels-a.pixels; }
+  function planOverlap(a,b) {
+    return Math.max(0,Math.min(a.right,b.right)-Math.max(a.x,b.x)) *
+      Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)) > .15*Math.min(a.area,b.area);
   }
 
   function planRooms(selected, left, top, scale) {
@@ -1341,7 +1361,20 @@
       <button type="button" class="sec" id="cropEdit" hidden>영역 다시 조정</button>
       <p id="planStatus" class="note" role="status"></p>
       <button type="button" id="planTrace" class="sec" hidden>이 사진으로 따라 그리기</button>
+      <div id="areaTools" hidden>
+        <button type="button" class="sec" id="areaStart">+ 영역 추가</button>
+        <div id="areaModes" hidden>
+          <button type="button" class="sec" id="areaTap">바닥 탭</button>
+          <button type="button" class="sec" id="areaRect">사각형 그리기</button>
+          <p class="note">L자 거실과 주방은 큰 후보의 체크를 풀고 사각형 2개로 나눠 각각 추가하세요.</p>
+          <p class="note" role="status" id="areaHint"></p>
+        </div>
+      </div>
       <canvas id="planPreview" hidden aria-label="번호별 방 후보"></canvas>
+      <div id="areaActions" hidden>
+        <button type="button" class="pri" id="areaConfirm">후보 추가</button>
+        <button type="button" class="sec" id="areaCancel">취소</button>
+      </div>
       <div id="planRows"></div>
       <label class="f">선택 영역 가로 치수(mm)<input id="planWidth" type="text" inputmode="numeric" aria-describedby="widthTotal" placeholder="예: 2870+2520+4320+3470"></label>
       <div class="row"><button type="button" class="sec" id="addWidth">+ 구간 더하기</button>
@@ -1350,7 +1383,7 @@
       <p class="note">선택한 방의 왼쪽 끝부터 오른쪽 끝까지(파란 점선 사이) 입력하세요. 치수를 +로 연결하거나 숫자를 하나씩 입력하고 ‘구간 더하기’를 누르세요. 이름은 임시로 지정되며 생성 후 크기를 수정할 수 있어요.</p>
       <label class="chk"><input id="planBg" type="checkbox" checked>잘린 이미지를 밑그림으로 저장</label>
       <button id="planSave" class="pri" value="ok" disabled>새 평면도 만들기</button>`, () => {
-        if (!selected.length) return false;
+        if (mode || !selected.length) return false;
         const total = updateWidth(true);
         if (!total) {
           width.focus();
@@ -1412,7 +1445,7 @@
       if (file.disabled || !source) return;
       const tracing = scale === undefined;
       if (tracing || $("planBg").checked) {
-        const controls = [file,edit,save,trace,width,add,reset,$("planBg"),...rows.querySelectorAll("input,select")];
+        const controls = [file,edit,save,trace,$("areaStart"),width,add,reset,$("planBg"),...rows.querySelectorAll("input,select")];
         controls.forEach(el=>el.disabled=true);
         status.textContent = "밑그림 저장 중…";
         try {
@@ -1442,15 +1475,115 @@
       setTab("room");
       if (tracing) startCal();
     }
+    function renderRows(added) {
+      boxes.sort(byFloorSize);
+      boxes.forEach((a,i)=>{
+        if (!a.row) {
+          a.row = document.createElement("div");
+          a.row.innerHTML = `<label class="chk"><input type="checkbox"><span></span></label>
+            <label class="f"><select><option></option><optgroup label="추천 이름">${names.map(n=>`<option>${n}</option>`).join("")}</optgroup></select></label>`;
+          a.check = a.row.querySelector("input");
+          a.check.checked = !a.overlap && (!a.review || a===added);
+          a.type = a.row.querySelector("select");
+        }
+        a.row.className = a===added ? "row justAdded" : "row";
+        a.row.querySelector("span").textContent = `후보 ${i+1}${a.review ? " · 확인 필요" : ""}${a.overlap ? " (겹침)" : ""}`;
+        a.type.options[0].textContent = `공간 ${i+1}`;
+        a.type.setAttribute("aria-label",`후보 ${i+1} 이름`);
+        rows.append(a.row);
+      });
+    }
+    const hint = $("areaHint"), confirmArea = $("areaConfirm");
+    const overlay = document.createElement("canvas");
+    let mode, draft, anchor;
+    function setMode(next) {
+      mode = next;
+      draft = anchor = null;
+      $("areaStart").hidden = !!mode;
+      $("areaModes").hidden = $("areaActions").hidden = !mode;
+      canvas.classList.toggle("addingArea",!!mode);
+      hint.textContent = mode==="tap" ? "추가할 바닥을 탭하세요. 색이 새거나 너무 작으면 사각형을 그려 주세요." :
+        "한쪽 모서리에서 반대쪽까지 드래그하세요. 다시 그릴 수도 있어요.";
+    }
+    $("areaStart").onclick = $("areaTap").onclick = ()=>{ setMode("tap"); preview(); };
+    $("areaRect").onclick = ()=>{ setMode("rect"); preview(); };
+    $("areaCancel").onclick = ()=>{ setMode(null); preview(); };
+    function point(e) {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x:Math.max(0,Math.min(canvas.width,Math.round((e.clientX-r.left)*canvas.width/r.width))),
+        y:Math.max(0,Math.min(canvas.height,Math.round((e.clientY-r.top)*canvas.height/r.height)))
+      };
+    }
+    canvas.onpointerdown = e=>{
+      if (!mode || !e.isPrimary || e.button!==0) return;
+      canvas.setPointerCapture(e.pointerId);
+      anchor = {...point(e),id:e.pointerId};
+      draft = null;
+      preview();
+    };
+    canvas.onpointermove = canvas.onpointerup = e=>{
+      if (anchor?.id!==e.pointerId) return;
+      const {x,y} = point(e);
+      const done = e.type==="pointerup";
+      if (mode==="tap") {
+        if (!done) return;
+        const w = canvas.width, h = canvas.height;
+        draft = floorBoxes(original,Math.min(y,h-1)*w+Math.min(x,w-1));
+        if (draft) {
+          overlay.width = w;
+          overlay.height = h;
+          overlay.getContext("2d").putImageData(draft.mask,0,0);
+          delete draft.mask;
+        }
+        hint.textContent = !draft || draft.small ? "바닥이 너무 작거나 감지되지 않았어요. 다시 탭하거나 사각형을 그려 주세요." :
+          draft.review ? "다른 방까지 번졌다면 사각형 그리기를 선택하세요." :
+          "주황색은 감지한 바닥이고 테두리는 생성할 방이에요. 맞으면 후보로 추가하세요.";
+      } else {
+        const w = Math.abs(x-anchor.x), h = Math.abs(y-anchor.y);
+        draft = {x:Math.min(x,anchor.x),y:Math.min(y,anchor.y),right:Math.max(x,anchor.x),
+          bottom:Math.max(y,anchor.y),pixels:w*h,area:w*h,small:Math.min(w,h)<4};
+        hint.textContent = draft.small ? "조금 더 크게 그려 주세요." : "테두리가 맞으면 후보로 추가하세요.";
+      }
+      if (done) anchor = null;
+      preview();
+    };
+    canvas.onlostpointercapture = e=>{
+      if (anchor?.id===e.pointerId) { anchor = draft = null; preview(); }
+    };
+    confirmArea.onclick = ()=>{
+      if (!draft || draft.small || anchor) return;
+      const added = draft;
+      added.overlap = selected.some(b=>planOverlap(added,b));
+      boxes.push(added);
+      renderRows(added);
+      if (added.check.checked) resetWidth();
+      setMode(null);
+      preview();
+      status.textContent += ` · 후보 ${boxes.indexOf(added)+1} 추가됨`;
+    };
     function preview() {
       selected = boxes.filter(a=>a.check.checked);
-      save.disabled = !selected.length;
+      save.disabled = !!mode || !selected.length;
+      confirmArea.disabled = !draft || draft.small || !!anchor;
       status.textContent = boxes.length ? `후보 ${boxes.length}개 중 ${selected.length}개 선택` :
         "방을 찾지 못했어요. 바닥색이 뚜렷한 도면을 올려 주세요.";
-      trace.hidden = boxes.length > 1;
+      trace.hidden = !!mode || boxes.length > 1;
       if (boxes.length === 1) status.textContent += " · 방이 합쳐졌을 수 있어요.";
       if (boxes.some(a=>a.overlap)) status.textContent += " · 겹친 후보는 처음에 선택에서 제외했어요.";
       ctx.putImageData(original,0,0);
+      if (mode) {
+        if (!draft) return;
+        if (mode==="tap") ctx.drawImage(overlay,0,0);
+        else {
+          ctx.fillStyle = "#ff8a0055";
+          ctx.fillRect(draft.x,draft.y,draft.right-draft.x,draft.bottom-draft.y);
+        }
+        ctx.strokeStyle = "#ba4800";
+        ctx.lineWidth = Math.max(2,canvas.width/180);
+        ctx.strokeRect(draft.x,draft.y,draft.right-draft.x,draft.bottom-draft.y);
+        return;
+      }
       const unit = Math.max(1,canvas.width/400);
       ctx.lineWidth = 2*unit;
       if (selected.length) {
@@ -1458,13 +1591,29 @@
         right = Math.max(...selected.map(a=>a.right));
         top = Math.min(...selected.map(a=>a.y));
       }
+      const badges = [];
       boxes.forEach((a,i)=>{
         const color = a.check.checked ? "#006452" : "#555";
-        const x = (a.x+a.right)/2, y = (a.y+a.bottom)/2;
+        let x = (a.x+a.right)/2, y = (a.y+a.bottom)/2;
+        // 겹친 후보도 번호가 가려지지 않게 중심에서 가까운 빈 위치를 찾는다.
+        const step = 23*unit;
+        search: for (let ring=0;ring<=4;ring++) {
+          for (let dx=-ring;dx<=ring;dx++) for (let dy=-ring;dy<=ring;dy++) {
+            if (Math.max(Math.abs(dx),Math.abs(dy))!==ring) continue;
+            const u=x+dx*step, v=y+dy*step;
+            if (u<a.x || u>a.right || v<a.y || v>a.bottom) continue;
+            if (badges.some(b=>Math.hypot(b.x-u,b.y-v)<step)) continue;
+            x=u; y=v;
+            break search;
+          }
+        }
+        badges.push({x,y,color});
         ctx.fillStyle = color+"33";
         ctx.strokeStyle = color;
         ctx.fillRect(a.x,a.y,a.right-a.x,a.bottom-a.y);
         ctx.strokeRect(a.x,a.y,a.right-a.x,a.bottom-a.y);
+      });
+      badges.forEach(({x,y,color},i)=>{
         ctx.fillStyle = color;
         ctx.beginPath(); ctx.arc(x,y,11*unit,0,2*Math.PI); ctx.fill();
         ctx.fillStyle = "white"; ctx.font = `bold ${13*unit}px sans-serif`;
@@ -1488,6 +1637,8 @@
     const pen = view.getContext("2d");
     let edges, estimate, drag, region;
     function clearResults() {
+      setMode(null);
+      $("areaTools").hidden = true;
       boxes = []; selected = [];
       trace.hidden = edit.hidden = save.disabled = canvas.hidden = true;
       resetWidth();
@@ -1572,17 +1723,8 @@
       crop.hidden = true;
       edit.hidden = false;
       boxes = floorBoxes(original);
-      boxes.forEach((a,i)=>{
-        const row = document.createElement("div");
-        row.className = "row";
-        row.innerHTML = `<label class="chk"><input type="checkbox">후보 ${i+1}${a.overlap ? " (겹침)" : ""}</label>
-          <label class="f"><select aria-label="후보 ${i+1} 이름">${names.map(n=>`<option>${n}</option>`).join("")}</select></label>`;
-        a.check = row.querySelector("input");
-        a.check.checked = !a.overlap;
-        a.type = row.querySelector("select");
-        a.type.value = i ? "침실" : "거실";
-        rows.append(row);
-      });
+      $("areaTools").hidden = false;
+      renderRows();
       canvas.hidden = false;
       preview();
     };
