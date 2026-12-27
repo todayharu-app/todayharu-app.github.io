@@ -411,7 +411,7 @@
     FB = "#ebe5da",
     FBL = "#b9ad9c",
     GR = "#9fb59a",
-    DK = "#3a332d";
+    DK = "#1C1C1A";
   function furnSvg(k, w, h) {
     const r = (x, y, ww, hh, f, s, rx) => `<rect x="${x}" y="${y}" width="${Math.max(0.5, ww)}" height="${Math.max(0.5, hh)}" rx="${rx || 0}" fill="${f}" stroke="${s || "none"}" stroke-width="${Math.max(1, Math.min(w, h) / 60)}"/>`;
     const sw = Math.max(1, Math.min(w, h) / 60);
@@ -527,17 +527,17 @@
         return s;
       }
       case "socket":
-        return r(0,0,w,h,"#fff","#2f6fb5",1)+`<circle cx="${w*.32}" cy="${h/2}" r="${Math.min(w,h)*.13}" fill="#2f6fb5"/><circle cx="${w*.68}" cy="${h/2}" r="${Math.min(w,h)*.13}" fill="#2f6fb5"/>`;
+        return r(0,0,w,h,"#fff","#696966",1)+`<circle cx="${w*.32}" cy="${h/2}" r="${Math.min(w,h)*.13}" fill="#696966"/><circle cx="${w*.68}" cy="${h/2}" r="${Math.min(w,h)*.13}" fill="#696966"/>`;
       case "switch":
-        return r(0,0,w,h,"#fff","#7a4fb0",1)+`<path d="M${w*.25} ${h*.75}L${w*.75} ${h*.25}" stroke="#7a4fb0" stroke-width="1.5"/>`;
+        return r(0,0,w,h,"#fff","#696966",1)+`<path d="M${w*.25} ${h*.75}L${w*.75} ${h*.25}" stroke="#696966" stroke-width="1.5"/>`;
       case "down":
-        return `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2}" fill="#f5c451" stroke="#8a5a00" stroke-width="1.5"/>`;
+        return `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2}" fill="#FF5A36" stroke="#1C1C1A" stroke-width="1.5"/>`;
       case "pend":
-        return `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2 - 1}" fill="#fff3cf" stroke="#8a5a00" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${w / 2}" cy="${h / 2}" r="${w / 8}" fill="#f5c451"/>`;
+        return `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2 - 1}" fill="#F7F7F5" stroke="#1C1C1A" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${w / 2}" cy="${h / 2}" r="${w / 8}" fill="#FF5A36"/>`;
       case "ac4":
-        return r(1, 1, w - 2, h - 2, "#f4f8fb", "#2f6fb5", 4) + `<path d="M6 6L${w - 6} ${h - 6}M${w - 6} 6L6 ${h - 6}" stroke="#2f6fb5" stroke-width="2"/>`;
+        return r(1, 1, w - 2, h - 2, "#f4f8fb", "#696966", 4) + `<path d="M6 6L${w - 6} ${h - 6}M${w - 6} 6L6 ${h - 6}" stroke="#696966" stroke-width="2"/>`;
       case "ac1":
-        return r(1, 1, w - 2, h - 2, "#f4f8fb", "#2f6fb5", 4) + `<path d="M8 ${h * 0.65}H${w - 8}" stroke="#2f6fb5" stroke-width="3"/>`;
+        return r(1, 1, w - 2, h - 2, "#f4f8fb", "#696966", 4) + `<path d="M8 ${h * 0.65}H${w - 8}" stroke="#696966" stroke-width="3"/>`;
       default:
         return r(0, 0, w, h, "#eee", "#999", 3);
     }
@@ -648,12 +648,12 @@
       dir = o.fl ? -1 : 1;
     if (o.t === "win") {
       return o.o === "h"
-        ? `<rect x="${o.x}" y="${o.y - 6}" width="${len}" height="12" fill="${print ? "#e6f0f8" : "#d5e8f6"}" stroke="#2f6fb5" stroke-width="2"/><path d="M${o.x} ${o.y}H${o.x + len}" stroke="#2f6fb5" stroke-width="1.5"/>`
-        : `<rect x="${o.x - 6}" y="${o.y}" width="12" height="${len}" fill="${print ? "#e6f0f8" : "#d5e8f6"}" stroke="#2f6fb5" stroke-width="2"/><path d="M${o.x} ${o.y}V${o.y + len}" stroke="#2f6fb5" stroke-width="1.5"/>`;
+        ? `<rect x="${o.x}" y="${o.y - 6}" width="${len}" height="12" fill="${print ? "#e6f0f8" : "#E6E5E1"}" stroke="#696966" stroke-width="2"/><path d="M${o.x} ${o.y}H${o.x + len}" stroke="#696966" stroke-width="1.5"/>`
+        : `<rect x="${o.x - 6}" y="${o.y}" width="12" height="${len}" fill="${print ? "#e6f0f8" : "#E6E5E1"}" stroke="#696966" stroke-width="2"/><path d="M${o.x} ${o.y}V${o.y + len}" stroke="#696966" stroke-width="1.5"/>`;
     }
     if (o.o === "h")
-      return `<rect x="${o.x}" y="${o.y - 8}" width="${len}" height="16" fill="#ffffff"/><path d="M${o.x} ${o.y}V${o.y + len * dir}" stroke="${DK}" stroke-width="3"/><path d="M${o.x + len} ${o.y}A${len} ${len} 0 0 ${dir > 0 ? 1 : 0} ${o.x} ${o.y + len * dir}" fill="none" stroke="#8a8279" stroke-width="1.5"/>`;
-    return `<rect x="${o.x - 8}" y="${o.y}" width="16" height="${len}" fill="#ffffff"/><path d="M${o.x} ${o.y}H${o.x + len * dir}" stroke="${DK}" stroke-width="3"/><path d="M${o.x} ${o.y + len}A${len} ${len} 0 0 ${dir > 0 ? 0 : 1} ${o.x + len * dir} ${o.y}" fill="none" stroke="#8a8279" stroke-width="1.5"/>`;
+      return `<rect x="${o.x}" y="${o.y - 8}" width="${len}" height="16" fill="#ffffff"/><path d="M${o.x} ${o.y}V${o.y + len * dir}" stroke="${DK}" stroke-width="3"/><path d="M${o.x + len} ${o.y}A${len} ${len} 0 0 ${dir > 0 ? 1 : 0} ${o.x} ${o.y + len * dir}" fill="none" stroke="#696966" stroke-width="1.5"/>`;
+    return `<rect x="${o.x - 8}" y="${o.y}" width="16" height="${len}" fill="#ffffff"/><path d="M${o.x} ${o.y}H${o.x + len * dir}" stroke="${DK}" stroke-width="3"/><path d="M${o.x} ${o.y + len}A${len} ${len} 0 0 ${dir > 0 ? 0 : 1} ${o.x + len * dir} ${o.y}" fill="none" stroke="#696966" stroke-width="1.5"/>`;
   }
   function opBox(o) {
     return o.o === "h" ? { x: o.x, y: o.y - 14, w: o.len, h: 28 } : { x: o.x - 14, y: o.y, w: 28, h: o.len };
@@ -673,7 +673,14 @@
     p.rooms.forEach((r) => {
       s += `<g data-id="${r.id}" data-k="room" ${mute(room!==r)}><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="url(#pf-${fl(r.fl).id})" ${!o.print && p.bg && p.bg.show !== false ? 'fill-opacity="0.72"' : ""}/><rect x="${r.x + 9}" y="${r.y + 9}" width="${Math.max(1, r.w - 18)}" height="${Math.max(1, r.h - 18)}" fill="none" stroke="${wl(r.wl).c}" stroke-width="6" ${r.wl === "wW" ? 'stroke-opacity="0"' : ""}/></g>`;
     });
-    p.rooms.forEach((r) => (s += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="none" stroke="#2e2a27" stroke-width="10" pointer-events="none"/>`));
+    if(!o.print){
+      const lines=Array.from({length:9},(_,i)=>`M${10+i*10} 0v100M0 ${10+i*10}h100`).join('');
+      s+=`<defs><pattern id="grid24" width="100" height="100" patternUnits="userSpaceOnUse">
+        <path d="${lines}" stroke="#ECEBE7" stroke-width=".65" vector-effect="non-scaling-stroke"/>
+        <path d="M0 0H100V100H0Z" fill="none" stroke="#D9D7D1" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+        </pattern></defs><rect x="${vb.x-vb.w}" y="${vb.y-vb.h}" width="${3*vb.w}" height="${3*vb.h}" fill="url(#grid24)" opacity=".7" pointer-events="none"/>`;
+    }
+    p.rooms.forEach((r) => (s += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="none" stroke="#1C1C1A" stroke-width="10" pointer-events="none"/>`));
     p.ops.forEach((q) => (s += `<g data-id="${q.id}" data-k="op" ${room&&!touches(room,opBox(q))?'pointer-events="none"':""}>${opSvg(q, o.print)}<rect x="${opBox(q).x}" y="${opBox(q).y}" width="${opBox(q).w}" height="${opBox(q).h}" fill="transparent"/></g>`));
     p.items.forEach((i, n) => {
       const q = ibox(i);
@@ -689,7 +696,7 @@
       const label=!o.print && !mode && !room;
       const occupied=label && p.items.some(i=>touches(ibox(i),{x:r.x+r.w/2-fs,y:r.y+r.h/2-fs,w:2*fs,h:2*fs}));
       const offset=occupied && big ? fs*1.5-r.h/2 : 0;
-      s += `<g transform="translate(0 ${offset})" ${mute(room!==r)} pointer-events="none" font-size="${fs}" text-anchor="middle"><text ${label?'data-focus="'+esc(r.id)+'" pointer-events="bounding-box"':""} x="${r.x + r.w / 2}" y="${r.y + r.h / 2 - (big ? fs * 0.2 : -fs * 0.3)}" font-weight="700" fill="#3a332d" paint-order="stroke" stroke="#ffffff" stroke-width="${fs * 0.25}">${esc(r.n)}</text>${big ? `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2 + fs * 0.95}" font-size="${fs * 0.72}" fill="#574c42" paint-order="stroke" stroke="#ffffff" stroke-width="${fs * 0.2}">${f1(m2(r.w, r.h))}㎡${o.print ? ` · ${f1(r.w / 100)}×${f1(r.h / 100)}m` : ""}</text>` : ""}</g>`;
+      s += `<g transform="translate(0 ${offset})" ${mute(room!==r)} pointer-events="none" font-size="${fs}" text-anchor="middle"><text ${label?'data-focus="'+esc(r.id)+'" pointer-events="bounding-box"':""} x="${r.x + r.w / 2}" y="${r.y + r.h / 2 - (big ? fs * 0.2 : -fs * 0.3)}" font-weight="700" fill="#1C1C1A" paint-order="stroke" stroke="#ffffff" stroke-width="${fs * 0.25}">${esc(r.n)}</text>${big ? `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2 + fs * 0.95}" font-size="${fs * 0.72}" fill="#1C1C1A" paint-order="stroke" stroke="#ffffff" stroke-width="${fs * 0.2}">${f1(m2(r.w, r.h))}㎡${o.print ? ` · ${f1(r.w / 100)}×${f1(r.h / 100)}m` : ""}</text>` : ""}</g>`;
     });
     if(!o.print) for(const q of p.ops) {
       if(room || (q.t==="door" && p.items.some(i=>doorHit33(q,ibox(i)))))
@@ -698,7 +705,7 @@
     if (p.rooms.length) {
       const y0 = b.y - fs * 2.2,
         x0 = b.x - fs * 2.2;
-      s += `<g stroke="#8a8279" stroke-width="${fs * 0.06}" fill="none" pointer-events="none"><path d="M${b.x} ${y0}H${b.x + b.w}M${b.x} ${y0 - fs * 0.4}V${y0 + fs * 0.4}M${b.x + b.w} ${y0 - fs * 0.4}V${y0 + fs * 0.4}M${x0} ${b.y}V${b.y + b.h}M${x0 - fs * 0.4} ${b.y}H${x0 + fs * 0.4}M${x0 - fs * 0.4} ${b.y + b.h}H${x0 + fs * 0.4}"/></g><g font-size="${fs * 0.75}" fill="#4f4840" text-anchor="middle" pointer-events="none"><text x="${b.x + b.w / 2}" y="${y0 - fs * 0.4}">${Math.round(b.w).toLocaleString("ko-KR")} cm</text><text x="${x0 - fs * 0.4}" y="${b.y + b.h / 2}" transform="rotate(-90 ${x0 - fs * 0.4} ${b.y + b.h / 2})">${Math.round(b.h).toLocaleString("ko-KR")} cm</text></g>`;
+      s += `<g stroke="#696966" stroke-width="${fs * 0.06}" fill="none" pointer-events="none"><path d="M${b.x} ${y0}H${b.x + b.w}M${b.x} ${y0 - fs * 0.4}V${y0 + fs * 0.4}M${b.x + b.w} ${y0 - fs * 0.4}V${y0 + fs * 0.4}M${x0} ${b.y}V${b.y + b.h}M${x0 - fs * 0.4} ${b.y}H${x0 + fs * 0.4}M${x0 - fs * 0.4} ${b.y + b.h}H${x0 + fs * 0.4}"/></g><g font-size="${fs * 0.9}" font-weight="600" fill="#1C1C1A" text-anchor="middle" pointer-events="none"><text x="${b.x + b.w / 2}" y="${y0 - fs * 0.4}">${Math.round(b.w).toLocaleString("ko-KR")} cm</text><text x="${x0 - fs * 0.4}" y="${b.y + b.h / 2}" transform="rotate(-90 ${x0 - fs * 0.4} ${b.y + b.h / 2})">${Math.round(b.h).toLocaleString("ko-KR")} cm</text></g>`;
     }
     return s;
   }
@@ -768,7 +775,7 @@
     let lines = "", labels = "";
     const used = [];
     for (const {vertical, sign, from, mid, d, wall} of gaps) {
-      const color = d < 0 || (checks33 && d>0 && d<60) ? "#b42318" : wall ? "#176a9b" : "#087451";
+      const color = d < 0 || (checks33 && d>0 && d<60) ? "#FF5A36" : wall ? "#FF5A36" : "#1C1C1A";
       const center = from + sign*Math.max(0,d)/2;
       const x = vertical ? mid : center, y = vertical ? center : mid;
       if (d > 0) {
@@ -810,7 +817,7 @@
         if(p.ops.some(o=>doorHit33(o,b))){doors++;bad.add(i);}
         if(p.rooms.length&&!p.rooms.some(r=>b.x>=r.x&&b.y>=r.y&&b.x+b.w<=r.x+r.w&&b.y+b.h<=r.y+r.h)){outside++;bad.add(i);}
       });
-      bad.forEach(i=>{const b=ibox(i);if(room&&!touches(room,b))return;out+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="#b42318" stroke-width="${fs*.16}" pointer-events="none"/>`;});
+      bad.forEach(i=>{const b=ibox(i);if(room&&!touches(room,b))return;out+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="#FF5A36" stroke-width="${fs*.16}" pointer-events="none"/>`;});
     }
     const parts=[pairs?`겹침 ${pairs}쌍`:"",narrow?`통로 60cm 미만 · 가구 ${narrow}개`:"",doors?`문 열림 반경 내 가구 ${doors}개`:"",outside?`방 밖 가구 ${outside}개`:""].filter(Boolean);
     $("warn33").textContent=checks33?(parts.length?parts.join(" · "):"문제 없음"):"충돌 경고 꺼짐";
@@ -856,7 +863,7 @@
       if (!p) return;
       cv.setAttribute("viewBox", [vb.x,vb.y,vb.w,vb.h].join(" "));
       cv.innerHTML = [...p.rooms,...p.items.map(ibox)].map(b =>
-        `<rect x="${esc(b.x)}" y="${esc(b.y)}" width="${esc(b.w)}" height="${esc(b.h)}" fill="none" stroke="#795538" stroke-width="3"/>`).join("");
+        `<rect x="${esc(b.x)}" y="${esc(b.y)}" width="${esc(b.w)}" height="${esc(b.h)}" fill="none" stroke="#1C1C1A" stroke-width="3"/>`).join("");
       if (tab==="furn" && !$("furnList")?.childElementCount) basicFurniture();
     }
   }
@@ -882,16 +889,16 @@
     for(const i of members()){
       if(i.id===sel)continue;
       const b=ibox(i);
-      s+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="#9a6738" stroke-width="${fs*.2}" pointer-events="none"/>`;
+      s+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="#FF5A36" stroke-width="${fs*.2}" pointer-events="none"/>`;
     }
     if (sb) {
-      s += `<rect x="${sb.x - 4}" y="${sb.y - 4}" width="${sb.w + 8}" height="${sb.h + 8}" fill="none" stroke="#9a6738" stroke-width="${fs * 0.18}" stroke-dasharray="${fs * 0.5} ${fs * 0.3}" pointer-events="none"/>`;
-      if (sb.k !== "op") s += `<g pointer-events="none"><rect x="${sb.x + sb.w / 2 - fs * 2.6}" y="${sb.y - fs * 1.9}" width="${fs * 5.2}" height="${fs * 1.3}" rx="${fs * 0.65}" fill="#9a6738"/><text x="${sb.x + sb.w / 2}" y="${sb.y - fs * 0.95}" font-size="${fs * 0.72}" fill="#fff" text-anchor="middle" font-weight="700">${Math.round(sb.k === "room" ? sb.w : sb.o.w)}×${Math.round(sb.k === "room" ? sb.h : sb.o.d)}</text></g>`;
+      s += `<rect x="${sb.x - 4}" y="${sb.y - 4}" width="${sb.w + 8}" height="${sb.h + 8}" fill="none" stroke="#FF5A36" stroke-width="${fs * 0.18}" stroke-dasharray="${fs * 0.5} ${fs * 0.3}" pointer-events="none"/>`;
+      if (sb.k !== "op") s += `<g pointer-events="none"><rect x="${sb.x + sb.w / 2 - fs * 2.6}" y="${sb.y - fs * 1.9}" width="${fs * 5.2}" height="${fs * 1.3}" rx="${fs * 0.65}" fill="#1C1C1A"/><text x="${sb.x + sb.w / 2}" y="${sb.y - fs * 0.95}" font-size="${fs * 0.72}" fill="#fff" text-anchor="middle" font-weight="700">${Math.round(sb.k === "room" ? sb.w : sb.o.w)}×${Math.round(sb.k === "room" ? sb.h : sb.o.d)}</text></g>`;
     }
-    if (temp && temp.t === "rect") s += `<rect x="${temp.x}" y="${temp.y}" width="${temp.w}" height="${temp.h}" fill="rgba(154,103,56,.15)" stroke="#9a6738" stroke-width="${fs * 0.15}" stroke-dasharray="${fs * 0.4} ${fs * 0.3}"/><text x="${temp.x + temp.w / 2}" y="${temp.y + temp.h / 2}" font-size="${fs}" text-anchor="middle" fill="#7d5129" font-weight="700">${Math.round(temp.w)}×${Math.round(temp.h)}</text>`;
+    if (temp && temp.t === "rect") s += `<rect x="${temp.x}" y="${temp.y}" width="${temp.w}" height="${temp.h}" fill="rgba(255,90,54,.15)" stroke="#FF5A36" stroke-width="${fs * 0.15}" stroke-dasharray="${fs * 0.4} ${fs * 0.3}"/><text x="${temp.x + temp.w / 2}" y="${temp.y + temp.h / 2}" font-size="${fs}" text-anchor="middle" fill="#1C1C1A" font-weight="700">${Math.round(temp.w)}×${Math.round(temp.h)}</text>`;
     if (temp && temp.t === "cal" && temp.pts.length) {
       const [a, b2] = temp.pts;
-      s += `<g fill="#fff" stroke="#2f6fb5" stroke-width="${fs * 0.18}">${b2 ? `<path d="M${a.x} ${a.y}L${b2.x} ${b2.y}" fill="none"/>` : ""}<circle cx="${a.x}" cy="${a.y}" r="${fs * 0.45}"/>${b2 ? `<circle cx="${b2.x}" cy="${b2.y}" r="${fs * 0.45}"/>` : ""}</g>`;
+      s += `<g fill="#fff" stroke="#696966" stroke-width="${fs * 0.18}">${b2 ? `<path d="M${a.x} ${a.y}L${b2.x} ${b2.y}" fill="none"/>` : ""}<circle cx="${a.x}" cy="${a.y}" r="${fs * 0.45}"/>${b2 ? `<circle cx="${b2.x}" cy="${b2.y}" r="${fs * 0.45}"/>` : ""}</g>`;
     }
     s += inspect33(p,sb,fs);
     cv.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
@@ -1342,7 +1349,7 @@
     } else if (tab === "light") {
       t.innerHTML = `<div class="grid">${LIGHTS.map((f) => `<button type="button" class="it" data-addl="${f.k}">${miniSvg(f.k, Math.max(f.w, 30), Math.max(f.d, 30))}<b>${f.n}</b><span>${f.k === "down" ? "천장 매입" : f.w + "×" + f.d}</span></button>`).join("")}</div><p class="note">조명·에어컨·콘센트·스위치는 상담 자료에 개수로 정리돼요. 전기 설비는 위치 참고용이에요.</p>`;
     } else if (tab === "open") {
-      t.innerHTML = `<div class="grid">${OPS.map((f, i) => `<button type="button" class="it" data-addo="${i}"><svg viewBox="0 0 64 44" aria-hidden="true">${f.t === "door" ? '<path d="M14 36H50" stroke="#2e2a27" stroke-width="5"/><path d="M18 36V10" stroke="#3a332d" stroke-width="2.5"/><path d="M44 36A26 26 0 0 0 18 10" fill="none" stroke="#8a8279" stroke-width="1.5"/>' : `<path d="M${f.len > 200 ? 6 : 14} 22H${f.len > 200 ? 58 : 50}" stroke="#2e2a27" stroke-width="9"/><rect x="${f.len > 200 ? 8 : 16}" y="19" width="${f.len > 200 ? 48 : 32}" height="6" fill="#d5e8f6" stroke="#2f6fb5"/>`}</svg><b>${f.n}</b><span>${f.len} cm</span></button>`).join("")}</div><p class="note">놓은 뒤 벽 근처로 끌어다 놓으면 벽에 딱 붙어요. 문을 고르고 ↻ 버튼을 누르면 여는 방향이 바뀌어요.</p>`;
+      t.innerHTML = `<div class="grid">${OPS.map((f, i) => `<button type="button" class="it" data-addo="${i}"><svg viewBox="0 0 64 44" aria-hidden="true">${f.t === "door" ? '<path d="M14 36H50" stroke="#1C1C1A" stroke-width="5"/><path d="M18 36V10" stroke="#1C1C1A" stroke-width="2.5"/><path d="M44 36A26 26 0 0 0 18 10" fill="none" stroke="#696966" stroke-width="1.5"/>' : `<path d="M${f.len > 200 ? 6 : 14} 22H${f.len > 200 ? 58 : 50}" stroke="#1C1C1A" stroke-width="9"/><rect x="${f.len > 200 ? 8 : 16}" y="19" width="${f.len > 200 ? 48 : 32}" height="6" fill="#E6E5E1" stroke="#696966"/>`}</svg><b>${f.n}</b><span>${f.len} cm</span></button>`).join("")}</div><p class="note">놓은 뒤 벽 근처로 끌어다 놓으면 벽에 딱 붙어요. 문을 고르고 ↻ 버튼을 누르면 여는 방향이 바뀌어요.</p>`;
     } else if (tab === "room") {
       t.innerHTML =
         `<div class="row"><button type="button" class="${mode === "draw" ? "pri" : "sec"}" data-draw>${mode === "draw" ? "그리는 중 · 끝내기" : "손가락으로 방 그리기"}</button><button type="button" class="sec" data-addroom>크기로 방 추가</button></div>` +
@@ -3022,9 +3029,9 @@
 
   /* ---------- 관리 메뉴 ---------- */
   function preview31(p) {
-    if (!p.rooms.length) return `<svg class="preview31" viewBox="0 0 160 100" aria-hidden="true"><rect x="30" y="15" width="100" height="70" rx="4" fill="none" stroke="#9a6738" stroke-dasharray="5 4"/><path d="M80 39v22M69 50h22" stroke="#9a6738" stroke-width="2"/></svg>`;
+    if (!p.rooms.length) return `<svg class="preview31" viewBox="0 0 160 100" aria-hidden="true"><rect x="30" y="15" width="100" height="70" rx="4" fill="none" stroke="#FF5A36" stroke-dasharray="5 4"/><path d="M80 39v22M69 50h22" stroke="#FF5A36" stroke-width="2"/></svg>`;
     const x=Math.min(...p.rooms.map(r=>r.x)), y=Math.min(...p.rooms.map(r=>r.y)), w=Math.max(...p.rooms.map(r=>r.x+r.w))-x, h=Math.max(...p.rooms.map(r=>r.y+r.h))-y;
-    return `<svg class="preview31" viewBox="${x-30} ${y-30} ${w+60} ${h+60}" aria-hidden="true">${p.rooms.map(r=>`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fl(r.fl).c}" stroke="#51463b" stroke-width="7"/>`).join("")}${(p.ops||[]).filter(o=>o.t==="win").map(o=>`<path d="M${o.x} ${o.y}l${o.o==="h"?o.len:0} ${o.o==="v"?o.len:0}" stroke="#6896b7" stroke-width="10"/>`).join("")}</svg>`;
+    return `<svg class="preview31" viewBox="${x-30} ${y-30} ${w+60} ${h+60}" aria-hidden="true">${p.rooms.map(r=>`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fl(r.fl).c}" stroke="#1C1C1A" stroke-width="7"/>`).join("")}${(p.ops||[]).filter(o=>o.t==="win").map(o=>`<path d="M${o.x} ${o.y}l${o.o==="h"?o.len:0} ${o.o==="v"?o.len:0}" stroke="#696966" stroke-width="10"/>`).join("")}</svg>`;
   }
   function setPanel(open) {
     const was = $("editor31").classList.contains("panelClosed");
@@ -3509,41 +3516,139 @@
     const size=Math.max(iso?(w+h)*.866:span,top)/23;
     const pad=size*1.6;
     const point=(x,y,z)=>[(x-y)*.866,(x+y)/2-z];
-    const face=(pts,color)=>`<polygon points="${pts.join(' ')}" fill="${color}" stroke="#655d50" stroke-width="1"/>`;
-    const badge=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="${size*.64}" fill="#354f49"/><text x="${x}" y="${y+size*.31}" font-size="${size*.88}" text-anchor="middle" fill="white">${n}</text>`;
+    const face=(pts,color)=>`<polygon points="${pts.join(' ')}" fill="${color}" stroke="#1C1C1A" stroke-opacity=".12" stroke-width=".6"/>`;
+    const badge=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="${size*.64}" fill="#1C1C1A"/><text x="${x}" y="${y+size*.31}" font-size="${size*.88}" text-anchor="middle" fill="white">${n}</text>`;
     let svg,view;
     if(iso){
       view=[-h*.866-pad,-top-pad,(w+h)*.866+2*pad,top+(w+h)/2+2*pad];
-      svg=patDefs().replaceAll('pf-','view22-')+
-        face([point(0,0,0),point(w,0,0),point(w,0,ceiling),point(0,0,ceiling)],wall.c)+
-        face([point(0,0,0),point(0,h,0),point(0,h,ceiling),point(0,0,ceiling)],wall.c)+
-        `<rect width="${w}" height="${h}" transform="matrix(.866 .5 -.866 .5 0 0)" fill="url(#view22-${floor.id})" stroke="#867962"/>`;
-      const depth=a=>a.i.k==='rug'?-1:a.x+a.y+(a.w+a.h)/2;
-      for(const a of [...rows].sort((a,b)=>depth(a)-depth(b))){
-        const {x,y,z}=a,X=x+a.w,Y=y+a.h;
-        svg+=face([point(x,Y,0),point(X,Y,0),point(X,Y,z),point(x,Y,z)],'#b79879')+
-          face([point(X,y,0),point(X,Y,0),point(X,Y,z),point(X,y,z)],'#92745b')+
-          face([point(x,y,z),point(X,y,z),point(X,Y,z),point(x,Y,z)],a.i.k==='rug'?'#b1c4bc':'#efdbc2')+
-          badge(...point((x+X)/2,(y+Y)/2,z),a.num);
+      const oak='#C89F6D', fabric='#8E9A8B', white='#F4F3EF', metal='#2B2B2B';
+      const shade=(c,k)=>'#'+c.slice(1).match(/../g).map(v=>Math.round(parseInt(v,16)*k).toString(16).padStart(2,'0')).join('');
+      const plane=(x,y,X,Y,z)=>[point(x,y,z),point(X,y,z),point(X,Y,z),point(x,Y,z)];
+      function block(x,y,X,Y,z,Z,c){
+        const a=plane(x,y,X,Y,z), b=plane(x,y,X,Y,Z);
+        return face([a[3],a[2],b[2],b[3]],shade(c,.85))+
+          face([a[1],a[2],b[2],b[1]],shade(c,.7))+face(b,c);
       }
+      const base=plane(0,0,w,h,0);
+      svg=patDefs().replaceAll('pf-','view22-')+
+        `<clipPath id="floor24"><polygon points="${base.join(' ')}"/></clipPath>
+        <rect width="${w}" height="${h}" transform="matrix(.866 .5 -.866 .5 0 0)" fill="url(#view22-${floor.id})"/>`;
+      // 카메라 반대쪽 두 벽만 세우고, 네 방향 창의 빛은 바닥에 한정한다.
+      let sun='';
+      for(const horizontal of [true,false]){
+        const length=horizontal?w:h, depth=horizontal?h:w;
+        const segment=(a,b,z,Z,c=wall.c)=>horizontal?
+          block(a,-12,b,0,z,Z,c):block(-12,a,0,b,z,Z,c);
+        let end=0;
+        const openings=p.ops.filter(o=>o.o===(horizontal?'h':'v'))
+          .sort((a,b)=>horizontal?a.x-b.x:a.y-b.y);
+        for(const o of openings){
+          const distance=horizontal?o.y-r.y:o.x-r.x;
+          const start=horizontal?o.x-r.x:o.y-r.y;
+          const near=Math.abs(distance-depth)<=6;
+          if(!near && Math.abs(distance)>6)continue;
+          const a=Math.max(near?0:end,start), b=Math.min(length,start+o.len);
+          if(b<=a)continue;
+          if(o.t==='win'){
+            const ray=(t,d)=>horizontal?point(t+d*.28,near?h-d:d,0):point(near?w-d:d,t+d*.28,0);
+            const d=Math.min(depth,180);
+            sun+=face([ray(a,d*.3),ray(b,d*.3),ray(b,d),ray(a,d)],'#FFF1DC');
+          }
+          if(near)continue;
+          if(a>end)svg+=segment(end,a,0,ceiling);
+          if(o.t==='win'){
+            const mid=(a+b)/2;
+            svg+=segment(a,b,0,82)+segment(a,b,82,86,white)+segment(mid-1,mid+1,86,210,white);
+          }
+          svg+=segment(a,b,210,ceiling);
+          end=b;
+        }
+        if(end<length)svg+=segment(end,length,0,ceiling);
+      }
+      svg+=`<g clip-path="url(#floor24)" opacity=".72">${sun}</g>`;
+      const depth=a=>a.i.k==='rug'?-1:a.x+a.y+(a.w+a.h)/2;
+      let badges='';
+      for(const a of [...rows].sort((a,b)=>depth(a)-depth(b))){
+        const {x,y,w:W,h:H,z,i,num}=a, k=i.k;
+        const parts=[];
+        // 가구 로컬 좌표(0~1)를 평면도와 같은 반전·회전 순서로 변환한다.
+        function local(u,v){
+          if(i.mirror)u=1-u;
+          for(let t=((i.r||0)%360+360)%360;t>=90;t-=90)[u,v]=[1-v,u];
+          return [x+W*u,y+H*v];
+        }
+        function part(u,v,U,V,l,L,c){
+          const [a,b]=local(u,v),[d,e]=local(U,V);
+          parts.push({bottom:l,depth:a+b+d+e,shape:block(Math.min(a,d),Math.min(b,e),Math.max(a,d),Math.max(b,e),l*z,L*z,c)});
+        }
+        if(['sofa2','sofa3','chair','module','chaise','lounge','massage'].includes(k)){
+          const count=k==='sofa3'||k==='chaise'?3:k==='sofa2'?2:1;
+          const front=k==='chaise'?.6:1;
+          part(0,0,1,front,0,.33,fabric);
+          for(let j=0;j<count;j++){
+            const l=.1+.8*j/count, right=l+.8/count-.008;
+            if(front<1&&!j)part(l,front,right,1,0,.33,fabric);
+            part(l,.2,right,j?front:1,.33,.56,fabric);
+            part(l,0,right,.2,.33,1,fabric);
+          }
+          for(const u of [0,.9])part(u,0,u+.1,front,.33,.76,fabric);
+        }else if(/^(bed|single|kidBed)/.test(k)){
+          part(0,0,1,1,0,.35,oak);
+          part(.02,.02,.98,.98,.35,.72,white);
+          part(.01,.32,.99,.99,.72,.9,fabric);
+          const n=i.w>120?2:1;
+          for(let j=0;j<n;j++)part(.06+j/n,.06,(j+1)/n-.06,.26,.72,1,white);
+        }else if(k==='roundDining'){
+          const rim=height=>Array.from({length:32},(_,j)=>{
+            const angle=j*Math.PI/16;
+            return point(x+W*(1+Math.cos(angle))/2,y+H*(1+Math.sin(angle))/2,height);
+          });
+          part(.27,.27,.73,.73,0,.05,metal);
+          part(.44,.44,.56,.56,.05,.92,metal);
+          const edge=rim(.92*z), surface=rim(z);
+          parts.push({bottom:.92,shape:face(edge,shade(oak,.7))+face(surface,oak)});
+        }else if(/^(dine|desk|kidDesk|bigDesk|ctable|side|bench|stool|dresser|dchair|diningChair)/.test(k)){
+          const chair=k==='dchair'||k==='diningChair', top=chair?.54:1;
+          for(const u of [.07,.85])for(const v of [.07,.85])part(u,v,u+.08,v+.08,0,top-.09,metal);
+          part(0,0,1,1,top-.09,top,chair?fabric:oak);
+          if(chair)part(0,0,1,.1,top,1,oak);
+        }else if(k==='floorLamp'){
+          part(.18,.18,.82,.82,0,.04,metal);
+          part(.46,.46,.54,.54,.04,.76,metal);
+          part(0,0,1,1,.76,1,white);
+        }else if(/Shelf$|^shelf$/.test(k)){
+          for(const u of [0,.95])part(u,0,u+.05,1,0,1,oak);
+          for(let j=0;j<=3;j++)part(.05,0,.95,1,j*.32,j*.32+.04,oak);
+        }else if(k==='rug')part(0,0,1,1,0,1,fabric);
+        else{
+          const wood=/^(tv|ward|night|drawers|cab|audioCab|coffeeCab|shoeCab|island)$/.test(k);
+          part(0,0,1,1,0,.96,wood?oak:white);
+          part(0,0,1,1,.96,1,wood?oak:metal);
+        }
+        parts.sort((a,b)=>a.bottom-b.bottom||a.depth-b.depth);
+        svg+=`<g opacity=".18" clip-path="url(#floor24)">${face(plane(x+3,y+3,x+W+5,y+H+5,0),metal)}</g>
+          <g data-model="${num}" role="button" tabindex="0" aria-pressed="false" aria-label="${esc(i.n)}">${parts.map(p=>p.shape).join('')}</g>`;
+        badges+=`<g data-badge="${num}">${badge(...point(x+W/2,y+H/2,z),num)}</g>`;
+      }
+      svg+=badges;
     }else{
       view=[-pad,-top-pad,span+2*pad,top+2*pad];
       svg=`<rect y="-230" width="${span}" height="230" fill="${wall.c}" stroke="#827364"/><rect width="${span}" height="8" fill="${floor.c}"/>`;
       for(const a of [...rows].sort((a,b)=>Number(a.fixture)-Number(b.fixture)||a.gap-b.gap)){
         const {left,width,z,fixture,ac}=a,c=left+width/2;
         if(fixture){
-          svg+=`<rect x="${left}" y="${-z-(ac?0:5)}" width="${width}" height="10" fill="${ac?'#287ba1':'#cc5428'}" stroke="white"/>`+
+          svg+=`<rect x="${left}" y="${-z-(ac?0:5)}" width="${width}" height="10" fill="${ac?'#696966':'#FF5A36'}" stroke="white"/>`+
             badge(c,-z+(ac?1:-1)*size*1.25,a.num);
         }else{
           svg+=`<rect x="${left}" y="${-z}" width="${width}" height="${z}" fill="#dfbd94" fill-opacity=".64" stroke="#70573f"/>`+badge(c,-z+Math.min(z/2,size),a.num);
         }
       }
     }
-    return `<svg role="img" aria-label="${iso?'조감도':'벽 입면도'}" viewBox="${view.join(' ')}">${svg}</svg>
+    return `<svg role="${iso?'group':'img'}" aria-label="${iso?'조감도':'벽 입면도'}" viewBox="${view.join(' ')}">${svg}</svg>
       <b>${iso?w+' × '+h+' cm · '+floor.n+' · '+wall.n:'벽 폭 '+span+' cm · 천장 230 cm 가정'}</b>
-      <p class="note">${iso?'가구를 단순한 상자로 표시해요.':'방 전체를 투영해요. 주황은 가장 가까운 벽의 콘센트·스위치, 파랑은 천장 에어컨이에요. 겹침은 벽과의 거리도 확인하세요.'}</p>
+      <p class="note">${iso?'가구를 누르면 목록 번호가 보여요. 앞쪽 두 벽은 숨겼어요.':'방 전체를 투영해요. 주황은 가장 가까운 벽의 콘센트·스위치, 회색은 천장 에어컨이에요. 겹침은 벽과의 거리도 확인하세요.'}</p>
       <ol>${rows.map(a=>`<li>${esc(a.i.n)} · ${a.ac?'천장':a.fixture?'중심':'높이'} ${f1(a.z)} cm${a.ac||!measuredHeight(a.i)?' (추정)':''}${iso?'':' · 벽에서 '+f1(a.gap)+' cm'}</li>`).join('')}</ol>
-      <p class="note">문·창은 생략했어요. 추정값은 현장에서 확인해 주세요.</p>`;
+      <p class="note">${iso?'창턱 86 cm, 문·창 상단 210 cm, 천장 230 cm로 가정했어요.':'문·창은 생략했어요.'} 추정값은 현장에서 확인해 주세요.</p>`;
   }
   $("preview22").onclick=()=>{
     const p=P();
@@ -3556,6 +3661,20 @@
       for(const b of $("views22").children)b.setAttribute("aria-pressed",Number(b.dataset.side)===side);
       $("scene22").innerHTML=roomPreview(p,p.rooms[$("room22").value],side);
     }
+    const scene=$("scene22");
+    scene.onclick=e=>{
+      const model=e.target.closest('[data-model]');
+      const selected=model?.getAttribute('aria-pressed')==='false'?model.dataset.model:null;
+      for(const g of scene.querySelectorAll('[data-model]'))g.setAttribute('aria-pressed',g.dataset.model===selected);
+      for(const g of scene.querySelectorAll('[data-badge]'))g.classList.toggle('visible',g.dataset.badge===selected);
+      scene.querySelectorAll('li').forEach((li,j)=>li.classList.toggle('active',j+1===Number(selected)));
+    };
+    scene.onkeydown=e=>{
+      if(e.target.hasAttribute('data-model') && ['Enter',' '].includes(e.key)){
+        e.preventDefault();
+        scene.onclick(e);
+      }
+    };
     $("room22").onchange=refresh;
     $("views22").onclick=e=>{
       if(e.target.dataset.side===undefined)return;
@@ -3626,7 +3745,7 @@
       const pts=a=>a.map(q=>q.x+','+q.y).join(' '),mid=a=>({x:a.reduce((s,q)=>s+q.x,0)/a.length,y:a.reduce((s,q)=>s+q.y,0)/a.length});
       const bb=(k,t,dis)=>`<button type="button" data-g531="${k}" ${dis?'disabled':''}>${t}</button>`;
       dlg('정밀 설계',`<p class="note">초안은 기존 도면과 따로 저장돼요. 아직 가구·문·창·상담 자료·오늘 하루 면적에는 반영되지 않아요. <b>바꿀 때마다 자동으로 저장돼요.</b></p><div class="geo531bar">${bb('undo','↶ 되돌리기',!history.length)}${bb('redo','↷ 다시',!future.length)}${bb('rect','+ 직사각')}${bb('L','+ ㄱ자')}${bb('U','+ ㄷ자')}${bb('angle','+ 사선')}${bb('free',free?'자유형 취소':'+ 자유형')}</div>`+
-        `<svg id="geo531cv" viewBox="${x} ${y} ${w} ${h}" aria-label="정밀 도면" class="noTouch">${g.rooms.map(q=>`<polygon data-r531="${esc(q.id)}" points="${pts(q.points)}" fill="${q.id===selected?'#e7d5bc':'#f5ede3'}" stroke="#9a6738" stroke-width="${q.thickness}"/>`).join('')}${g.rooms.map(q=>{const m=mid(q.points);return `<text x="${m.x}" y="${m.y}" font-size="${12*u}" text-anchor="middle" dominant-baseline="middle" fill="#5b4636" pointer-events="none">${esc(q.name)}</text>`;}).join('')}${r?r.points.map((q,i)=>`<circle data-vis531="${i}" cx="${q.x}" cy="${q.y}" r="${9*u}" fill="${i===vertex?'#9a6738':'white'}" stroke="#9a6738" stroke-width="${2*u}" pointer-events="none"/><circle data-v531="${i}" cx="${q.x}" cy="${q.y}" r="${22*u}" fill="transparent"/>`).join(''):''}${free?`<polyline points="${pts(free)}" fill="none" stroke="#176a9b" stroke-width="${3*u}"/>${free.map(q=>`<circle cx="${q.x}" cy="${q.y}" r="${5*u}" fill="#176a9b"/>`).join('')}`:''}</svg>`+
+        `<svg id="geo531cv" viewBox="${x} ${y} ${w} ${h}" aria-label="정밀 도면" class="noTouch">${g.rooms.map(q=>`<polygon data-r531="${esc(q.id)}" points="${pts(q.points)}" fill="${q.id===selected?'#E6E5E1':'#F7F7F5'}" stroke="#1C1C1A" stroke-width="${q.thickness}"/>`).join('')}${g.rooms.map(q=>{const m=mid(q.points);return `<text x="${m.x}" y="${m.y}" font-size="${12*u}" text-anchor="middle" dominant-baseline="middle" fill="#1C1C1A" pointer-events="none">${esc(q.name)}</text>`;}).join('')}${r?r.points.map((q,i)=>`<circle data-vis531="${i}" cx="${q.x}" cy="${q.y}" r="${9*u}" fill="${i===vertex?'#FF5A36':'white'}" stroke="#FF5A36" stroke-width="${2*u}" pointer-events="none"/><circle data-v531="${i}" cx="${q.x}" cy="${q.y}" r="${22*u}" fill="transparent"/>`).join(''):''}${free?`<polyline points="${pts(free)}" fill="none" stroke="#FF5A36" stroke-width="${3*u}"/>${free.map(q=>`<circle cx="${q.x}" cy="${q.y}" r="${5*u}" fill="#FF5A36"/>`).join('')}`:''}</svg>`+
         (free?`<p class="note">도면을 눌러 꼭짓점을 차례로 찍어 주세요 (5cm 단위). 지금 ${free.length}개</p><button type="button" class="sec" data-g531="finish">자유형 완성</button>`:`<p class="note">꼭짓점을 끌어서 옮기거나, 아래에서 좌표를 직접 넣을 수 있어요.</p>`)+
         `<label class="f">공간 선택<select id="geo531room">${g.rooms.map(q=>`<option value="${esc(q.id)}" ${q.id===selected?'selected':''}>${esc(q.name)} · ${area531(q.points).toFixed(2)}㎡</option>`).join('')}</select></label>`+
         (r?`<label class="f">꼭짓점<select id="geo531vertex">${r.points.map((q,i)=>`<option value="${i}" ${i===vertex?'selected':''}>${i+1}번: ${q.x}, ${q.y} cm</option>`).join('')}</select></label><div class="row"><label class="f">X(cm)<input id="geo531x" type="number" step="any" inputmode="numeric" value="${r.points[vertex]?.x??0}"></label><label class="f">Y(cm)<input id="geo531y" type="number" step="any" inputmode="numeric" value="${r.points[vertex]?.y??0}"></label></div><label class="f">선택 꼭짓점에서 다음 점까지 길이(cm)<input id="geo531len" type="number" min="1" step="1" value="${Math.round(Math.hypot(r.points[(vertex+1)%r.points.length].x-r.points[vertex].x,r.points[(vertex+1)%r.points.length].y-r.points[vertex].y))}"></label><label class="f">선택 변 방향 각도 (도, 오른쪽 0°·아래 90°)<input id="geo531angle" type="number" step="1" value="${Math.round(Math.atan2(r.points[(vertex+1)%r.points.length].y-r.points[vertex].y,r.points[(vertex+1)%r.points.length].x-r.points[vertex].x)*180/Math.PI+360)%360}"></label><label class="chk"><input type="checkbox" id="geo531link" ${linked?'checked':''}><span>붙어 있는 방의 같은 꼭짓점도 함께 옮기기</span></label><div class="geo531bar">${bb('point','좌표 적용')}${bb('edge','선택 변 길이 적용')}${bb('angleedge','선택 변 각도 적용')}${bb('insert','다음 변에 점 추가')}${bb('remove','점 삭제')}${bb('delete','공간 삭제')}</div><div class="row"><label class="f">이름<input id="geo531name" maxlength="30" value="${esc(r.name)}"></label><label class="f">벽 두께(cm)<input id="geo531th" type="number" step="any" inputmode="numeric" value="${r.thickness}"></label><label class="f">천장 높이(cm)<input id="geo531ht" type="number" step="any" inputmode="numeric" value="${r.height}"></label></div><div class="geo531bar">${bb('props','이름·두께·높이 적용')}</div><div class="row"><label class="f">선택 벽 두께(cm)<input id="edgeTh" type="number" value="${edgeProp531(r,vertex).thickness}"></label><label class="f">선택 벽 높이(cm)<input id="edgeHt" type="number" value="${edgeProp531(r,vertex).height}"></label></div>${bb('edgeprops','선택 벽 속성 적용')}<p class="note">점 추가·삭제 시 변경되지 않은 벽의 속성은 유지돼요. 분할·합쳐진 벽은 기본값을 사용해요.</p>`:'')+
