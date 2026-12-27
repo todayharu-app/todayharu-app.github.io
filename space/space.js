@@ -1283,18 +1283,59 @@
     return rooms;
   }
 
+  // 색이 밀집한 가장 큰 띠를 찾되 작은 틈(벽, 치수선)은 이어서 본다.
+  function estimatePlanCrop({data,width:w,height:h}) {
+    function band(counts, span) {
+      const n = counts.length, gap = Math.ceil(n*.04);
+      let start = 0, end = -gap-1, mass = 0, best = 0, bounds = [0,n];
+      counts.forEach((count,i)=>{
+        if (count < span*.12) return;
+        if (i-end > gap) { start = i; mass = 0; }
+        end = i;
+        mass += count;
+        if (mass > best) { best = mass; bounds = [start,end+1]; }
+      });
+      const [a,b] = bounds, pad = Math.ceil(n*.05);
+      if (b-a < n*.15 || b-a >= n*.68) return [0,n];
+      return [Math.max(0,a-pad),Math.min(n,b+pad)];
+    }
+    const rows = new Uint16Array(h), color = new Uint8Array(w*h);
+    for (let i=0; i<color.length; i++) {
+      const j=i*4, r=data[j], g=data[j+1], b=data[j+2];
+      const diff = Math.max(r,g,b)-Math.min(r,g,b);
+      if (diff>=10 && diff<=125 && r+g+b>285 && r+g+b<735) {
+        color[i]=1;
+        rows[Math.floor(i/w)]++;
+      }
+    }
+    const [y,bottom] = band(rows,w);
+    const cols = new Uint16Array(w);
+    for (let i=y*w; i<bottom*w; i++) cols[i%w]+=color[i];
+    const [x,right] = band(cols,bottom-y);
+    return [x,right,y,bottom];
+  }
+
   function planDialog(name) {
     const names = ["거실","침실","주방","욕실","발코니","현관","드레스룸","기타"];
     let boxes = [], original, selected = [], left, right, top;
     dlg("평면도 캡처로 방 자동 입력",
-      `<p class="note">도면만 잘라 올려 주세요. 사진은 이 기기에서만 분석하고 밑그림으로 선택하면 기기에 저장해요.</p>
+      `<p class="note"><a href="https://m.land.naver.com" target="_blank" rel="noopener noreferrer">네이버 부동산에서 평면도 찾기 (새 탭)</a><br>검색 → 캡처 → 돌아와 첨부</p>
+      <p class="note">사진은 이 기기에서만 분석하고 밑그림으로 선택하면 기기에 저장해요.</p>
       <input id="planFile" type="file" accept="image/*,.heic,.heif" aria-label="평면도 캡처">
+      <div id="planCrop" hidden>
+        <p class="note">평면도가 박스 안에 들어오도록 경계를 조정해 주세요.</p>
+        <canvas id="cropView" aria-label="분석할 평면도 영역"></canvas>
+        <div class="cropEdges">${["왼쪽","오른쪽","위","아래"].map(n=>`<label>${n}<input type="range" min="0"></label>`).join("")}</div>
+        <button type="button" class="sec" id="cropAll">전체 선택</button>
+        <button type="button" class="pri" id="cropApply">선택 영역 분석</button>
+      </div>
+      <button type="button" class="sec" id="cropEdit" hidden>영역 다시 조정</button>
       <p id="planStatus" class="note" role="status"></p>
       <button type="button" id="planTrace" class="sec" hidden>이 사진으로 따라 그리기</button>
       <canvas id="planPreview" hidden aria-label="번호별 방 후보"></canvas>
       <div id="planRows"></div>
       <label class="f">선택 영역 가로 치수(mm)<input id="planWidth" type="number" required min="300" max="300000" inputmode="numeric" placeholder="예: 11000"></label>
-      <p class="note">선택한 방의 왼쪽 끝부터 오른쪽 끝까지(파란 점선 사이) 입력하세요. 이름은 임시로 지정되며 생성 후 크기를 수정할 수 있어요.</p>
+      <p class="note">선택한 방의 왼쪽 끝부터 오른쪽 끝까지(파란 점선 사이) 입력하세요. 파란 점선 사이에 해당하는 도면 아래 치수 숫자의 합을 쓰면 돼요. 이름은 임시로 지정되며 생성 후 크기를 수정할 수 있어요.</p>
       <label class="chk"><input id="planBg" type="checkbox" checked>원본 사진을 밑그림으로 저장</label>
       <button id="planSave" class="pri" value="ok" disabled>새 평면도 만들기</button>`, () => {
         if (!selected.length) return false;
@@ -1320,7 +1361,7 @@
       if (file.disabled || !source) return;
       const tracing = scale === undefined;
       if (tracing || $("planBg").checked) {
-        const controls = [file,save,trace,width,$("planBg"),...rows.querySelectorAll("input,select")];
+        const controls = [file,edit,save,trace,width,$("planBg"),...rows.querySelectorAll("input,select")];
         controls.forEach(el=>el.disabled=true);
         status.textContent = "밑그림 저장 중…";
         try {
@@ -1333,9 +1374,9 @@
         }
         if (!file.isConnected || !$("dlg").open) return imgDel(p.bg.id);
         if (!tracing) {
-          p.bg.sc = scale*canvas.width/p.bg.w;
-          p.bg.x = -left*scale;
-          p.bg.y = -top*scale;
+          p.bg.sc = scale*full.width/p.bg.w;
+          p.bg.x = -(left+cropX)*scale;
+          p.bg.y = -(top+cropY)*scale;
         }
       }
       showEditor();
@@ -1390,41 +1431,89 @@
       if (e.target.type === "checkbox") width.value = "";
       preview();
     };
+    const crop = $("planCrop"), edit = $("cropEdit"), view = $("cropView");
+    const edges = [...crop.querySelectorAll("input")];
+    const full = document.createElement("canvas"), photo = full.getContext("2d");
+    const pen = view.getContext("2d");
+    let cropX, cropY;
+    function clearResults() {
+      boxes = []; selected = [];
+      trace.hidden = edit.hidden = save.disabled = canvas.hidden = true;
+      width.value = "";
+      rows.replaceChildren();
+      status.textContent = "";
+    }
+    function drawCrop() {
+      const [x,r,y,b] = edges.map(el=>el.valueAsNumber);
+      pen.drawImage(full,0,0);
+      pen.fillStyle = "rgba(0,0,0,.55)";
+      pen.fillRect(0,0,view.width,view.height);
+      pen.drawImage(full,x,y,r-x,b-y,x,y,r-x,b-y);
+      pen.strokeStyle = "#1764ed";
+      pen.lineWidth = Math.max(2,Math.max(view.width,view.height)/100);
+      pen.strokeRect(x,y,r-x,b-y);
+    }
+    function setCrop(values) {
+      edges.forEach((el,i)=>{
+        el.max = i<2 ? full.width : full.height;
+        el.value = values[i];
+      });
+      crop.hidden = false;
+      drawCrop();
+    }
+    edges.forEach((el,i)=>el.oninput = ()=>{
+      const other = edges[i^1].valueAsNumber;
+      el.value = i%2 ? Math.max(other+1,el.valueAsNumber) : Math.min(other-1,el.valueAsNumber);
+      drawCrop();
+    });
+    $("cropAll").onclick = ()=>setCrop([0,full.width,0,full.height]);
+    edit.onclick = ()=>{
+      clearResults();
+      crop.hidden = false;
+    };
+    $("cropApply").onclick = ()=>{
+      const [x,r,y,b] = edges.map(el=>el.valueAsNumber);
+      cropX = x; cropY = y;
+      canvas.width = r-x;
+      canvas.height = b-y;
+      original = photo.getImageData(x,y,r-x,b-y);
+      crop.hidden = true;
+      edit.hidden = false;
+      boxes = floorBoxes(original);
+      boxes.forEach((a,i)=>{
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `<label class="chk"><input type="checkbox">후보 ${i+1}${a.overlap ? " (겹침)" : ""}</label>
+          <label class="f"><select aria-label="후보 ${i+1} 이름">${names.map(n=>`<option>${n}</option>`).join("")}</select></label>`;
+        a.check = row.querySelector("input");
+        a.check.checked = !a.overlap;
+        a.type = row.querySelector("select");
+        a.type.value = i ? "침실" : "거실";
+        rows.append(row);
+      });
+      canvas.hidden = false;
+      preview();
+    };
     file.onchange = async () => {
       const image = file.files[0];
       if (!image) return;
-      boxes = []; selected = []; source = null;
-      trace.hidden = true;
-      width.value = "";
-      rows.replaceChildren();
-      save.disabled = canvas.hidden = true;
-      status.textContent = "분석 중…";
+      clearResults();
+      crop.hidden = true;
+      source = null;
+      status.textContent = "사진을 여는 중…";
       let bitmap;
       try {
         bitmap = await decodePhoto(image);
         if (!file.isConnected || !$("dlg").open || file.files[0] !== image) return;
         const ratio = Math.min(1,960/Math.max(bitmap.width,bitmap.height));
-        canvas.width = Math.round(bitmap.width*ratio);
-        canvas.height = Math.round(bitmap.height*ratio);
-        ctx.fillStyle = "white";
-        ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-        original = ctx.getImageData(0,0,canvas.width,canvas.height);
+        full.width = view.width = Math.max(1,Math.round(bitmap.width*ratio));
+        full.height = view.height = Math.max(1,Math.round(bitmap.height*ratio));
+        photo.fillStyle = "white";
+        photo.fillRect(0,0,full.width,full.height);
+        photo.drawImage(bitmap,0,0,full.width,full.height);
         source = image;
-        boxes = floorBoxes(original);
-        boxes.forEach((a,i)=>{
-          const row = document.createElement("div");
-          row.className = "row";
-          row.innerHTML = `<label class="chk"><input type="checkbox">후보 ${i+1}${a.overlap ? " (겹침)" : ""}</label>
-            <label class="f"><select aria-label="후보 ${i+1} 이름">${names.map(n=>`<option>${n}</option>`).join("")}</select></label>`;
-          a.check = row.querySelector("input");
-          a.check.checked = !a.overlap;
-          a.type = row.querySelector("select");
-          a.type.value = i ? "침실" : "거실";
-          rows.append(row);
-        });
-        canvas.hidden = false;
-        preview();
+        setCrop(estimatePlanCrop(photo.getImageData(0,0,full.width,full.height)));
+        status.textContent = "";
       } catch {
         if (file.files[0] === image) status.textContent = "이미지를 읽지 못했어요. PNG, JPEG, WebP 파일을 선택해 주세요.";
       } finally { bitmap?.close?.(); }
@@ -1437,7 +1526,7 @@
       first ? "하루 공간에 오신 걸 환영해요" : "새 평면도",
       (first ? `<p class="note">평면도에 가구와 바닥·벽지를 배치해 보고, 매장 상담에 쓸 도면으로 뽑을 수 있어요. 기록은 이 휴대폰에만 저장돼요.</p>` : "") +
         `<label class="f">이름<input name="pn" maxlength="20" value="${D.projects.some((x) => !x.sample) ? "이사 갈 집" : "우리 집"}"></label>` +
-        `<div class="ops"><button type="button" class="op big" data-photo="1"><b>평면도 사진으로 따라 그리기</b><span>내 평면도 사진을 깔고 길이를 맞춘 뒤 그려요</span></button><button type="button" class="op big" data-plan="1"><b>평면도 캡처로 방 자동 입력 (베타)</b><span>바닥색으로 찾은 방을 확인하고 새 도면을 만들어요</span></button>${Object.entries(TPL)
+        `<div class="ops"><button type="button" class="op big" data-photo="1"><b>평면도 사진으로 따라 그리기</b><span>내 평면도 사진을 깔고 길이를 맞춘 뒤 그려요</span></button><button type="button" class="op big" data-plan="1"><b>평면도 캡처로 방 자동 입력</b><span>바닥색으로 찾은 방을 확인하고 새 도면을 만들어요</span></button>${Object.entries(TPL)
           .map(([k, t]) => `<button type="button" class="op" data-tpl="${k}">${preview31(t.make())}<b>${t.n.split(" (")[0]}</b><span>${t.n.includes("(") ? t.n.split("(")[1].replace(")", "") : ""}</span></button>`)
           .join("")}<button type="button" class="op" data-tpl="blank">${preview31({rooms:[],ops:[]})}<b>빈 도면</b><span>방을 직접 그려요</span></button></div>`,
       null,
