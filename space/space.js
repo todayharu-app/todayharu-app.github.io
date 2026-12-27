@@ -1064,19 +1064,22 @@
     try { return await createImageBitmap(f); }
     catch { return loadImg(f); }
   }
-  async function storePhoto(f) {
+  async function storePhoto(f, region) {
     const bmp = await decodePhoto(f),
+      [x,y,width,height] = region
+        ? region.map((v,i)=>v*(i%2 ? bmp.height : bmp.width))
+        : [0,0,bmp.width,bmp.height],
       M = 1800,
-      k = Math.min(1, M / Math.max(bmp.width, bmp.height)),
-      w = Math.round(bmp.width * k),
-      h = Math.round(bmp.height * k);
+      k = Math.min(1, M / Math.max(width,height)),
+      w = Math.max(1,Math.round(width*k)),
+      h = Math.max(1,Math.round(height*k));
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
     const ctx = c.getContext("2d");
     ctx.fillStyle = "white";
     ctx.fillRect(0,0,w,h);
-    try { ctx.drawImage(bmp, 0, 0, w, h); }
+    try { ctx.drawImage(bmp,x,y,width,height,0,0,w,h); }
     finally { bmp.close?.(); }
     const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
     if (!blob) throw new Error();
@@ -1285,34 +1288,40 @@
 
   // 색이 밀집한 가장 큰 띠를 찾되 작은 틈(벽, 치수선)은 이어서 본다.
   function estimatePlanCrop({data,width:w,height:h}) {
-    function band(counts, span) {
-      const n = counts.length, gap = Math.ceil(n*.04);
-      let start = 0, end = -gap-1, mass = 0, best = 0, bounds = [0,n];
-      counts.forEach((count,i)=>{
-        if (count < span*.12) return;
-        if (i-end > gap) { start = i; mass = 0; }
-        end = i;
-        mass += count;
-        if (mass > best) { best = mass; bounds = [start,end+1]; }
-      });
-      const [a,b] = bounds, pad = Math.ceil(n*.05);
-      if (b-a < n*.15 || b-a >= n*.68) return [0,n];
-      return [Math.max(0,a-pad),Math.min(n,b+pad)];
-    }
-    const rows = new Uint16Array(h), color = new Uint8Array(w*h);
-    for (let i=0; i<color.length; i++) {
-      const j=i*4, r=data[j], g=data[j+1], b=data[j+2];
-      const diff = Math.max(r,g,b)-Math.min(r,g,b);
-      if (diff>=10 && diff<=125 && r+g+b>285 && r+g+b<735) {
-        color[i]=1;
-        rows[Math.floor(i/w)]++;
+    // 긴 흰 띠로 구획을 나눈 뒤, 진한 선과 바닥색이 많은 구획을 고른다.
+    function band(horizontal, from, to) {
+      const n = horizontal ? h : w, span = to-from;
+      const gap = Math.max(3,Math.ceil(Math.min(w,h)*.016));
+      let start = 0, last = -gap-1, score = 0, best = 0, bounds;
+      const walls = new Uint16Array(n);
+      for (let i=0;i<n;i++) {
+        let ink = 0, floor = 0;
+        for (let j=from;j<to;j++) {
+          const k = 4*(horizontal ? i*w+j : j*w+i);
+          const r=data[k], g=data[k+1], b=data[k+2], sum=r+g+b;
+          if (Math.min(r,g,b)<238) ink++;
+          if (sum<390) walls[i]++;
+          else if (Math.max(r,g,b)-Math.min(r,g,b)>=12 && sum<735) floor++;
+        }
+        if (ink<span*.012) continue;
+        if (i-last>gap) { start=i; score=0; }
+        last=i;
+        score+=walls[i]*2+floor;
+        if (score>best) { best=score; bounds=[start,i+1]; }
       }
+      if (!bounds) return null;
+      let [lo,hi]=bounds;
+      while (lo<hi && walls[lo]<span*.07) lo++;
+      while (hi>lo && walls[hi-1]<span*.07) hi--;
+      return hi>lo ? [lo,hi] : null;
     }
-    const [y,bottom] = band(rows,w);
-    const cols = new Uint16Array(w);
-    for (let i=y*w; i<bottom*w; i++) cols[i%w]+=color[i];
-    const [x,right] = band(cols,bottom-y);
-    return [x,right,y,bottom];
+    const rows=band(true,0,w);
+    const cols=rows && band(false,...rows);
+    if (!cols) return null;
+    const [x,r]=cols, [y,b]=rows, area=(r-x)*(b-y)/(w*h);
+    if (area<.15 || area>.85 || r-x>=w*.98 || b-y>=h*.98) return null;
+    const pad=Math.ceil(Math.max(r-x,b-y)*.025);
+    return [Math.max(0,x-pad),Math.min(w,r+pad),Math.max(0,y-pad),Math.min(h,b+pad)];
   }
 
   function planDialog(name) {
@@ -1323,11 +1332,11 @@
       <p class="note">사진은 이 기기에서만 분석하고 밑그림으로 선택하면 기기에 저장해요.</p>
       <input id="planFile" type="file" accept="image/*,.heic,.heif" aria-label="평면도 캡처">
       <div id="planCrop" hidden>
-        <p class="note">평면도가 박스 안에 들어오도록 경계를 조정해 주세요.</p>
-        <canvas id="cropView" aria-label="분석할 평면도 영역"></canvas>
-        <div class="cropEdges">${["왼쪽","오른쪽","위","아래"].map(n=>`<label>${n}<input type="range" min="0"></label>`).join("")}</div>
+        <p class="note" id="cropHint" aria-live="polite"></p>
+        <div id="cropStage"><canvas id="cropView" aria-label="분석할 평면도 영역"></canvas></div>
+        <button type="button" class="sec" id="cropAuto">자동 맞춤</button>
         <button type="button" class="sec" id="cropAll">전체 선택</button>
-        <button type="button" class="pri" id="cropApply">선택 영역 분석</button>
+        <button type="button" class="pri" id="cropApply">이 영역 분석</button>
       </div>
       <button type="button" class="sec" id="cropEdit" hidden>영역 다시 조정</button>
       <p id="planStatus" class="note" role="status"></p>
@@ -1339,7 +1348,7 @@
       <button type="button" class="sec" id="resetWidth">치수 초기화</button></div>
       <output id="widthTotal" for="planWidth" role="status"></output>
       <p class="note">선택한 방의 왼쪽 끝부터 오른쪽 끝까지(파란 점선 사이) 입력하세요. 치수를 +로 연결하거나 숫자를 하나씩 입력하고 ‘구간 더하기’를 누르세요. 이름은 임시로 지정되며 생성 후 크기를 수정할 수 있어요.</p>
-      <label class="chk"><input id="planBg" type="checkbox" checked>원본 사진을 밑그림으로 저장</label>
+      <label class="chk"><input id="planBg" type="checkbox" checked>잘린 이미지를 밑그림으로 저장</label>
       <button id="planSave" class="pri" value="ok" disabled>새 평면도 만들기</button>`, () => {
         if (!selected.length) return false;
         const total = updateWidth(true);
@@ -1407,7 +1416,7 @@
         controls.forEach(el=>el.disabled=true);
         status.textContent = "밑그림 저장 중…";
         try {
-          p.bg = await storePhoto(source);
+          p.bg = await storePhoto(source, region);
         } catch {
           controls.forEach(el=>el.disabled=false);
           save.disabled = !selected.length;
@@ -1416,9 +1425,9 @@
         }
         if (!file.isConnected || !$("dlg").open) return imgDel(p.bg.id);
         if (!tracing) {
-          p.bg.sc = scale*full.width/p.bg.w;
-          p.bg.x = -(left+cropX)*scale;
-          p.bg.y = -(top+cropY)*scale;
+          p.bg.sc = scale*original.width/p.bg.w;
+          p.bg.x = -left*scale;
+          p.bg.y = -top*scale;
         }
       }
       showEditor();
@@ -1474,10 +1483,10 @@
       preview();
     };
     const crop = $("planCrop"), edit = $("cropEdit"), view = $("cropView");
-    const edges = [...crop.querySelectorAll("input")];
+    const stage = $("cropStage");
     const full = document.createElement("canvas"), photo = full.getContext("2d");
     const pen = view.getContext("2d");
-    let cropX, cropY;
+    let edges, estimate, drag, region;
     function clearResults() {
       boxes = []; selected = [];
       trace.hidden = edit.hidden = save.disabled = canvas.hidden = true;
@@ -1486,7 +1495,7 @@
       status.textContent = "";
     }
     function drawCrop() {
-      const [x,r,y,b] = edges.map(el=>el.valueAsNumber);
+      const [x,r,y,b] = edges;
       pen.drawImage(full,0,0);
       pen.fillStyle = "rgba(0,0,0,.55)";
       pen.fillRect(0,0,view.width,view.height);
@@ -1494,28 +1503,69 @@
       pen.strokeStyle = "#1764ed";
       pen.lineWidth = Math.max(2,Math.max(view.width,view.height)/100);
       pen.strokeRect(x,y,r-x,b-y);
+      pen.fillStyle = "white";
+      for (const cx of [x,(x+r)/2,r]) {
+        for (const cy of [y,(y+b)/2,b]) {
+          if (cx!==x && cx!==r && cy!==y && cy!==b) continue;
+          pen.beginPath();
+          pen.arc(cx,cy,pen.lineWidth*1.8,0,2*Math.PI);
+          pen.fill();
+          pen.stroke();
+        }
+      }
     }
     function setCrop(values) {
-      edges.forEach((el,i)=>{
-        el.max = i<2 ? full.width : full.height;
-        el.value = values[i];
-      });
+      drag = null;
+      edges = values || [Math.floor(full.width*.1),Math.ceil(full.width*.9),Math.floor(full.height*.2),Math.ceil(full.height*.8)];
+      $("cropHint").textContent = (values ? "" : "도면을 찾기 어려워 중앙을 선택했어요. 직접 맞춰 주세요. ") +
+        "모서리나 변을 끌어 크기를 바꾸고 안쪽을 끌어 이동하세요.";
       crop.hidden = false;
       drawCrop();
     }
-    edges.forEach((el,i)=>el.oninput = ()=>{
-      const other = edges[i^1].valueAsNumber;
-      el.value = i%2 ? Math.max(other+1,el.valueAsNumber) : Math.min(other-1,el.valueAsNumber);
+    // 화면 기준 양쪽 22px까지 잡을 수 있도록 캔버스 바깥 여백도 포함한다.
+    stage.onpointerdown = e=>{
+      if (drag || e.button!==0) return;
+      const rect=view.getBoundingClientRect();
+      const sx=full.width/rect.width, sy=full.height/rect.height;
+      const x=(e.clientX-rect.left)*sx, y=(e.clientY-rect.top)*sy;
+      const [l,r,t,b]=edges;
+      if (x<l-22*sx || x>r+22*sx || y<t-22*sy || y>b+22*sy) return;
+      function side(pos,a,b,unit) {
+        const near = pos-a < b-pos ? 0 : 1;
+        return Math.abs(pos-(near ? b : a))<=22*unit ? near : -1;
+      }
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx,sy,start:edges.slice(),
+        horizontal:side(x,l,r,sx),vertical:side(y,t,b,sy)};
+      stage.setPointerCapture(e.pointerId);
+    };
+    stage.onpointermove = e=>{
+      if (drag?.id!==e.pointerId) return;
+      const {start,horizontal,vertical}=drag;
+      function adjust(i,side,delta,max,unit) {
+        const a=start[i], b=start[i+1], d=Math.round(delta*unit);
+        const min=Math.min(b-a,Math.ceil(44*unit));
+        if (side===0) edges[i]=Math.max(0,Math.min(b-min,a+d));
+        else if (side===1) edges[i+1]=Math.min(max,Math.max(a+min,b+d));
+        else if (horizontal<0 && vertical<0) {
+          const shift=Math.max(-a,Math.min(max-b,d));
+          edges[i]=a+shift;
+          edges[i+1]=b+shift;
+        }
+      }
+      adjust(0,horizontal,e.clientX-drag.x,full.width,drag.sx);
+      adjust(2,vertical,e.clientY-drag.y,full.height,drag.sy);
       drawCrop();
-    });
+    };
+    stage.onlostpointercapture = e=>{ if (drag?.id===e.pointerId) drag=null; };
+    $("cropAuto").onclick = ()=>setCrop(estimate?.slice());
     $("cropAll").onclick = ()=>setCrop([0,full.width,0,full.height]);
     edit.onclick = ()=>{
       clearResults();
       crop.hidden = false;
     };
     $("cropApply").onclick = ()=>{
-      const [x,r,y,b] = edges.map(el=>el.valueAsNumber);
-      cropX = x; cropY = y;
+      const [x,r,y,b] = edges;
+      region = [x/full.width,y/full.height,(r-x)/full.width,(b-y)/full.height];
       canvas.width = r-x;
       canvas.height = b-y;
       original = photo.getImageData(x,y,r-x,b-y);
@@ -1554,7 +1604,8 @@
         photo.fillRect(0,0,full.width,full.height);
         photo.drawImage(bitmap,0,0,full.width,full.height);
         source = image;
-        setCrop(estimatePlanCrop(photo.getImageData(0,0,full.width,full.height)));
+        estimate = estimatePlanCrop(photo.getImageData(0,0,full.width,full.height));
+        setCrop(estimate?.slice());
         status.textContent = "";
       } catch {
         if (file.files[0] === image) status.textContent = "이미지를 읽지 못했어요. PNG, JPEG, WebP 파일을 선택해 주세요.";
