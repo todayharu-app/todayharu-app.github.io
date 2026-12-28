@@ -261,6 +261,12 @@
     }
   }
   const P = () => D.projects.find((p) => p.id === D.current) || D.projects[0];
+  let lastSaved;
+  function writeDesigns(data) {
+    const raw = JSON.stringify(data);
+    localStorage.setItem(DKEY, raw);
+    lastSaved = raw;
+  }
   function persist() {
     if (storageBlocked) {
       $("saveState").textContent = "저장 중지";
@@ -268,10 +274,11 @@
       return;
     }
     try {
-      localStorage.setItem(DKEY, JSON.stringify(D));
+      writeDesigns(D);
       if (D.projects.some((p) => !p.sample)) localStorage.setItem(SKEY, JSON.stringify(summary()));
       else localStorage.removeItem(SKEY);
       $("saveState").textContent = "저장됨";
+      return true;
     } catch (e) {
       $("saveState").textContent = "저장 확인 필요";
       toast("저장 공간이 부족해요. 백업을 받고 오래된 평면도를 지워 주세요.");
@@ -3214,7 +3221,7 @@
          Number.isFinite(i.w)&&Number.isFinite(i.d)&&!custom.some(f=>f.k===i.k))custom.push(i);
     }
     const candidate = { ...D, custom, current: copies[0].id, projects: [...D.projects.filter((x) => !x.sample), ...copies] };
-    localStorage.setItem(DKEY, JSON.stringify(candidate));
+    writeDesigns(candidate);
     D = candidate;
     sample = null;
     undo = [];
@@ -3771,7 +3778,7 @@
   function valid531(p){const g=p.geometry531;if(g===undefined)return true;return !!g&&g.version===2&&g.unit==='cm'&&Array.isArray(g.sourceRooms)&&Array.isArray(g.sourceOps)&&Array.isArray(g.rooms)&&g.rooms.length<=100&&new Set(g.rooms.map(r=>r&&r.id)).size===g.rooms.length&&g.rooms.every(r=>r&&typeof r.id==='string'&&typeof r.name==='string'&&polygon531(r.points)&&Number.isFinite(r.thickness)&&r.thickness>=1&&r.thickness<=100&&Number.isFinite(r.height)&&r.height>=50&&r.height<=1000&&(!r.edgeProps||(Array.isArray(r.edgeProps)&&r.edgeProps.length===r.points.length&&r.edgeProps.every(e=>e===null||(e&&Number.isInteger(e.thickness)&&e.thickness>=1&&e.thickness<=100&&Number.isInteger(e.height)&&e.height>=50&&e.height<=1000)))));}
   function edgeProp531(r,i){return r.edgeProps?.[i]||{thickness:r.thickness,height:r.height};}
   function graph531(g){const nodes=[],walls=[],rooms=[],map=new Map(),edges=new Map();for(const r of g.rooms){const ids=r.points.map(p=>{const k=p.x+','+p.y;if(!map.has(k)){const id='n:'+k;map.set(k,id);nodes.push({id,...p});}return map.get(k);});const boundary=ids.map((a,i)=>{const b=ids[(i+1)%ids.length],k=[a,b].sort().join('|');if(!edges.has(k)){const id='w:'+k;edges.set(k,id);walls.push({id,start:a,end:b,...edgeProp531(r,i)});}return edges.get(k);});rooms.push({id:r.id,name:r.name,nodes:ids,boundary,height:r.height,elevation:0});}return {version:2,unit:'cm',nodes,walls,rooms};}
-  function save531(p,g){const old=p.geometry531;p.geometry531={...copy531(g),graph:graph531(g)};try{localStorage.setItem(DKEY,JSON.stringify(D));return true;}catch(e){if(old===undefined)delete p.geometry531;else p.geometry531=old;toast('저장 공간이 부족해 초안을 저장하지 못했어요.');return false;}}
+  function save531(p,g){const old=p.geometry531;p.geometry531={...copy531(g),graph:graph531(g)};try{writeDesigns(D);return true;}catch(e){if(old===undefined)delete p.geometry531;else p.geometry531=old;toast('저장 공간이 부족해 초안을 저장하지 못했어요.');return false;}}
   function precision531(start){const p=P();if(p.sample){toast('먼저 내 평면도를 만들어 주세요.');return;}if(p.geometry531&&!valid531(p)){toast('정밀 초안 데이터를 확인할 수 없어요. 기존 도면은 그대로예요.');return;}
     if(!p.geometry531&&!start){dlg('정밀 설계',`<p class="note">지금 도면의 방 구조를 복사해서 ㄱ자·ㄷ자·사선처럼 반듯하지 않은 방을 꼭짓점 단위로 그려 볼 수 있어요.</p><p class="note">초안은 기존 도면과 따로 저장되고, 아직 가구·문·창·상담 자료·오늘 하루 면적에는 반영되지 않아요.</p><button type="button" class="pri" data-g531start>초안 만들기</button><button type="button" class="sec" data-x>닫기</button>`,null);return;}
     let g=copy531(p.geometry531||migrate531(p)),history=[],future=[],selected=g.rooms[0]?.id||'',vertex=0,free=null,linked=true;
@@ -3945,14 +3952,50 @@
   viewFamily();
   if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
     const sw = navigator.serviceWorker;
-    let controlled = !!sw.controller, refreshing = false;
+    const banner = $("updateBanner"), button = $("applyUpdate");
+    let initial = sw.controller;
+    let applying = false, timer;
+    function retry() {
+      applying = $("app").inert = button.disabled = false;
+      toast("업데이트를 완료하지 못했어요. 다시 시도해 주세요.");
+    }
     sw.addEventListener("controllerchange", () => {
-      if (!controlled) { controlled = true; return; }
-      if (refreshing || !sw.controller) return;
-      refreshing = true;
-      location.reload();
+      if (!sw.controller) return;
+      if (!initial) { initial = sw.controller; return; }
+      if (applying) location.reload();
+      else banner.hidden = false;
     });
-    addEventListener("load", () => sw.register("./sw.js", { scope: "./" }).catch(() => {}));
+    async function checkUpdate() {
+      const registration = await sw.register("./sw.js", { scope: "./", updateViaCache: "none" });
+      function watch() {
+        if (registration.waiting && sw.controller) banner.hidden = false;
+        const worker = registration.installing;
+        worker?.addEventListener("statechange", () => {
+          if (worker.state === "installed" && sw.controller) banner.hidden = false;
+        });
+      }
+      registration.addEventListener("updatefound", watch);
+      watch();
+      button.onclick = () => {
+        if (drag || mode || $("dlg").open) return toast("편집을 마친 뒤 새로고침해 주세요.");
+        try {
+          if (lastSaved !== undefined && localStorage.getItem(DKEY) !== lastSaved)
+            return toast("다른 창에서 설계가 변경됐어요. 현재 작업을 백업해 주세요.");
+          if (!persist()) return;
+          const worker = registration.waiting;
+          if (!worker && sw.controller !== initial) return location.reload();
+          if (!worker) return retry();
+          applying = $("app").inert = button.disabled = true;
+          worker.postMessage({ type: "SKIP_WAITING" });
+          timer = setTimeout(retry, 10000);
+        } catch {
+          clearTimeout(timer);
+          retry();
+        }
+      };
+      await registration.update();
+    }
+    addEventListener("load", () => checkUpdate().catch(() => {}));
   }
 })();
 

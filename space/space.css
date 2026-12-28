@@ -284,3 +284,21 @@ button:focus-visible,[data-model]:focus-visible{outline:2px solid var(--accent);
 .camera25{display:flex;justify-content:center;gap:5px}
 .camera25 .sec{min-width:44px;min-height:44px;padding:0 8px}
 .room3d output{display:block;color:var(--oak2);font-size:14px;margin:8px 0}
+
+#updateBanner {
+  flex:none;
+  margin:8px auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  width:min(360px,calc(100% - 24px));
+  padding:8px 10px 8px 18px;
+  border-radius:16px;
+  background:#332d28;
+  color:white;
+  box-shadow:0 6px 22px #332d2833;
+}
+#applyUpdate {background:#fff;color:#332d28;border:0;border-radius:10px;padding:0 14px;min-height:44px;font-weight:700}
+#applyUpdate:disabled {opacity:.6}
+@media print {#updateBanner {display:none}}
