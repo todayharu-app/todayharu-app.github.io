@@ -3584,9 +3584,9 @@
           for(let t=((i.r||0)%360+360)%360;t>=90;t-=90)[u,v]=[1-v,u];
           return [x+W*u,y+H*v];
         }
-        function part(u,v,U,V,l,L,c){
+        function part(u,v,U,V,l,L,c,finish){
           const [a,b]=local(u,v),[d,e]=local(U,V);
-          solids.push({x:a,y:b,X:d,Y:e,z:l*z,Z:L*z,c,num,k});
+          solids.push({x:a,y:b,X:d,Y:e,z:l*z,Z:L*z,c,num,k,finish});
           parts.push({bottom:l,depth:a+b+d+e,shape:block(Math.min(a,d),Math.min(b,e),Math.max(a,d),Math.max(b,e),l*z,L*z,c)});
         }
         if(['sofa2','sofa3','chair','module','chaise','lounge','massage'].includes(k)){
@@ -3598,14 +3598,20 @@
             if(front<1&&!j)part(l,front,right,1,0,.33,fabric);
             part(l,.2,right,j?front:1,.33,.56,fabric);
             part(l,0,right,.2,.33,1,fabric);
+            if(!j||j===count-1){
+              const u=j?right-.14:l;
+              part(u,.2,u+.14,.34,.56,.87,'#D7B18D','cloth');
+            }
           }
           for(const u of [0,.9])part(u,0,u+.1,front,.33,.76,fabric);
         }else if(/^(bed|single|kidBed)/.test(k)){
           part(0,0,1,1,0,.35,oak);
-          part(.02,.02,.98,.98,.35,.72,white);
+          part(.02,.02,.98,.98,.35,.72,white,'cloth');
+          part(0,0,1,.02,.35,1,oak);
+          part(.01,.32,.99,.44,.9,.98,'#BBC7B9','cloth');
           part(.01,.32,.99,.99,.72,.9,fabric);
           const n=i.w>120?2:1;
-          for(let j=0;j<n;j++)part(.06+j/n,.06,(j+1)/n-.06,.26,.72,1,white);
+          for(let j=0;j<n;j++)part(.06+j/n,.06,(j+1)/n-.06,.26,.72,1,white,'cloth');
         }else if(k==='roundDining'){
           const rim=height=>Array.from({length:32},(_,j)=>{
             const angle=j*Math.PI/16;
@@ -3627,7 +3633,12 @@
           part(0,0,1,1,.76,1,white);
         }else if(/Shelf$|^shelf$/.test(k)){
           for(const u of [0,.95])part(u,0,u+.05,1,0,1,oak);
-          for(let j=0;j<=3;j++)part(.05,0,.95,1,j*.32,j*.32+.04,oak);
+          const levels=Math.max(2,Math.min(7,Math.round(z/36)));
+          for(let j=0;j<=levels;j++){
+            const base=.97*j/levels;
+            part(.05,0,.95,1,base,base+.03,oak);
+            if(j<levels&&i.w>=90)part(.48,0,.52,1,base+.03,base+.97/levels,oak);
+          }
         }else if(k==='bunk'){
           for(const u of [0,.93])for(const v of [0,.95])part(u,v,u+.07,v+.05,0,1,oak);
           for(const l of [.08,.76]){
@@ -3641,7 +3652,16 @@
           part(0,.18,.55,.82,.48,.76,fabric);
           part(.42,0,1,.68,.63,.9,'#56745D');
           part(.23,.38,.69,1,.74,1,fabric);
-        }else if(['ward','cab','shoeCab','fridge','kimchi','drawers','night','tv'].includes(k)){
+        }else if(k==='tv'){
+          part(0,0,1,1,0,.09,metal);
+          part(0,0,1,1,.91,1,oak);
+          part(0,0,1,.06,.09,.91,metal);
+          part(.32,.06,.68,.94,.47,.53,oak);
+          for(const u of [0,.68]){
+            part(u,.06,u+.32,.96,.09,.91,oak);
+            part(u+.08,.96,u+.24,1,.74,.79,metal);
+          }
+        }else if(['ward','cab','shoeCab','fridge','kimchi','drawers','night'].includes(k)){
           const appliance=['fridge','kimchi'].includes(k);
           const drawers=['drawers','night'].includes(k);
           const n=drawers?3:2;
@@ -3651,7 +3671,10 @@
             const U=drawers?1:(j+1)/n, V=drawers?(j+1)/n:1;
             part(u+.01,.93,U-.01,.98,v+.01,V-.01,appliance?'#D8DBDC':oak);
             const mid=(u+U)/2;
-            part(mid-.07,.98,mid+.07,1,(v+V)/2,(v+V)/2+.025,metal);
+            if(appliance){
+              const handle=j?.54:.46;
+              part(handle-.017,.98,handle+.017,1,.34,.74,metal);
+            }else part(mid-.07,.98,mid+.07,1,(v+V)/2,(v+V)/2+.025,metal);
           }
         }else if(k==='rug')part(0,0,1,1,0,1,fabric);
         else{
@@ -3688,9 +3711,9 @@
     const p=P();
     if(!p.rooms.length)return toast("방을 먼저 추가해 주세요");
     dlg("조감·입면 · 읽기 전용",`<label class="f">공간<select id="room22">${p.rooms.map((r,j)=>`<option value="${j}" ${r===(focused()||p.rooms.find(q=>q.id===sel))?'selected':''}>${esc(r.n)}</option>`).join('')}</select></label>
-      <div id="views22">${['조감','위벽','오른벽','아래벽','왼벽'].map((n,j)=>`<button type="button" class="sec" data-side="${j-1}">${n}</button>`).join('')}</div>
+      <div id="views22">${['집 구경','조감','위벽','오른벽','아래벽','왼벽'].map((n,j)=>`<button type="button" class="sec" data-side="${j-2}">${n}</button>`).join('')}</div>
       <div id="scene22" aria-live="polite"></div>`,null);
-    let side=-1, dispose;
+    let side=-1, dispose, tour;
     const dialog=$("dlg");
     const release=()=>{dispose?.(); dispose=null;};
     dialog.addEventListener("close",release,{once:true});
@@ -3698,14 +3721,40 @@
       release();
       for(const b of $("views22").children)b.setAttribute("aria-pressed",Number(b.dataset.side)===side);
       const r=p.rooms[$("room22").value], solids=[];
+      if(side===-2){
+        const status=document.createElement("p");
+        status.textContent="집을 준비하고 있어요…";
+        scene.replaceChildren(status);
+        const current=()=>dialog.open && status.isConnected;
+        const failed=()=>{
+          if(!current())return;
+          release();
+          tour=null;
+          status.textContent="집 구경을 열 수 없어요. WebGL 지원과 이동할 빈 공간을 확인해 주세요.";
+        };
+        try{
+          const {mount}=await import("./room3d.js?v=plan29");
+          if(!current())return;
+          const rooms=p.rooms.map(room=>{
+            const parts=[];
+            roomPreview(p,room,-1,parts);
+            return {...room,parts,floor:fl(room.fl),wall:wl(room.wl).c};
+          });
+          tour={rooms,select:$("room22"),blocks:p.items.filter(i=>i.k!=="rug").map(ibox)};
+          dispose=mount(scene,r,p.ops,[],null,null,failed,tour);
+          status.hidden=true;
+        }catch{failed();}
+        return;
+      }
+      tour=null;
       scene.innerHTML=roomPreview(p,r,side,solids);
       if(side>=0)return;
       const svg=scene.querySelector("svg");
       const current=()=>dialog.open && svg.isConnected;
       try{
         if(!window.WebGLRenderingContext)return;
-        const {mount}=await import("./room3d.js");
-        if(current())dispose=mount(scene,r,p.ops,solids,fl(r.fl).c,wl(r.wl).c,release);
+        const {mount}=await import("./room3d.js?v=plan29");
+        if(current())dispose=mount(scene,r,p.ops,solids,fl(r.fl),wl(r.wl).c,release);
       }catch{
         // 로드 실패나 WebGL 초기화 실패 시 기존 SVG를 그대로 사용한다.
         if(current())release();
@@ -3726,7 +3775,10 @@
         scene.onclick(e);
       }
     };
-    $("room22").onchange=refresh;
+    $("room22").onchange=()=>{
+      if(tour?.enter)tour.enter(tour.rooms[tour.select.selectedIndex]);
+      else refresh();
+    };
     $("views22").onclick=e=>{
       if(e.target.dataset.side===undefined)return;
       side=Number(e.target.dataset.side);
