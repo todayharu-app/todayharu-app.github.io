@@ -103,6 +103,7 @@
     { k: "ac1", n: "1way 에어컨", w: 100, d: 40 },
   ];
   const OPS = [
+    { t: "open", n: "개방 통로", len: 180 },
     { t: "door", n: "여닫이문", len: 90 },
     { t: "win", n: "창문", len: 120 },
     { t: "win", n: "큰 창(발코니)", len: 240 },
@@ -119,7 +120,7 @@
       n: "원룸 (약 25㎡)",
       make: () => ({
         rooms: [R("방", 0, 0, 420, 420), R("욕실", 420, 0, 180, 200, "tileG"), R("현관·주방", 420, 200, 180, 220, "tileW")],
-        ops: [O("win", 120, 0, 180, "h"), O("door", 420, 70, 80, "v", 1), O("door", 600, 300, 90, "v")],
+        ops: [O("open", 420, 200, 220, "v"), O("win", 120, 0, 180, "h"), O("door", 420, 70, 80, "v", 1), O("door", 600, 300, 90, "v")],
       }),
     },
     two: {
@@ -128,20 +129,24 @@
         rooms: [
           R("거실", 0, 0, 400, 380),
           R("주방", 0, 380, 400, 270, "tileW"),
-          R("안방", 400, 0, 320, 380),
+          R("안방", 400, 0, 320, 260),
+          R("복도", 400, 260, 320, 120),
           R("침실", 400, 380, 320, 270),
-          R("현관", 720, 0, 180, 180, "tileG"),
-          R("팬트리", 720, 180, 180, 200),
+          R("현관", 720, 180, 180, 200, "tileG"),
+          R("팬트리", 720, 0, 180, 180),
           R("욕실", 720, 380, 180, 270, "tileG"),
         ],
         ops: [
           O("win", 80, 0, 240, "h"),
           O("win", 480, 0, 160, "h"),
-          O("door", 400, 260, 90, "v", 1),
+          O("open", 0, 380, 400, "h"),
+          O("open", 400, 260, 120, "v"),
+          O("open", 720, 260, 120, "v"),
+          O("door", 440, 260, 90, "h", 1),
           O("door", 400, 420, 90, "v", 1),
-          O("door", 720, 420, 80, "v"),
+          O("door", 760, 380, 80, "h"),
           O("door", 760, 180, 90, "h"),
-          O("door", 900, 60, 90, "v", 1),
+          O("door", 900, 260, 90, "v", 1),
           O("win", 120, 650, 160, "h"),
         ],
       }),
@@ -156,21 +161,22 @@
           R("주방", 300, 450, 460, 300, "tileW"),
           R("안방", 760, 0, 360, 420),
           R("욕실", 760, 420, 180, 190, "tileG"),
-          R("드레스룸", 760, 610, 180, 140),
-          R("현관", 940, 420, 180, 330, "tileG"),
+          R("드레스룸", 940, 420, 180, 190),
+          R("현관", 760, 610, 360, 140, "tileG"),
         ],
         ops: [
           O("win", 60, 0, 180, "h"),
           O("win", 340, 0, 380, "h"),
           O("win", 820, 0, 240, "h"),
           O("win", 60, 750, 160, "h"),
-          O("door", 300, 280, 90, "v"),
-          O("door", 300, 400, 90, "v"),
+          O("open", 300, 450, 460, "h"),
+          O("door", 300, 250, 90, "v"),
+          O("door", 300, 500, 90, "v"),
           O("door", 760, 330, 90, "v", 1),
           O("door", 780, 420, 80, "h", 1),
-          O("door", 760, 640, 80, "v", 1),
-          O("door", 940, 600, 100, "v"),
-          O("door", 1120, 600, 100, "v", 1),
+          O("open", 760, 610, 140, "v"),
+          O("door", 980, 420, 90, "h"),
+          O("door", 1120, 630, 100, "v", 1),
         ],
       }),
     },
@@ -653,6 +659,10 @@
   function opSvg(o, print) {
     const len = o.len,
       dir = o.fl ? -1 : 1;
+    if (o.t === "open") {
+      const path = `M${o.x} ${o.y}${o.o === "h" ? "h" : "v"}${len}`;
+      return `<path d="${path}" stroke="white" stroke-width="16"/><path d="${path}" stroke="#698879" stroke-width="2" stroke-dasharray="8 6"/>`;
+    }
     if (o.t === "win") {
       return o.o === "h"
         ? `<rect x="${o.x}" y="${o.y - 6}" width="${len}" height="12" fill="${print ? "#e6f0f8" : "#E6E5E1"}" stroke="#696966" stroke-width="2"/><path d="M${o.x} ${o.y}H${o.x + len}" stroke="#696966" stroke-width="1.5"/>`
@@ -929,7 +939,7 @@
     $("selbar").hidden = !sb;
     if (!sb) return;
     const o = sb.o;
-    $("selName").textContent = sb.k === "room" ? o.n : sb.k === "op" ? (o.t === "door" ? "문" : "창") : o.n;
+    $("selName").textContent = sb.k === "room" ? o.n : sb.k === "op" ? (o.t === "open" ? "개방 통로" : o.t === "door" ? "문" : "창") : o.n;
     $("selSize").textContent =
       sb.k === "room"
         ? `${Math.round(o.w)} × ${Math.round(o.h)} cm · ${f1(m2(o.w, o.h))}㎡ · ${fl(o.fl).n}`
@@ -1356,7 +1366,7 @@
     } else if (tab === "light") {
       t.innerHTML = `<div class="grid">${LIGHTS.map((f) => `<button type="button" class="it" data-addl="${f.k}">${miniSvg(f.k, Math.max(f.w, 30), Math.max(f.d, 30))}<b>${f.n}</b><span>${f.k === "down" ? "천장 매입" : f.w + "×" + f.d}</span></button>`).join("")}</div><p class="note">조명·에어컨·콘센트·스위치는 상담 자료에 개수로 정리돼요. 전기 설비는 위치 참고용이에요.</p>`;
     } else if (tab === "open") {
-      t.innerHTML = `<div class="grid">${OPS.map((f, i) => `<button type="button" class="it" data-addo="${i}"><svg viewBox="0 0 64 44" aria-hidden="true">${f.t === "door" ? '<path d="M14 36H50" stroke="#1C1C1A" stroke-width="5"/><path d="M18 36V10" stroke="#1C1C1A" stroke-width="2.5"/><path d="M44 36A26 26 0 0 0 18 10" fill="none" stroke="#696966" stroke-width="1.5"/>' : `<path d="M${f.len > 200 ? 6 : 14} 22H${f.len > 200 ? 58 : 50}" stroke="#1C1C1A" stroke-width="9"/><rect x="${f.len > 200 ? 8 : 16}" y="19" width="${f.len > 200 ? 48 : 32}" height="6" fill="#E6E5E1" stroke="#696966"/>`}</svg><b>${f.n}</b><span>${f.len} cm</span></button>`).join("")}</div><p class="note">놓은 뒤 벽 근처로 끌어다 놓으면 벽에 딱 붙어요. 문을 고르고 ↻ 버튼을 누르면 여는 방향이 바뀌어요.</p>`;
+      t.innerHTML = `<div class="grid">${OPS.map((f, i) => `<button type="button" class="it" data-addo="${i}"><svg viewBox="0 0 64 44" aria-hidden="true">${f.t === "open" ? '<path d="M6 22H58" stroke="#698879" stroke-width="3" stroke-dasharray="6 4"/>' : f.t === "door" ? '<path d="M14 36H50" stroke="#1C1C1A" stroke-width="5"/><path d="M18 36V10" stroke="#1C1C1A" stroke-width="2.5"/><path d="M44 36A26 26 0 0 0 18 10" fill="none" stroke="#696966" stroke-width="1.5"/>' : `<path d="M${f.len > 200 ? 6 : 14} 22H${f.len > 200 ? 58 : 50}" stroke="#1C1C1A" stroke-width="9"/><rect x="${f.len > 200 ? 8 : 16}" y="19" width="${f.len > 200 ? 48 : 32}" height="6" fill="#E6E5E1" stroke="#696966"/>`}</svg><b>${f.n}</b><span>${f.len} cm</span></button>`).join("")}</div><p class="note">개방 통로는 두 방이 맞닿은 벽에 놓으세요. 놓은 뒤 벽 근처로 끌어다 놓으면 벽에 딱 붙어요. 문을 고르고 ↻ 버튼을 누르면 여는 방향이 바뀌어요.</p>`;
     } else if (tab === "room") {
       t.innerHTML =
         `<div class="row"><button type="button" class="${mode === "draw" ? "pri" : "sec"}" data-draw>${mode === "draw" ? "그리는 중 · 끝내기" : "손가락으로 방 그리기"}</button><button type="button" class="sec" data-addroom>크기로 방 추가</button></div>` +
@@ -1517,7 +1527,7 @@
           }),
       );
     else if (sb.k === "op")
-      dlg("문·창 정보", `<label class="f">길이(cm)<input name="len" inputmode="numeric" value="${o.len}"></label><button class="pri" value="ok">저장</button>`, (f) =>
+      dlg("문·창·개방 정보", `<label class="f">길이(cm)<input name="len" inputmode="numeric" value="${o.len}"></label><button class="pri" value="ok">저장</button>`, (f) =>
         commit(() => (o.len = clamp(num(f.len.value, o.len), 30, 600))),
       );
     else
@@ -3305,7 +3315,7 @@
         const bx = opBox(o);
         return bx.x + bx.w >= r.x - 2 && bx.x <= r.x + r.w + 2 && bx.y + bx.h >= r.y - 2 && bx.y <= r.y + r.h + 2;
       });
-      const cut = ops.reduce((a, o) => a + (o.t === "door" ? (o.len / 100) * 2.1 : (o.len / 100) * 1.2), 0) / 2;
+      const cut = ops.reduce((a, o) => a + (o.t === "open" ? (o.len / 100) * 2.3 : o.t === "door" ? (o.len / 100) * 2.1 : (o.len / 100) * 1.2), 0) / 2;
       wa[wl(r.wl).n] = (wa[wl(r.wl).n] || 0) + Math.max(0, (2 * (r.w + r.h)) / 100 * 2.3 - cut);
     });
     const est = p.items.filter(i=>disposition(p,i)==="buy").reduce((a,i)=>a+num(i.price),0),
@@ -3567,7 +3577,7 @@
             const mid=(a+b)/2;
             svg+=segment(a,b,0,82)+segment(a,b,82,86,white)+segment(mid-1,mid+1,86,210,white);
           }
-          svg+=segment(a,b,210,ceiling);
+          if(o.t!=='open')svg+=segment(a,b,210,ceiling);
           end=b;
         }
         if(end<length)svg+=segment(end,length,0,ceiling);
@@ -3733,7 +3743,7 @@
           status.textContent="집 구경을 열 수 없어요. WebGL 지원과 이동할 빈 공간을 확인해 주세요.";
         };
         try{
-          const {mount}=await import("./room3d.js?v=plan29");
+          const {mount}=await import("./room3d.js?v=plan30");
           if(!current())return;
           const rooms=p.rooms.map(room=>{
             const parts=[];
@@ -3753,7 +3763,7 @@
       const current=()=>dialog.open && svg.isConnected;
       try{
         if(!window.WebGLRenderingContext)return;
-        const {mount}=await import("./room3d.js?v=plan29");
+        const {mount}=await import("./room3d.js?v=plan30");
         if(current())dispose=mount(scene,r,p.ops,solids,fl(r.fl),wl(r.wl).c,release);
       }catch{
         // 로드 실패나 WebGL 초기화 실패 시 기존 SVG를 그대로 사용한다.
@@ -3776,7 +3786,10 @@
       }
     };
     $("room22").onchange=()=>{
-      if(tour?.enter)tour.enter(tour.rooms[tour.select.selectedIndex]);
+      if(tour?.enter){
+        tour.enter(tour.rooms[tour.select.selectedIndex]);
+        scene.querySelector("canvas")?.focus({preventScroll:true});
+      }
       else refresh();
     };
     $("views22").onclick=e=>{
