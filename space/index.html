@@ -10,12 +10,12 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./space.css?v=plan30">
+<link rel="stylesheet" href="./space.css?v=plan31">
 </head>
 <body>
 <div id="app">
 <header class="top">
-<div class="brand"><img src="./icon-192.png" alt="" width="30" height="30"><h1>하루 공간</h1><small class="buildVersion">plan30</small><span id="saveState" role="status" class="saveState"></span></div>
+<div class="brand"><img src="./icon-192.png" alt="" width="30" height="30"><h1>하루 공간</h1><small class="buildVersion">plan31</small><span id="saveState" role="status" class="saveState"></span></div>
 <div class="topr">
 <button type="button" class="ib" id="bHome" aria-label="내 공간"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg></button><button type="button" class="ib" id="bMenu" aria-label="평면도 관리"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button type="button" class="pri" id="bSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l5 5v13H6zM14 3v6h6M9 13h8M9 17h6"/></svg>상담 자료</button>
@@ -56,6 +56,7 @@
 <button type="button" class="ib" id="sDup" aria-label="복제"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
 <button type="button" class="ib del" id="sDel" aria-label="지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
 </div>
+<div id="opActions" hidden><button type="button" id="opSize">크기 조절</button><button type="button" id="opMove">이동</button><button type="button" id="opFlip">열림 반전</button><button type="button" id="opHinge">경첩 반전</button><button type="button" class="del" id="opDelete">삭제</button></div>
 </section>
 
 <div id="itemTools" class="cats" hidden><button id="mirrorItem">좌우 반전</button><button id="wallItem">벽 붙이기</button><button id="multiItem">다중선택</button><button id="alignX">왼쪽 정렬</button><button id="alignY">위쪽 정렬</button></div>
@@ -76,6 +77,6 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fImg" accept="image/*" hidden>
 <input type="file" id="fBak" accept="application/json,.json" hidden>
-<script src="./space.js?v=plan30"></script>
+<script src="./space.js?v=plan31"></script>
 </body>
 </html>

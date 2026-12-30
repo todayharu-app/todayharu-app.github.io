@@ -657,6 +657,10 @@
   $("alignX").onclick=()=>align("x");
   $("alignY").onclick=()=>align("y");
   function opSvg(o, print) {
+    if(o.t==="door" && o.hinge){
+      const flip=o.o==="h"?`translate(${2*o.x+o.len} 0) scale(-1 1)`:`translate(0 ${2*o.y+o.len}) scale(1 -1)`;
+      return `<g transform="${flip}">${opSvg({...o,hinge:false},print)}</g>`;
+    }
     const len = o.len,
       dir = o.fl ? -1 : 1;
     if (o.t === "open") {
@@ -716,7 +720,7 @@
       s += `<g transform="translate(0 ${offset})" ${mute(room!==r)} pointer-events="none" font-size="${fs}" text-anchor="middle"><text ${label?'data-focus="'+esc(r.id)+'" pointer-events="bounding-box"':""} x="${r.x + r.w / 2}" y="${r.y + r.h / 2 - (big ? fs * 0.2 : -fs * 0.3)}" font-weight="700" fill="#1C1C1A" paint-order="stroke" stroke="#ffffff" stroke-width="${fs * 0.25}">${esc(r.n)}</text>${big ? `<text x="${r.x + r.w / 2}" y="${r.y + r.h / 2 + fs * 0.95}" font-size="${fs * 0.72}" fill="#1C1C1A" paint-order="stroke" stroke="#ffffff" stroke-width="${fs * 0.2}">${f1(m2(r.w, r.h))}㎡${o.print ? ` · ${f1(r.w / 100)}×${f1(r.h / 100)}m` : ""}</text>` : ""}</g>`;
     });
     if(!o.print) for(const q of p.ops) {
-      if(room || (q.t==="door" && p.items.some(i=>doorHit33(q,ibox(i)))))
+      if(!room || touches(room,opBox(q)))
         s+=`<g pointer-events="none">${opSvg(q,false)}</g>`;
     }
     if (p.rooms.length) {
@@ -745,6 +749,7 @@
     if(o.t!=="door") return false;
     const d=o.fl?-1:1;
     const u=o.o==="h"?[b.x-o.x,b.x+b.w-o.x]:[b.y-o.y,b.y+b.h-o.y];
+    if(o.hinge) for(let i=0;i<u.length;i++)u[i]=o.len-u[i];
     const v=o.o==="h"?[d*(b.y-o.y),d*(b.y+b.h-o.y)]:[d*(b.x-o.x),d*(b.x+b.w-o.x)];
     if(Math.max(...u)<=0||Math.max(...v)<=0) return false;
     return Math.hypot(Math.max(0,Math.min(...u)),Math.max(0,Math.min(...v)))<o.len;
@@ -936,6 +941,14 @@
     $("alignX").hidden=$("alignY").hidden=members().length<2;
     $("mirrorItem").hidden=$("wallItem").hidden=!!group;
     $("mirrorItem").setAttribute("aria-pressed",String(!!sb?.o.mirror));
+    const opening=sb?.k==="op";
+    $("selbar").classList.toggle("opening",opening);
+    $("opActions").hidden=!opening;
+    $("opFlip").hidden=$("opHinge").hidden=!opening||sb.o.t!=="door";
+    if($("opList")){
+      const html=P().ops.filter(o=>!focused()||touches(focused(),opBox(o))).map((o,i)=>`<button type="button" data-opening="${esc(o.id)}">${i+1}. ${o.t==="door"?"문":o.t==="win"?"창":"개방 통로"} ${o.len}cm</button>`).join("");
+      if($("opList").innerHTML!==html)$("opList").innerHTML=html;
+    }
     $("selbar").hidden = !sb;
     if (!sb) return;
     const o = sb.o;
@@ -1017,14 +1030,26 @@
       temp = { t: "rect", x: drag.x0, y: drag.y0, w: 0, h: 0 };
       return;
     }
-    const g = e.target.closest("[data-id]"),
-      id = g && g.dataset.id,
-      k = g && g.dataset.k;
+    const g=e.target.closest("[data-id]");
+    let id=g?.dataset.id, k=g?.dataset.k;
+    // 화면 거리로 가장 가까운 개구부를 찾는다. 가구 탭에서는 가구 중심부를 보호한다.
+    let nearest=22*c.s;
+    if(tab!=="open" && (k==="item"||k==="lt"))nearest=Math.min(nearest,8);
+    for(const o of p.ops){
+      if(focused()&&!touches(focused(),opBox(o)))continue;
+      const h=o.o==="h", u=h?c.x-o.x:c.y-o.y, v=h?c.y-o.y:c.x-o.x;
+      const distance=Math.hypot(u-clamp(u,0,o.len),v);
+      if(distance<=nearest || (nearest>0 && (tab==="open"||k==="room") && doorHit33(o,{...c,w:1,h:1}))){
+        nearest=distance<=nearest?distance:0;
+        id=o.id; k="op";
+      }
+    }
+    if(k==="op"){sel=id;group=null;}
     const movable = id && (id === sel || group?.has(id)) && (k !== "room" || tab === "room") && !(k === "item" && p.items.find(x=>x.id===id)?.locked);
     if (movable) {
       const o = k === "room" ? p.rooms.find((x) => x.id === id) : k === "item" ? p.items.find((x) => x.id === id) : k === "lt" ? p.lts.find((x) => x.id === id) : p.ops.find((x) => x.id === id);
-      drag = { t: "move", others:members().filter(i=>i!==o).map(i=>[i,i.x,i.y]), id, k, c0: c, o0: { x: o.x, y: o.y }, moved: false, before: JSON.stringify(p) };
-    } else drag = { t: "pan", focus:e.target.dataset.focus, c0: { x: e.clientX, y: e.clientY }, vb0: { ...vb }, id, k, moved: false };
+      drag = { t: "move", others:members().filter(i=>i!==o).map(i=>[i,i.x,i.y]), id, k, c0: c, o0: { x: o.x, y: o.y, o:o.o, len:o.len }, moved: false, before: JSON.stringify(p) };
+    } else drag = { t: "pan", focus:k==="room"?e.target.dataset.focus:null, c0: { x: e.clientX, y: e.clientY }, vb0: { ...vb }, id, k, moved: false };
   });
   cv.addEventListener("pointermove", (e) => {
     if (!pts.has(e.pointerId)) return;
@@ -1077,6 +1102,11 @@
       if (!o) return;
       o.x = snap(drag.o0.x + dx, drag.k === "room" ? 10 : 5);
       o.y = snap(drag.o0.y + dy, drag.k === "room" ? 10 : 5);
+      if(drag.k==="op"){
+        o.o=drag.o0.o;
+        o.len=drag.o0.len;
+        snapOp(p,o,focused()?[focused()]:p.rooms);
+      }
       for(const [i,x,y] of drag.others){
         i.x=x+o.x-drag.o0.x;
         i.y=y+o.y-drag.o0.y;
@@ -1124,8 +1154,11 @@
       }
       return;
     }
+    if(d.k==="op" && !d.moved){
+      if(tab!=="open")setTab("open",true);
+      return draw();
+    }
     if (d.t === "move" && d.moved) {
-      if (d.k === "op") snapOp(p, p.ops.find((x) => x.id === d.id));
       delete p.sample;
       syncRooms(p,JSON.parse(d.before));
       undo.push(d.before);
@@ -1147,10 +1180,10 @@
   );
   const tabFor = (k) => (k === "room" ? "room" : k === "op" ? "open" : k === "lt" ? "light" : "furn");
   /* 문·창은 가장 가까운 벽에 붙인다 */
-  function snapOp(p, o) {
+  function snapOp(p, o, rooms=p.rooms) {
     if (!o) return;
     let best = null;
-    p.rooms.forEach((r) => {
+    rooms.forEach((r) => {
       [
         ["h", r.y, r.x, r.x + r.w],
         ["h", r.y + r.h, r.x, r.x + r.w],
@@ -1162,18 +1195,17 @@
         const along = or === "h" ? cx : cy,
           perp = or === "h" ? cy : cx;
         const dist = Math.abs(perp - at) + Math.max(0, a - along, along - b);
-        if (!best || dist < best.d) best = { d: dist, or, at, a, b };
+        if (!best || dist < best.d || (dist===best.d && or===o.o && best.or!==o.o)) best = { d: dist, or, at, a, b };
       });
     });
-    if (!best || best.d > 80) return;
-    o.o = best.or;
-    if (best.or === "h") {
-      o.y = best.at;
-      o.x = clamp(snap(o.x, 5), best.a, Math.max(best.a, best.b - o.len));
-    } else {
-      o.x = best.at;
-      o.y = clamp(snap(o.y, 5), best.a, Math.max(best.a, best.b - o.len));
-    }
+    if (!best) return;
+    const h=best.or==="h", axis=h?"x":"y";
+    const mid=o[axis]+(o.o===best.or?o.len/2:0);
+    o.o=best.or;
+    o.len=Math.min(o.len,best.b-best.a);
+    o[h?"y":"x"]=best.at;
+    o[axis]=clamp(best.d===0?mid-o.len/2:snap(mid-o.len/2,5),best.a,best.b-o.len);
+    return {...best,axis};
   }
   const center = () => ({ x: snap(vb.x + vb.w / 2, 5), y: snap(vb.y + vb.h / 2, 5) });
 
@@ -1366,7 +1398,8 @@
     } else if (tab === "light") {
       t.innerHTML = `<div class="grid">${LIGHTS.map((f) => `<button type="button" class="it" data-addl="${f.k}">${miniSvg(f.k, Math.max(f.w, 30), Math.max(f.d, 30))}<b>${f.n}</b><span>${f.k === "down" ? "천장 매입" : f.w + "×" + f.d}</span></button>`).join("")}</div><p class="note">조명·에어컨·콘센트·스위치는 상담 자료에 개수로 정리돼요. 전기 설비는 위치 참고용이에요.</p>`;
     } else if (tab === "open") {
-      t.innerHTML = `<div class="grid">${OPS.map((f, i) => `<button type="button" class="it" data-addo="${i}"><svg viewBox="0 0 64 44" aria-hidden="true">${f.t === "open" ? '<path d="M6 22H58" stroke="#698879" stroke-width="3" stroke-dasharray="6 4"/>' : f.t === "door" ? '<path d="M14 36H50" stroke="#1C1C1A" stroke-width="5"/><path d="M18 36V10" stroke="#1C1C1A" stroke-width="2.5"/><path d="M44 36A26 26 0 0 0 18 10" fill="none" stroke="#696966" stroke-width="1.5"/>' : `<path d="M${f.len > 200 ? 6 : 14} 22H${f.len > 200 ? 58 : 50}" stroke="#1C1C1A" stroke-width="9"/><rect x="${f.len > 200 ? 8 : 16}" y="19" width="${f.len > 200 ? 48 : 32}" height="6" fill="#E6E5E1" stroke="#696966"/>`}</svg><b>${f.n}</b><span>${f.len} cm</span></button>`).join("")}</div><p class="note">개방 통로는 두 방이 맞닿은 벽에 놓으세요. 놓은 뒤 벽 근처로 끌어다 놓으면 벽에 딱 붙어요. 문을 고르고 ↻ 버튼을 누르면 여는 방향이 바뀌어요.</p>`;
+      t.innerHTML = `<div class="grid">${OPS.map((f, i) => `<button type="button" class="it" data-addo="${i}"><svg viewBox="0 0 64 44" aria-hidden="true">${f.t === "open" ? '<path d="M6 22H58" stroke="#698879" stroke-width="3" stroke-dasharray="6 4"/>' : f.t === "door" ? '<path d="M14 36H50" stroke="#1C1C1A" stroke-width="5"/><path d="M18 36V10" stroke="#1C1C1A" stroke-width="2.5"/><path d="M44 36A26 26 0 0 0 18 10" fill="none" stroke="#696966" stroke-width="1.5"/>' : `<path d="M${f.len > 200 ? 6 : 14} 22H${f.len > 200 ? 58 : 50}" stroke="#1C1C1A" stroke-width="9"/><rect x="${f.len > 200 ? 8 : 16}" y="19" width="${f.len > 200 ? 48 : 32}" height="6" fill="#E6E5E1" stroke="#696966"/>`}</svg><b>${f.n}</b><span>${f.len} cm</span></button>`).join("")}</div><p class="note">개방 통로는 두 방이 맞닿은 벽에 놓으세요. 놓은 뒤 벽 근처로 끌어다 놓으면 벽에 딱 붙어요. 설치한 항목을 누르면 편집할 수 있어요.</p><div class="cats" id="opList"></div>`;
+      drawSel(selBox(p));
     } else if (tab === "room") {
       t.innerHTML =
         `<div class="row"><button type="button" class="${mode === "draw" ? "pri" : "sec"}" data-draw>${mode === "draw" ? "그리는 중 · 끝내기" : "손가락으로 방 그리기"}</button><button type="button" class="sec" data-addroom>크기로 방 추가</button></div>` +
@@ -1418,13 +1451,17 @@
       commit((p) => p.lts.push({ id, k: f.k, n: f.n, x: c.x, y: c.y, w: f.w, d: f.d, r: 0 }));
       sel = id;
       draw();
+    } else if(d.opening){
+      sel=d.opening;
+      draw();
     } else if (d.addo) {
+      if(!p.rooms.length)return toast("먼저 방을 추가해 주세요");
       const f = OPS[+d.addo],
         c = center(),
         id = uid();
       commit((p) => {
         const o = { id, t: f.t, x: c.x - f.len / 2, y: c.y, len: f.len, o: "h", fl: 0 };
-        snapOp(p, o);
+        snapOp(p,o,focused()?[focused()]:p.rooms);
         p.ops.push(o);
       });
       sel = id;
@@ -1472,6 +1509,29 @@
   }
 
   /* ---------- 선택한 것 다루기 ---------- */
+  $("opDelete").onclick=()=>$("sDel").click();
+  $("opFlip").onclick=()=>$("sRot").click();
+  $("opHinge").onclick=()=>{
+    const o=P().ops.find(q=>q.id===sel);
+    if(o?.t==="door")commit(()=>{o.hinge=!o.hinge;});
+  };
+  $("opSize").onclick=()=>editOpening(false);
+  $("opMove").onclick=()=>editOpening(true);
+  function editOpening(move){
+    const p=P(), o=p.ops.find(q=>q.id===sel);
+    if(!o)return;
+    const draft={...o}, wall=snapOp(p,draft,focused()?[focused()]:p.rooms);
+    if(!wall)return toast("먼저 방을 추가해 주세요");
+    const {axis,a,b}=wall, offset=draft[axis]-a;
+    const size=`<label class="f">길이(cm)<input name="len" inputmode="decimal" value="${draft.len}"></label>`;
+    const position=`<label class="f">벽 ${axis==="x"?"왼쪽":"위쪽"} 끝에서 거리(cm)<input name="offset" inputmode="decimal" value="${offset}"></label>`;
+    dlg(move?"위치 이동":"크기 조절", (move?position+size:size+position)+
+      `<p class="note">벽 길이 ${b-a} cm 안에 맞춰 저장해요. 다른 벽으로 옮기려면 도면에서 끌어 주세요.</p><button class="pri" value="ok">저장</button>`,f=>commit(()=>{
+        draft.len=clamp(num(f.len.value,draft.len),Math.min(30,b-a),Math.min(600,b-a));
+        draft[axis]=a+clamp(num(f.offset.value,offset),0,b-a-draft.len);
+        Object.assign(o,draft);
+      }));
+  }
   $("sRot").onclick = () => {
     if($("sRot").disabled)return;
     const p = P(),
@@ -1527,9 +1587,7 @@
           }),
       );
     else if (sb.k === "op")
-      dlg("문·창·개방 정보", `<label class="f">길이(cm)<input name="len" inputmode="numeric" value="${o.len}"></label><button class="pri" value="ok">저장</button>`, (f) =>
-        commit(() => (o.len = clamp(num(f.len.value, o.len), 30, 600))),
-      );
+      editOpening(false);
     else
       dlg(
         sb.k === "lt" ? "조명·에어컨 정보" : "가구 정보",
@@ -3743,7 +3801,7 @@
           status.textContent="집 구경을 열 수 없어요. WebGL 지원과 이동할 빈 공간을 확인해 주세요.";
         };
         try{
-          const {mount}=await import("./room3d.js?v=plan30");
+          const {mount}=await import("./room3d.js?v=plan31");
           if(!current())return;
           const rooms=p.rooms.map(room=>{
             const parts=[];
@@ -3751,7 +3809,13 @@
             return {...room,parts,floor:fl(room.fl),wall:wl(room.wl).c};
           });
           tour={rooms,select:$("room22"),blocks:p.items.filter(i=>i.k!=="rug").map(ibox)};
-          dispose=mount(scene,r,p.ops,[],null,null,failed,tour);
+          // 이전 버전에서 벽에 붙지 않은 개구부도 원본을 바꾸지 않고 표시한다.
+          const openings=p.ops.map(o=>{
+            const copy={...o};
+            const wall=snapOp(p,copy);
+            return wall.d>6?copy:o;
+          });
+          dispose=mount(scene,r,openings,[],null,null,failed,tour);
           status.hidden=true;
         }catch{failed();}
         return;
@@ -3763,7 +3827,7 @@
       const current=()=>dialog.open && svg.isConnected;
       try{
         if(!window.WebGLRenderingContext)return;
-        const {mount}=await import("./room3d.js?v=plan30");
+        const {mount}=await import("./room3d.js?v=plan31");
         if(current())dispose=mount(scene,r,p.ops,solids,fl(r.fl),wl(r.wl).c,release);
       }catch{
         // 로드 실패나 WebGL 초기화 실패 시 기존 SVG를 그대로 사용한다.

@@ -323,3 +323,10 @@ dialog:has(#scene22.has3d) form{max-height:96dvh}
 .room3d:is(:fullscreen,.wide30)>canvas:first-child{flex:1;min-height:0;height:0;margin:0}
 .room3d:is(:fullscreen,.wide30) .note{display:none}
 .room3d:is(:fullscreen,.wide30) svg.stick30{bottom:82px!important}
+
+#selbar.opening {flex-wrap:wrap;gap:2px;padding:6px 10px}
+#selbar.opening .seli {flex:1 0 100%;flex-direction:row;align-items:center;gap:8px}
+.opening .sela {display:none}
+#opActions {display:flex;flex-wrap:wrap;gap:4px;width:100%}
+#opActions button {flex:auto;min-height:40px;padding:4px;font-size:13px;border-radius:8px;background:white}
+#opActions .del {color:#ae3225}

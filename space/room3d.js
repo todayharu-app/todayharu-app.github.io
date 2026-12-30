@@ -95,12 +95,12 @@ function passages(rooms,ops){
     const [u,v,width,depth]=o.o==="h"?["x","y","w","h"]:["y","x","h","w"];
     for(const near of rooms)for(const far of rooms){
       const a=near[v]+near[depth], b=far[v];
-      if(b<=a||b-a>24||Math.min(Math.abs(o[v]-a),Math.abs(o[v]-b))>6)continue;
+      if(near===far||b-a < -12||b-a>40||Math.min(Math.abs(o[v]-a),Math.abs(o[v]-b))>6)continue;
       const start=Math.max(o[u],near[u],far[u]);
       const end=Math.min(o[u]+o.len,near[u]+near[width],far[u]+far[width]);
-      if(end-start<=32)continue;
+      if(end<=start)continue;
       spans.push({[u]:start,[v]:a,[width]:end-start,[depth]:b-a,
-        room:near,other:far,opening:{...o,[u]:start,len:end-start,[v]:Math.abs(o[v]-a)>6?a:b}});
+        room:near,other:far,opening:{...o,[u]:start,len:end-start},axis:v,a,b});
     }
   }
   return spans;
@@ -110,7 +110,7 @@ function passages(rooms,ops){
 function walkCamera(T,tour,view,update){
   const origin=new T.Group(), camera=new T.PerspectiveCamera(72,1,1,30000);
   origin.add(camera);
-  camera.position.y=160;
+  camera.position.y=145;
   const {rooms,blocks,select}=tour, pos=origin.position;
   const canvas=view.querySelector("canvas"), label=view.querySelector("output");
   let drag, last=0, active;
@@ -128,24 +128,29 @@ function walkCamera(T,tour,view,update){
   }
   function enter(r){
     const cx=r.x+r.w/2, cy=r.y+r.h/2;
-    const start=r.doors.find(d=>clear(d.x,d.y));
-    let x=start?.x??cx, y=start?.y??cy;
+    const target=r.doors.find(d=>d.open)||r.doors[0];
+    const tx=target?.x??cx, ty=target?.y??cy;
+    // 통로 반대편에서 시작하고 가구가 있으면 가장 가까운 빈 자리로 옮긴다.
+    const sx=cx+Math.sign(target?cx-tx:1)*r.w*.29;
+    const sy=cy+Math.sign(target?cy-ty:1)*r.h*.29;
+    let x=sx,y=sy;
     if(!clear(x,y)){
       let best=Infinity;
-      for(let a=r.x+20;a<r.x+r.w;a+=12)for(let b=r.y+20;b<r.y+r.h;b+=12){
-        const distance=(a-cx)**2+(b-cy)**2;
+      for(let a=r.x+22;a<r.x+r.w-20;a+=10)for(let b=r.y+22;b<r.y+r.h-20;b+=10){
+        const distance=(a-sx)**2+(b-sy)**2;
         if(distance<best&&clear(a,b)){best=distance;x=a;y=b;}
       }
       if(!isFinite(best))return false;
     }
     pos.set(x,0,y);
-    origin.rotation.y=Math.atan2(x-cx,y-cy);
-    camera.rotation.x=-.14;
+    origin.rotation.y=Math.atan2(x-tx,y-ty);
+    camera.rotation.x=-.34;
     identify();
     update();
     return true;
   }
-  const rank=r=>/현관/.test(r.n)?0:/거실/.test(r.n)?1:2;
+  const initial=rooms[select.selectedIndex];
+  const rank=r=>r===initial?-1:/현관/.test(r.n)?0:/거실/.test(r.n)?1:2;
   if(![...rooms].sort((a,b)=>rank(a)-rank(b)).some(enter))throw Error("No walkable floor");
   tour.enter=r=>{
     if(!enter(r)){
@@ -214,7 +219,7 @@ function walkCamera(T,tour,view,update){
     map.scale(scale,scale);
     map.translate(-minX-width/2,-minY-height/2);
     map.fillStyle="#fffaf0";
-    for(const r of rooms)map.fillRect(r.x,r.y,r.w,r.h);
+    for(const r of [...rooms,...tour.spans])map.fillRect(r.x,r.y,r.w,r.h);
     map.fillStyle="#59635d";
     for(const b of tour.wallBlocks)map.fillRect(b.x,b.y,Math.max(b.w,2/scale),Math.max(b.h,2/scale));
     map.translate(pos.x,pos.z);
@@ -385,11 +390,16 @@ export function mount(host,r,ops,parts,floor,wall,release,tour){
           const low=Math.min(edge,outer);
           tour.blocks.push(horizontal?{x:r.x+a,y:r.y+low,w:b-a,h:5}:{x:r.x+low,y:r.y+a,w:5,h:b-a});
         }
+        if(tour&&z===0){
+          const lip=outer+(far?-1:1);
+          if(horizontal)solid(group,a,outer,b,lip,0,8,0xb9aa99);
+          else solid(group,outer,a,lip,b,0,8,0xb9aa99);
+        }
         if(horizontal)solid(group,a,edge,b,outer,z,Z,c);
         else solid(group,edge,a,outer,b,z,Z,c);
       }
       let end=0;
-      for(const o of ops.filter(o=>o.o===(horizontal?"h":"v")).sort((a,b)=>horizontal?a.x-b.x:a.y-b.y)){
+      for(const o of (tour?r.cuts:ops).filter(o=>o.o===(horizontal?"h":"v")).sort((a,b)=>horizontal?a.x-b.x:a.y-b.y)){
         if(Math.abs((horizontal?o.y-r.y:o.x-r.x)-edge)>6)continue;
         const start=horizontal?o.x-r.x:o.y-r.y;
         const a=Math.max(end,start), b=Math.min(length,start+o.len);
@@ -403,8 +413,15 @@ export function mount(host,r,ops,parts,floor,wall,release,tour){
           if(!windowWall||b-a>windowWall.width)windowWall={group,horizontal,direction,width:b-a};
         }
         else if(tour){
-          const mid=(a+b)/2, inset=edge+(far?-1:1)*Math.min(45,(horizontal?h:w)/3);
-          r.doors.push({x:r.x+(horizontal?mid:inset),y:r.y+(horizontal?inset:mid)});
+          const mid=(a+b)/2, inset=edge;
+          r.doors.push({open:o.t==="open",x:r.x+(horizontal?mid:inset),y:r.y+(horizontal?inset:mid)});
+        }
+        if(tour && o.t!=="win"){
+          const lip=outer+(far?-1:1);
+          for(const at of [a,b]){
+            if(horizontal)solid(group,at-1,edge,at+1,lip,0,o.t==="open"?230:210,0xb9aa99);
+            else solid(group,edge,at-1,lip,at+1,0,o.t==="open"?230:210,0xb9aa99);
+          }
         }
         if(o.t!=="open")segment(a,b,210,230);
         end=b;
@@ -433,9 +450,19 @@ export function mount(host,r,ops,parts,floor,wall,release,tour){
       spanH=Math.max(...rooms.map(r=>r.y+r.h))-minY;
       tour.bounds={minX,minY,width:spanW,height:spanH};
       center.set(minX+spanW/2,115,minY+spanH/2);
-      tour.spans=passages(rooms,ops);
-      ops=ops.concat(tour.spans.map(s=>s.opening));
-      for(const {x,y,w,h,room} of tour.spans){
+      tour.spans=[];
+      for(const room of rooms)room.cuts=ops.slice();
+      for(const span of passages(rooms,ops)){
+        const {x,y,w,h,room,other,opening,axis,a,b}=span;
+        room.cuts.push({...opening,[axis]:a});
+        other.cuts.push({...opening,[axis]:b});
+        if(b<=a)continue;
+        tour.spans.push(span);
+        for(const side of [0,1]){
+          const X=x+side*w,Y=y+side*h;
+          if(axis==="y")solid(scene,X-1,y,X+1,y+h,0,230,room.wall);
+          else solid(scene,x,Y-1,x+w,Y+1,0,230,room.wall);
+        }
         solid(scene,x,y,x+w,y+h,-6,0,room.floor.c);
         solid(scene,x,y,x+w,y+h,230,236,0xfaf8f3);
       }
@@ -465,7 +492,7 @@ export function mount(host,r,ops,parts,floor,wall,release,tour){
     Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:1,far:4*extent});
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.bias=-.0003;
-    sun.shadow.normalBias=.65;
+    sun.shadow.normalBias=tour ? .2 : .65;
     sun.target.position.copy(center);
     scene.add(sun,sun.target,sky);
     function illuminate(){
